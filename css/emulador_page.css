@@ -1,0 +1,193 @@
+/* A página do emulador, no desenho da Loja: um destaque grande com o jogo
+   escolhido e as cores da capa por trás, a prateleira com todos os jogos e
+   um cartão por emulador. Etiquetas, botões e títulos copiam os da Loja
+   (ls-chip, ls-btn-primary, ls-sec-title) para a página parecer o Ludus. */
+
+html, body{ height:100%; margin:0; background:var(--sl-bg); color:var(--sl-fg);
+  font-family:'Inter',-apple-system,'Segoe UI',Roboto,sans-serif; -webkit-font-smoothing:antialiased; }
+#em-root{ display:flex; flex-direction:column; height:100%; box-sizing:border-box; overflow:hidden; }
+button{ font-family:inherit; }
+:focus-visible{ outline:2px solid var(--sl-accent); outline-offset:3px; }
+[hidden]{ display:none !important; }
+
+/* ── Barra de cima ── */
+#em-top{ position:relative; z-index:3; display:flex; align-items:center; gap:14px; height:48px; padding:0 48px; flex:none; }
+#em-top{ transition:background .2s, box-shadow .2s; }
+#em-root.rolado #em-top{ background:color-mix(in srgb, var(--sl-bg) 86%, transparent);
+  -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px);
+  box-shadow:0 1px 0 color-mix(in srgb, var(--sl-fg) 8%, transparent); }
+#em-marca{ border:0; padding:0; background:none; cursor:pointer; color:var(--sl-fg); font-size:15px; font-weight:800; }
+#em-rotulo{ font-size:13px; font-weight:500; color:var(--sl-fg-3); }
+#em-estado{ display:flex; align-items:center; gap:10px; margin-left:auto; font-size:12.5px; color:var(--sl-fg-2); }
+.em-ponto{ width:7px; height:7px; border-radius:50%; background:var(--sl-fg-3); }
+.em-ponto.pronto{ background:var(--green,#3fb950); }
+.em-ligacao{ border:0; padding:0; background:none; cursor:pointer; color:var(--sl-accent); font-size:12.5px; font-weight:600;
+  text-decoration:underline; text-underline-offset:3px; }
+#em-progresso{ position:relative; z-index:3; height:2px; background:var(--sl-line); flex:none; }
+#em-progresso-fill, .em-progresso-fill{ width:0; height:100%; background:var(--sl-accent); transition:width .25s ease; }
+.em-progresso{ margin-top:14px; height:4px; border-radius:4px; background:var(--sl-line); overflow:hidden; }
+
+/* O corpo rola; a barra de cima fica. O espaço de baixo é o da barra Pages. */
+#em-corpo{ flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; padding-bottom:110px; margin-top:-50px; }
+
+/* ── Botões e etiquetas, como os da Loja ── */
+.em-botao{ display:inline-flex; align-items:center; justify-content:center; gap:9px; height:46px; padding:0 24px; cursor:pointer;
+  border-radius:3px; border:0; background:color-mix(in srgb, var(--sl-fg) 10%, transparent);
+  color:var(--sl-fg); font-size:13px; font-weight:600; white-space:nowrap;
+  transition:background .15s, transform .12s, filter .15s; }
+.em-botao:hover{ background:color-mix(in srgb, var(--sl-fg) 17%, transparent); }
+.em-botao:active{ transform:scale(.97); }
+.em-botao:disabled{ opacity:.55; cursor:default; }
+.em-botao.principal{ padding:0 34px; background:var(--sl-fg); color:var(--sl-bg); }
+.em-botao.principal:hover{ background:var(--sl-fg); filter:brightness(.86); }
+.em-botao.principal svg{ width:13px; height:13px; }
+.em-botao.fantasma{ background:transparent; color:var(--sl-fg-2); }
+.em-botao.fantasma:hover{ background:color-mix(in srgb, var(--sl-fg) 8%, transparent); color:var(--sl-fg); }
+.em-botao.perigo, #em-dialogo .em-botao.perigo{ background:color-mix(in srgb, var(--sl-danger, #e5534b) 85%, transparent); color:var(--sl-on-accent); }
+.em-botao.perigo:hover{ background:var(--sl-danger, #e5534b); }
+.em-botao.pequeno{ height:32px; padding:0 14px; font-size:12px; }
+.em-botao.instalar{ background:var(--sl-accent); color:var(--sl-on-media, #fff); }
+.em-botao.instalar:hover{ background:var(--sl-accent); filter:brightness(1.12); }
+
+.em-chip{ display:inline-flex; align-items:center; height:24px; padding:0 12px; box-sizing:border-box; border-radius:3px;
+  background:color-mix(in srgb, var(--sl-fg) 9%, transparent); color:color-mix(in srgb, var(--sl-fg) 90%, transparent);
+  font-size:10px; font-weight:700; letter-spacing:1.4px; text-transform:uppercase; }
+.em-chip.pronta{ background:color-mix(in srgb, var(--green,#3fb950) 18%, transparent); color:var(--green,#3fb950); }
+
+/* ── O destaque ── */
+#em-heroi{ position:relative; isolation:isolate; min-height:clamp(440px, 62vh, 620px); display:flex; flex-direction:column;
+  justify-content:flex-end; overflow:hidden; }
+#em-fundo{ position:absolute; inset:0; z-index:-2; overflow:hidden; background:var(--sl-bg-raise, #15171c); }
+#em-fundo span{ position:absolute; inset:-80px; background-size:cover; background-position:center 30%;
+  filter:blur(44px) saturate(1.35) brightness(.62); transform:scale(1.08); opacity:0;
+  transition:opacity 1s ease, transform 1.4s ease; }
+#em-fundo span.activa{ opacity:1; transform:scale(1); }
+/* Esbate o fundo para a esquerda (onde está o texto) e para baixo (onde
+   começa a prateleira), como no destaque da Loja. */
+#em-sombra{ position:absolute; inset:0; z-index:-1; pointer-events:none;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--sl-bg) 82%, transparent) 0%, color-mix(in srgb, var(--sl-bg) 30%, transparent) 55%, transparent 100%),
+    linear-gradient(180deg, color-mix(in srgb, var(--sl-bg) 55%, transparent) 0%, transparent 22%, transparent 45%, var(--sl-bg) 90%); }
+
+#em-destaque{ width:100%; max-width:1400px; margin:0 auto; box-sizing:border-box; padding:110px 48px 44px;
+  display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:end; gap:48px; }
+#em-info{ min-width:0; padding-bottom:8px; }
+#em-etiquetas{ display:flex; flex-wrap:wrap; gap:8px; min-height:24px; }
+#em-titulo{ margin:18px 0 0; font-size:clamp(34px, 4.4vw, 60px); font-weight:800; letter-spacing:-1.6px; line-height:1.02;
+  text-wrap:balance; overflow-wrap:anywhere; max-width:16ch; text-shadow:0 2px 30px rgba(0,0,0,.35); }
+#em-consola{ margin-top:14px; min-height:18px; font-size:14px; color:var(--sl-fg-2); }
+#em-accoes{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:26px; }
+#em-accoes-extra{ display:contents; }
+#em-nota{ min-height:17px; margin-top:14px; font-size:12.5px; color:var(--sl-fg-3); }
+
+/* A capa grande: a do jogo escolhido, com a proporção da caixa da consola. */
+#em-capa-grande{ --h:clamp(250px, 40vh, 400px); position:relative; height:var(--h); width:calc(var(--h) * var(--prop, .75));
+  max-width:44vw; border-radius:6px; overflow:hidden; background:var(--sl-bg-raise);
+  box-shadow:0 30px 70px rgba(0,0,0,.6), 0 0 0 1px color-mix(in srgb, var(--sl-fg) 10%, transparent);
+  -webkit-box-reflect:below 4px linear-gradient(transparent 78%, rgba(0,0,0,.22));
+  animation:em-capa .5s cubic-bezier(.22,1,.36,1); }
+@keyframes em-capa{ from{ opacity:0; transform:translateY(10px); } to{ opacity:1; transform:none; } }
+
+/* Sem jogos: o convite a acrescentar, no lugar do destaque. */
+#em-vazio{ width:100%; max-width:1400px; margin:0 auto; box-sizing:border-box; padding:120px 48px 56px; }
+.em-vazio-titulo{ margin:18px 0 0; font-size:clamp(30px, 3.6vw, 48px); font-weight:800; letter-spacing:-1.2px; line-height:1.05; max-width:18ch; }
+.em-vazio-texto{ margin:16px 0 0; max-width:560px; font-size:14.5px; line-height:1.7; color:var(--sl-fg-2); }
+.em-vazio-accoes{ display:flex; flex-wrap:wrap; gap:10px; margin-top:28px; }
+
+/* ── Secções ── */
+.em-seccao{ max-width:1400px; margin:0 auto; padding:8px 48px 0; box-sizing:border-box; }
+.em-seccao + .em-seccao{ padding-top:40px; }
+.em-sec-topo{ display:flex; flex-wrap:wrap; align-items:center; gap:12px 28px; margin-bottom:16px; }
+.em-sec-titulo{ margin:0; font-size:20px; font-weight:400; letter-spacing:-.3px; color:var(--sl-fg); }
+#em-contagem{ margin-left:6px; font-size:13px; color:var(--sl-fg-3); font-variant-numeric:tabular-nums; }
+#em-filtros{ display:flex; flex-wrap:wrap; gap:6px; }
+.em-filtro{ display:inline-flex; align-items:center; gap:7px; height:30px; padding:0 12px; border:0; border-radius:3px; cursor:pointer;
+  background:transparent; color:var(--sl-fg-3); font-size:12.5px; font-weight:600; transition:background .15s, color .15s; }
+.em-filtro:hover{ color:var(--sl-fg); background:color-mix(in srgb, var(--sl-fg) 6%, transparent); }
+.em-filtro.activo{ color:var(--sl-fg); background:color-mix(in srgb, var(--sl-fg) 11%, transparent); }
+.em-filtro-n{ font-size:11px; color:var(--sl-fg-3); font-variant-numeric:tabular-nums; }
+#em-barra-direita{ display:flex; align-items:center; gap:8px; margin-left:auto; }
+#em-procurar{ width:200px; height:32px; padding:0 12px; box-sizing:border-box; border-radius:3px; border:1px solid var(--sl-line);
+  background:var(--sl-bg-sunken, transparent); color:var(--sl-fg); font:500 12.5px/1 inherit; font-family:inherit; }
+#em-procurar:focus{ outline:none; border-color:color-mix(in srgb, var(--sl-fg) 35%, transparent); }
+
+/* ── A prateleira ── */
+#em-carrossel{ --h:200px; display:flex; align-items:flex-start; gap:18px; overflow-x:auto; overflow-y:hidden;
+  margin:0 -48px; padding:6px 48px 16px; scroll-padding:0 48px; outline:none; scrollbar-width:thin;
+  scrollbar-color:color-mix(in srgb, var(--sl-fg) 18%, transparent) transparent; }
+#em-carrossel:focus, #em-carrossel:focus-visible{ outline:none !important; }
+.em-caixa{ flex:none; display:flex; flex-direction:column; gap:3px; width:calc(var(--h) * var(--prop, .75)); min-width:120px;
+  padding:0; border:0; background:none; cursor:pointer; text-align:left; color:var(--sl-fg); }
+.em-caixa-capa{ position:relative; display:block; height:var(--h); width:100%; overflow:hidden; border-radius:4px;
+  background:var(--sl-bg-raise); box-shadow:0 10px 24px rgba(0,0,0,.35);
+  transition:transform .25s cubic-bezier(.22,1,.36,1), box-shadow .25s; }
+.em-caixa:hover .em-caixa-capa{ transform:translateY(-4px); box-shadow:0 18px 34px rgba(0,0,0,.45); }
+.em-caixa.escolhida .em-caixa-capa{ box-shadow:0 0 0 2px var(--sl-bg), 0 0 0 4px var(--sl-fg), 0 18px 34px rgba(0,0,0,.45); }
+.em-caixa-nome{ margin-top:9px; font-size:13px; font-weight:600; line-height:1.3; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.em-caixa-sub{ font-size:11.5px; color:var(--sl-fg-3); }
+.em-caixa:not(.escolhida) .em-caixa-nome{ color:var(--sl-fg-2); }
+#em-sem-resultados{ margin:8px 0 0; font-size:13px; color:var(--sl-fg-3); }
+
+/* Capa por desenhar: uma caixa com a consola e o nome. */
+.em-capa-vazia{ position:absolute; inset:0; display:flex; flex-direction:column; justify-content:space-between; gap:6px;
+  padding:12px; box-sizing:border-box; text-align:left;
+  background:linear-gradient(160deg, color-mix(in srgb, var(--sl-accent) 24%, var(--sl-bg-raise)) 0%, var(--sl-bg-raise) 75%); }
+.em-capa-consola{ font-size:10px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase; color:color-mix(in srgb, var(--sl-fg) 65%, transparent); }
+.em-capa-nome{ font-size:15px; font-weight:800; line-height:1.15; color:var(--sl-fg);
+  display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
+#em-capa-grande .em-capa-nome{ font-size:24px; }
+.em-caixa-capa img, #em-capa-grande img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.com-capa .em-capa-vazia{ visibility:hidden; }
+
+/* ── Os emuladores ── */
+#em-consolas{ display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:14px; }
+.em-cartao-emu{ display:flex; flex-direction:column; gap:10px; padding:18px; border-radius:6px;
+  background:color-mix(in srgb, var(--sl-fg) 4%, transparent); border:1px solid color-mix(in srgb, var(--sl-fg) 8%, transparent); }
+.em-cartao-topo{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.em-cartao-nome{ font-size:15px; font-weight:700; letter-spacing:-.2px; }
+.em-cartao-estado{ display:inline-flex; align-items:center; gap:6px; font-size:10px; font-weight:700; letter-spacing:1.2px;
+  text-transform:uppercase; color:var(--sl-fg-3); }
+.em-cartao-estado::before{ content:''; width:6px; height:6px; border-radius:50%; background:currentColor; }
+.em-cartao-emu.pronto .em-cartao-estado{ color:var(--green,#3fb950); }
+.em-cartao-consolas{ margin:0; flex:1; font-size:12.5px; line-height:1.6; color:var(--sl-fg-2); }
+.em-cartao-fundo{ display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:32px; }
+.em-cartao-n{ font-size:12px; color:var(--sl-fg-3); font-variant-numeric:tabular-nums; }
+
+/* ── Diálogo ── */
+#em-dialogo{ position:fixed; inset:0; z-index:2147482600; display:flex; align-items:center; justify-content:center;
+  padding:24px; background:rgba(0,0,0,.66); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
+#em-cartao{ width:min(560px,100%); max-height:min(640px,calc(100vh - 80px)); display:flex; flex-direction:column;
+  border-radius:8px; border:1px solid var(--sl-line); background:var(--sl-bg-raise);
+  box-shadow:0 30px 80px rgba(0,0,0,.6); animation:em-entra .24s cubic-bezier(.22,1,.36,1); }
+@keyframes em-entra{ from{ opacity:0; transform:translateY(12px) scale(.98); } to{ opacity:1; transform:none; } }
+#em-dialogo-topo{ display:flex; align-items:center; justify-content:space-between; padding:20px 22px 0; }
+#em-dialogo-titulo{ margin:0; font-size:19px; font-weight:800; letter-spacing:-.3px; }
+#em-fechar{ width:32px; height:32px; border:0; border-radius:50%; cursor:pointer; background:transparent;
+  color:var(--sl-fg-2); font-size:20px; line-height:1; }
+#em-fechar:hover{ background:var(--sl-surface-h); color:var(--sl-fg); }
+#em-dialogo-corpo{ padding:12px 22px 22px; min-height:0; display:flex; flex-direction:column; }
+.em-dialogo-texto{ margin:0; font-size:14px; line-height:1.7; color:var(--sl-fg-2); }
+.em-dialogo-erro{ margin:10px 0 0; font-size:12.5px; color:#f0b4b4; }
+.em-dialogo-botoes{ display:flex; flex-wrap:wrap; gap:10px; margin-top:20px; }
+#em-dialogo .em-botao{ height:40px; padding:0 20px; }
+#em-dialogo .em-botao.principal{ background:var(--sl-accent); color:var(--sl-on-media, #fff); }
+.em-passos{ margin:14px 0 0; padding-left:20px; font-size:13.5px; line-height:1.85; color:var(--sl-fg-2); }
+
+#fo{ position:fixed; inset:0; background:var(--sl-bg); opacity:0; pointer-events:none; transition:opacity .2s; z-index:80; }
+#fo.go{ opacity:1; }
+
+/* ── Ecrãs estreitos ── */
+@media (max-width:860px){
+  #em-top{ padding:0 16px; } #em-estado #em-estado-txt{ display:none; }
+  #em-destaque{ grid-template-columns:1fr; padding:96px 16px 32px; }
+  #em-capa-grande{ display:none; }
+  #em-vazio{ padding:96px 16px 40px; }
+  .em-seccao{ padding-left:16px; padding-right:16px; }
+  #em-carrossel{ --h:160px; margin:0 -16px; padding:6px 16px 14px; }
+  #em-barra-direita{ margin-left:0; width:100%; }
+  #em-procurar{ flex:1; width:auto; }
+}
+
+@media (prefers-reduced-motion:reduce){
+  #em-fundo span, .em-caixa-capa, #em-capa-grande, #em-cartao, .em-botao{ transition:none; animation:none; }
+}

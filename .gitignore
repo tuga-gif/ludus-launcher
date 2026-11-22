@@ -1,0 +1,62 @@
+# Environment variables - SECURITY CRITICAL
+.env
+.env.local
+.env.production
+.env.development
+*.env
+
+# Secrets and credentials
+credentials.json
+secrets.json
+config/secrets.yml
+config/supabase.public.json
+
+
+# Node modules
+node_modules/
+
+# Build artifacts
+dist/
+build/
+js_build/
+app_dist/
+*.exe
+
+# Python cache
+__pycache__/
+*.pyc
+.ruff_cache/
+
+# Logs
+build_log.txt
+*.log
+logs/
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Backups legacy criados durante refactors
+*.legacy.js
+*.legacy.py
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Media and temporary files
+media/
+tmp/
+temp/
+
+.startup-diagnosis/
+.pytest_cache/
+sl_config.json
+sl_app_settings.json

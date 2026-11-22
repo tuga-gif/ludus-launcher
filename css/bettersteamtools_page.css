@@ -1,0 +1,39 @@
+/* Steam integration inside the console-style settings panel. */
+#panel-bst [hidden]{display:none!important;}
+#panel-bst .bst-cabecalho{margin-bottom:30px;}
+#panel-bst .bst-cabecalho-topo{display:flex;flex-direction:column;gap:22px;}
+#panel-bst .bst-cabecalho .page-sub{margin-bottom:0;}
+#panel-bst .bst-cabecalho-acoes,#panel-bst .bst-pasta-acoes{display:flex;flex-wrap:wrap;gap:10px;}
+#panel-bst button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:9px 16px;border:1px solid var(--sl-line-a);border-radius:3px;background:var(--sl-surface);color:var(--sl-fg);font:400 13px var(--sl-type-body);cursor:pointer;}
+#panel-bst button:hover{background:var(--sl-surface-h);border-color:var(--sl-fg-2);}
+#panel-bst button:focus-visible{outline:2px solid var(--sl-fg);outline-offset:4px;}
+#panel-bst button:disabled{opacity:.5;cursor:wait;}
+#panel-bst .bst-alerta{padding:14px 16px;margin-top:18px;border-left:2px solid var(--sl-danger);background:var(--sl-surface);font-size:13px;line-height:1.6;}
+#panel-bst .bst-alerta.ok{border-left-color:var(--sl-ok);}
+#panel-bst .bst-cards-container{margin:0 0 32px;}
+#panel-bst .bst-cards-container:empty::before{content:'A carregar…';display:block;padding:24px 18px;color:var(--sl-fg-2);font-size:13px;}
+#panel-bst .bst-card{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:18px;align-items:center;padding:24px 18px;border-bottom:1px solid var(--sl-line);}
+#panel-bst .bst-card-icone{color:var(--sl-fg-2);}
+#panel-bst .bst-card-header{display:flex;flex-wrap:wrap;align-items:center;gap:10px;}
+#panel-bst .bst-card-titulo{font-size:17px;font-weight:400;}
+#panel-bst .bst-card-desc{font-size:12px;line-height:1.8;color:var(--sl-fg-2);margin:10px 0;}
+#panel-bst .bst-badge{font-size:10px;color:var(--sl-fg-3);}
+#panel-bst .bst-badge.ativo{color:var(--sl-ok);}
+#panel-bst .bst-card-status-linha{font-size:12px;color:var(--sl-fg-3);}
+#panel-bst .bst-card-status-linha.ativo{color:var(--sl-ok);}
+#panel-bst .bst-info-bloco h3{font-size:14px;font-weight:400;color:var(--sl-fg-2);margin:0 0 12px;}
+#panel-bst .bst-info-item{display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,1fr);gap:14px;padding:22px 18px;border-bottom:1px solid var(--sl-line);align-items:start;}
+#panel-bst .bst-info-rotulo{font-size:14px;color:var(--sl-fg-2);}
+#panel-bst .bst-modo{font-size:10px;color:var(--sl-fg-3);margin-left:8px;}
+#panel-bst code{font-family:var(--sl-type-mono);font-size:12px;line-height:1.8;overflow-wrap:anywhere;color:var(--sl-fg);}
+#panel-bst .bst-pasta-acoes{grid-column:2;}
+#panel-bst .bst-btn-mini{font-size:11px;padding:7px 12px;min-height:32px;}
+#panel-bst .bst-tag{font-size:13px;color:var(--sl-fg-2);}
+#panel-bst .bst-tag.online{color:var(--sl-ok);}
+#panel-bst .bst-tag-detalhe{display:block;margin-top:6px;color:var(--sl-fg-3);font-size:11px;}
+#panel-bst .bst-contagem{display:flex;gap:28px;}
+#panel-bst .bst-contagem-item{display:flex;flex-direction:column;gap:5px;}
+#panel-bst .bst-contagem-num{font-size:22px;font-weight:300;}
+#panel-bst .bst-contagem-txt{font-size:11px;color:var(--sl-fg-3);}
+@media(max-width:1000px){#panel-bst .bst-card{grid-template-columns:24px minmax(0,1fr);}#panel-bst .bst-card-acoes{grid-column:2;}}
+@media(max-width:560px){#panel-bst .bst-info-item{grid-template-columns:1fr;padding:20px 10px;}#panel-bst .bst-pasta-acoes{grid-column:1;}#panel-bst .bst-card{padding:20px 10px;}}

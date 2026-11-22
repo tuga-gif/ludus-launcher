@@ -1,0 +1,255 @@
+html, body { width:100%; height:100%; overflow:hidden; }
+#root { position:fixed; inset:0; display:flex; flex-direction:column; background:var(--sl-page); }
+
+#topbar {
+  display:flex; align-items:center; gap:20px;
+  height:54px; padding:0 clamp(20px,2.5vw,32px);
+  flex-shrink:0; position:relative; z-index:50;
+}
+
+#ext-main {
+  flex:1; overflow-y:auto;
+  padding:clamp(24px,3vw,44px) clamp(24px,4vw,64px) clamp(40px,5vw,80px);
+}
+
+#ext-hero { margin-bottom:clamp(32px,4vw,48px); max-width:720px; }
+.ext-hero-eyebrow {
+  font-family:var(--sl-type-mono); font-size:11px; font-weight:500;
+  letter-spacing:0.2em; text-transform:uppercase; color:var(--sl-accent-2);
+  margin-bottom:14px;
+}
+.ext-hero-title {
+  font-family:var(--sl-type-display); font-size:clamp(32px,4vw,48px);
+  font-weight:700; letter-spacing:-0.02em; color:var(--sl-fg); margin-bottom:14px;
+  line-height:1.15;
+}
+.ext-hero-sub {
+  font-size:15px; font-weight:400; line-height:1.7; color:var(--sl-fg-2); max-width:60ch;
+}
+
+.ext-hero-link {
+  display:inline-flex; align-items:center; gap:8px;
+  margin-top:20px;
+  font-size:13px; font-weight:600; color:var(--sl-accent-2);
+  text-decoration:none; transition:color .16s;
+}
+.ext-hero-link:hover {
+  color:var(--sl-accent);
+}
+.ext-hero-link svg {
+  flex-shrink:0;
+}
+
+#ext-grid { display:block; }
+
+/* ── Cabeçalho de grupo (texto simples, sem ícones) ── */
+.ext-group-title {
+  display:flex; align-items:center; gap:10px;
+  font-family:var(--sl-type-display); font-size:14px; font-weight:600;
+  color:var(--sl-fg-2); letter-spacing:.2px; text-transform:uppercase;
+  margin:40px 0 16px;
+}
+.ext-group-title:first-child { margin-top:0; }
+.ext-group-count {
+  font-family:var(--sl-type-mono); font-size:11px; font-weight:500;
+  color:var(--sl-fg-3);
+  background:var(--sl-surface); border:1px solid var(--sl-line-h);
+  border-radius:20px; padding:1px 8px;
+}
+
+/* ── Lista estilo GitHub ── */
+.ext-list {
+  border:1px solid var(--sl-line-h);
+  border-radius:12px; overflow:hidden;
+  background:var(--sl-bg-raise);
+}
+
+/* Destaque discreto para as recomendadas — sem ícones nem cor a mais */
+.ext-group-title.is-rec { color:var(--sl-fg); }
+.ext-group-title.is-rec .ext-group-count {
+  color:var(--sl-accent-2);
+  border-color:color-mix(in srgb, var(--sl-accent) 40%, transparent);
+  background:color-mix(in srgb, var(--sl-accent) 12%, transparent);
+}
+.ext-list.is-rec { border-color:color-mix(in srgb, var(--sl-accent) 35%, transparent); }
+.ext-row {
+  display:flex; align-items:center; gap:20px;
+  padding:16px 20px;
+  border-top:1px solid var(--sl-line);
+  transition:background .14s var(--sl-curve);
+}
+.ext-row:first-child { border-top:none; }
+.ext-row:hover { background:var(--sl-bg-card); }
+
+.ext-row-main { flex:1; min-width:0; }
+.ext-row-head { display:flex; align-items:center; gap:9px; margin-bottom:4px; flex-wrap:wrap; }
+.ext-row-name {
+  font-family:var(--sl-type-display); font-size:15px; font-weight:600;
+  color:var(--sl-fg);
+}
+.ext-row-desc {
+  font-size:12.5px; line-height:1.5; color:var(--sl-fg-2); font-weight:300;
+}
+
+.ext-tag {
+  font-family:var(--sl-type-mono); font-size:10.5px; font-weight:500;
+  color:var(--sl-fg-3);
+  background:var(--sl-surface); border:1px solid var(--sl-line-h);
+  padding:1px 7px; border-radius:20px; letter-spacing:.2px;
+}
+.ext-tag.on {
+  color:var(--sl-ok); border-color:color-mix(in srgb, var(--sl-ok) 34%, transparent);
+  background:color-mix(in srgb, var(--sl-ok) 12%, transparent);
+}
+.ext-tag.age {
+  color:var(--sl-on-accent); background:var(--sl-danger); border-color:var(--sl-danger);
+  font-weight:700;
+}
+
+.ext-row-actions { display:flex; gap:8px; flex-shrink:0; }
+.ext-btn {
+  height:34px; padding:0 15px; border-radius:8px; cursor:pointer; white-space:nowrap;
+  font-family:var(--sl-type-body); font-size:12px; font-weight:600; letter-spacing:.1px;
+  background:var(--sl-surface); border:1px solid var(--sl-line-h); color:var(--sl-fg);
+  transition:background .14s var(--sl-curve), border-color .14s var(--sl-curve), color .14s var(--sl-curve), filter .14s;
+}
+.ext-btn:hover { background:var(--sl-surface-h); border-color:var(--sl-line-a); }
+.ext-btn.primary {
+  background:var(--sl-accent); border-color:var(--sl-accent); color:var(--sl-on-accent);
+}
+.ext-btn.primary:hover { filter:brightness(1.1); background:var(--sl-accent); }
+.ext-btn.ghost {
+  background:transparent; color:var(--sl-fg-3);
+  border-color:color-mix(in srgb, var(--sl-danger) 30%, transparent);
+}
+.ext-btn.ghost:hover {
+  color:var(--sl-danger); background:color-mix(in srgb, var(--sl-danger) 12%, transparent);
+  border-color:color-mix(in srgb, var(--sl-danger) 45%, transparent);
+}
+
+.ext-error, .ext-loading {
+  padding:40px; text-align:center; color:var(--sl-fg-3); font-size:13px;
+}
+
+@media (max-width:640px){
+  .ext-row { flex-direction:column; align-items:stretch; gap:12px; }
+  .ext-row-actions .ext-btn { flex:1; }
+}
+
+/* ── Navegar jogos de uma extensão ── */
+#ext-browse { flex:1; overflow-y:auto; padding:clamp(20px,3vw,44px) clamp(24px,4vw,64px) 80px; }
+#ext-browse-head { display:flex; align-items:center; gap:16px; margin-bottom:24px; }
+#ext-browse-back {
+  display:inline-flex; align-items:center; gap:6px; height:34px; padding:0 15px;
+  border-radius:17px; background:var(--sl-surface); border:1px solid var(--sl-line-h);
+  color:var(--sl-fg-2); font-family:var(--sl-type-body); font-size:12px; font-weight:600; cursor:pointer;
+  transition:background .16s, border-color .16s, color .16s;
+}
+#ext-browse-back:hover { background:var(--sl-surface-h); border-color:var(--sl-line-a); color:var(--sl-fg); }
+#ext-browse-title { display:flex; align-items:center; gap:10px; font-family:var(--sl-type-display); font-size:22px; font-weight:600; color:var(--sl-fg); }
+#ext-browse-title svg { width:22px; height:22px; }
+#ext-browse-count { font-family:var(--sl-type-mono); font-size:12px; color:var(--sl-fg-3); }
+#ext-browse-search {
+  display:flex; align-items:center; gap:10px;
+  margin-bottom:20px; padding:0 2px;
+}
+#ext-browse-search svg {
+  width:18px; height:18px; color:var(--sl-fg-3); flex-shrink:0;
+}
+#ext-search-input {
+  flex:1; height:38px; padding:0 14px;
+  border-radius:10px; border:1px solid var(--sl-line-h);
+  background:var(--sl-surface); color:var(--sl-fg);
+  font-family:var(--sl-type-body); font-size:13px;
+  transition:border-color .16s, background .16s;
+}
+#ext-search-input:focus {
+  outline:none; border-color:var(--sl-accent);
+  background:var(--sl-bg-raise);
+}
+#ext-search-input::placeholder { color:var(--sl-fg-3); }
+#ext-browse-grid {
+  display:grid; gap:14px;
+  grid-template-columns:repeat(auto-fill, minmax(140px, 1fr));
+}
+.ext-game { text-decoration:none; display:flex; flex-direction:column; gap:8px; }
+.ext-game-cover {
+  aspect-ratio:2/3; border-radius:10px; overflow:hidden;
+  background:var(--sl-bg-raise) center/cover no-repeat;
+  border:1px solid var(--sl-line);
+  transition:transform .2s var(--sl-curve), box-shadow .2s var(--sl-curve);
+}
+.ext-game:hover .ext-game-cover {
+  transform:translateY(-3px);
+  box-shadow:0 10px 28px rgba(0,0,0,0.5);
+  border-color:var(--sl-line-a);
+}
+.ext-game-cover img { width:100%; height:100%; object-fit:cover; display:block; }
+.ext-game-name {
+  font-size:12px; font-weight:600; color:var(--sl-fg-2);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.ext-game:hover .ext-game-name { color:var(--sl-fg); }
+
+/* ── Confirmação de idade ── */
+#age-gate, #fps-config {
+  position:fixed; inset:0; z-index:3000; display:none;
+  align-items:center; justify-content:center; padding:24px;
+  background:color-mix(in srgb,var(--sl-bg) 72%,transparent); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+}
+#age-gate.open, #fps-config.open { display:flex; animation:agFade .18s ease; }
+@keyframes agFade { from { opacity:0; } to { opacity:1; } }
+.ag-card {
+  width:100%; max-width:420px; background:var(--sl-bg-raise);
+  border:1px solid var(--sl-line-h); border-radius:16px; padding:28px;
+  box-shadow:var(--sl-shadow-lg); animation:agRise .22s var(--sl-curve) both;
+}
+@keyframes agRise { from { opacity:0; transform:translateY(12px) scale(.98); } to { opacity:1; transform:none; } }
+.ag-tag {
+  display:inline-block; margin-bottom:16px;
+  font-family:var(--sl-type-mono); font-size:13px; font-weight:800; letter-spacing:1px;
+  color:var(--sl-on-accent); background:var(--sl-danger);
+  padding:5px 12px; border-radius:8px;
+}
+.ag-card h2 {
+  font-family:var(--sl-type-display); font-size:20px; font-weight:600;
+  color:var(--sl-fg); margin-bottom:10px;
+}
+.ag-card p { font-size:13.5px; line-height:1.6; font-weight:300; color:var(--sl-fg-2); margin-bottom:18px; }
+.ag-check {
+  display:flex; align-items:center; gap:10px;
+  font-size:13px; color:var(--sl-fg); cursor:pointer; margin-bottom:22px;
+}
+.ag-check input { width:17px; height:17px; accent-color:var(--sl-accent); cursor:pointer; }
+.ag-actions { display:flex; gap:10px; }
+.ag-btn {
+  flex:1; height:42px; border-radius:10px; cursor:pointer;
+  font-family:var(--sl-type-body); font-size:12.5px; font-weight:600;
+  transition:background .16s, border-color .16s, color .16s, opacity .16s;
+}
+.ag-btn.ghost { background:var(--sl-surface); border:1px solid var(--sl-line-h); color:var(--sl-fg-2); }
+.ag-btn.ghost:hover { background:var(--sl-surface-h); color:var(--sl-fg); }
+.ag-btn.primary { background:var(--sl-danger); border:1px solid var(--sl-danger); color:var(--sl-on-accent); }
+.ag-btn.primary:hover { filter:brightness(1.1); }
+.ag-btn.primary[disabled] { opacity:.4; cursor:not-allowed; }
+
+/* ── Configuração do FPS ── reaproveita o cartão da idade, sem o vermelho:
+   isto não é um aviso, é um passo. */
+.ag-tag.fps { background:#4ade80; color:#06240f; }
+#fps-config .ag-btn.primary { background:var(--sl-accent); border-color:var(--sl-accent); }
+.fc-erro { color:var(--sl-danger) !important; font-weight:500 !important; }
+
+#fo { position:fixed; inset:0; z-index:800; background:var(--sl-bg); opacity:0; pointer-events:none; transition:opacity .26s var(--sl-curve); }
+#fo.go { opacity:1; pointer-events:all; }
+
+/* ── Estilo de consola ────────────────────────────────────────────────
+   O das Definições: título de peso leve, a lista de extensões como as linhas
+   planas das Definições, e cantos de 3px nas etiquetas e nos botões. */
+.ext-hero-title { font-size: 36px; font-weight: 300; letter-spacing: -.8px; line-height: 1.2; }
+.ext-hero-link, .ext-group-title, .ext-row-name, .ext-game-name, .ag-card h2 { font-weight: 400; }
+.ext-row-name { font-size: 16px; }
+.ext-list { border: 0; background: none; border-radius: 0; }
+.ext-group-count, .ext-tag, .ext-btn, #ext-browse-back, #ext-search-input, .ext-game-cover,
+.ag-card, .ag-tag, .ag-btn { border-radius: 3px; }
+.ext-btn, .ag-btn, #ext-browse-back { font-weight: 400; }
+.ext-hero-title { font-family: var(--sl-type-body); }

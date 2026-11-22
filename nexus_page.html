@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ludus · GhostPass</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="/css/nexus_page.css">
+  <link rel="stylesheet" href="/css/consola.css">
+</head>
+<body class="nexus-body">
+
+  <!-- A arte da editora escolhida é o fundo do topo da página: muda com a
+       categoria, como o ecrã inicial de uma consola. As versões em
+       img/nexus/fundos já vêm sem o logótipo que a arte original traz pintado. -->
+  <div class="nexus-fundo" id="bgLayer" aria-hidden="true"></div>
+
+  <div class="nexus-topo">
+    <span class="nexus-marca">LUDUS</span><span class="nexus-sep" aria-hidden="true"></span><span class="nexus-rotulo">GhostPass</span>
+  </div>
+
+  <div class="nexus-shell">
+    <!-- Uma editora por mosaico (a arte dela com o logótipo limpo por cima). -->
+    <nav class="nexus-apps" id="nexusApps" role="tablist" aria-label="Editoras">
+      <button class="nexus-app is-active" role="tab" aria-selected="true" type="button" data-app="ubisoft" data-bg="/img/nexus/fundos/Ubisoft.jpg" title="Ubisoft" style="background-image:url('/img/nexus/mosaicos/Ubisoft.jpg')">
+        <img class="nexus-app-logo" src="/img/nexus/logos/Ubisoft_logo_white.png" alt="" decoding="async">
+        <span class="nexus-app-name">Ubisoft</span><span class="nexus-app-count"></span>
+      </button>
+      <button class="nexus-app" role="tab" aria-selected="false" type="button" data-app="ea" data-bg="/img/nexus/fundos/EA.jpg" title="EA" style="background-image:url('/img/nexus/mosaicos/EA.jpg')">
+        <img class="nexus-app-logo" src="/img/nexus/logos/EA_Logo.png" alt="" decoding="async">
+        <span class="nexus-app-name">EA</span><span class="nexus-app-count"></span>
+      </button>
+      <button class="nexus-app" role="tab" aria-selected="false" type="button" data-app="rockstar" data-bg="/img/nexus/fundos/Rockstar_Games.jpg" title="Rockstar" style="background-image:url('/img/nexus/mosaicos/Rockstar_Games.jpg')">
+        <img class="nexus-app-logo" src="/img/nexus/logos/Rockstar_Games_Logo.png" alt="" decoding="async">
+        <span class="nexus-app-name">Rockstar</span><span class="nexus-app-count"></span>
+      </button>
+      <button class="nexus-app" role="tab" aria-selected="false" type="button" data-app="denuvo" data-bg="/img/nexus/fundos/Denuvo.jpg" title="Denuvo" style="background-image:url('/img/nexus/mosaicos/Denuvo.jpg')">
+        <img class="nexus-app-logo" src="/img/nexus/logos/Denuvo_logo_white.png" alt="" decoding="async">
+        <span class="nexus-app-name">Denuvo</span><span class="nexus-app-count"></span>
+      </button>
+      <button class="nexus-app" role="tab" aria-selected="false" type="button" data-app="other" data-bg="/img/nexus/fundos/Others.jpg" title="Outros" style="background-image:url('/img/nexus/mosaicos/Others.jpg')">
+        <img class="nexus-app-logo" src="/img/nexus/logos/Other_games_logo.png" alt="" decoding="async">
+        <span class="nexus-app-name">Outros</span><span class="nexus-app-count"></span>
+      </button>
+    </nav>
+
+    <header class="nexus-header">
+      <h1 class="nexus-main-title" id="categoriaTitulo">Ubisoft</h1>
+      <p class="nexus-lede" id="categoriaResumo">A carregar o catálogo…</p>
+      <label class="nexus-search-box">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7.5"></circle>
+          <line x1="20.5" y1="20.5" x2="16.5" y2="16.5"></line>
+        </svg>
+        <input type="search" id="inputPesquisa" placeholder="Pesquisar nesta editora" autocomplete="off" aria-label="Pesquisar jogo">
+        <span class="nexus-count-badge" id="countBadge" aria-live="polite"></span>
+      </label>
+    </header>
+
+    <main class="nexus-main">
+      <div class="nexus-grid" id="gamesGrid" aria-busy="true"></div>
+      <div class="nexus-empty" id="emptyState" hidden>
+        <p class="nexus-empty-text" id="emptyText">Nenhum jogo encontrado.</p>
+        <button type="button" class="btn-secondary" id="btnRetry" hidden>Tentar de novo</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- DETALHE DO JOGO -->
+  <div class="nexus-modal-overlay" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle" hidden style="display: none !important;">
+    <div class="nexus-modal-content" id="detailContent">
+      <button class="nexus-modal-close" id="btnModalClose" type="button" aria-label="Fechar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+
+      <div class="detail-hero">
+        <img class="detail-hero-img" id="detailHeroImg" alt="">
+        <div class="detail-hero-meta">
+          <img class="detail-logo-img" id="detailLogoImg" alt="">
+          <h2 class="detail-title" id="detailTitle">Nome do jogo</h2>
+          <div class="detail-badges">
+            <span class="badge" id="badgeExe">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>
+              Arranca pelo executável
+            </span>
+            <span class="badge" id="badgeSteam">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg>
+              Arranca pelo Steam
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-body">
+        <div class="detail-main-col">
+          <section class="detail-action-card" aria-labelledby="tituloAplicar">
+            <h3 class="detail-section-title" id="tituloAplicar">Aplicar ao jogo</h3>
+
+            <label class="detail-label" for="txtDestination">Pasta onde o jogo está instalado</label>
+            <div class="detail-folder-picker">
+              <input type="text" id="txtDestination" placeholder="C:\Steam\steamapps\common\..." readonly>
+              <button type="button" class="btn-secondary" id="btnBrowseFolder">Escolher pasta</button>
+            </div>
+            <p class="detail-folder-hint" id="folderHint">Se o jogo estiver instalado pelo Steam, a pasta é preenchida sozinha.</p>
+
+            <div class="detail-btn-wrap">
+              <button class="btn-apply-fix" id="btnApplyFix" type="button">
+                <span class="btn-apply-progress" id="progressBar"></span>
+                <span class="btn-apply-text" id="btnApplyText">Aplicar fix</span>
+              </button>
+              <span class="detail-progress-label" id="progressLabel" hidden>0%</span>
+            </div>
+            <p class="detail-status-msg" id="statusMessage" role="status" hidden></p>
+          </section>
+
+          <section class="detail-section">
+            <h3 class="detail-section-title">Nota do desenvolvedor</h3>
+            <p class="detail-dev-note" id="detailDevNote">Enjoy the game ♥</p>
+          </section>
+
+          <section class="detail-section" id="sectionIssues">
+            <h3 class="detail-section-title">Problemas conhecidos</h3>
+            <ul class="detail-error-list" id="detailErrorList"></ul>
+          </section>
+        </div>
+
+        <aside class="detail-side-col">
+          <section class="detail-side-box">
+            <h3 class="detail-section-title">Software necessário</h3>
+            <ul class="detail-req-list" id="detailReqList"></ul>
+          </section>
+
+          <section class="detail-side-box">
+            <h3 class="detail-section-title">Detalhes</h3>
+            <dl class="detail-meta">
+              <div class="detail-meta-row"><dt>Steam AppID</dt><dd id="infoAppid">—</dd></div>
+              <div class="detail-meta-row"><dt>Ficheiro</dt><dd id="infoFixName">—</dd></div>
+            </dl>
+          </section>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- AVISO DO ANTIVÍRUS -->
+  <div class="nexus-alert-modal" id="defenderModal" role="alertdialog" aria-modal="true" aria-labelledby="defenderTitle" aria-describedby="defenderText" hidden style="display: none !important;">
+    <div class="nexus-alert-box">
+      <div class="alert-icon-wrap" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/>
+          <line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+      </div>
+      <h3 id="defenderTitle">O antivírus pode bloquear este jogo</h3>
+      <p id="defenderText">Este fix usa emuladores e hooks que o Windows Defender e outros antivírus costumam marcar por engano. Adiciona a pasta do jogo às exclusões do antivírus antes de o abrir.</p>
+      <div class="alert-btn-row">
+        <button type="button" class="btn-secondary" id="btnDefenderCancel">Cancelar</button>
+        <button type="button" class="btn-alert-confirm" id="btnDefenderConfirm">Continuar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="nexus-toasts" id="toastContainer" aria-live="polite"></div>
+
+  <script src="/js/ludus_img.js"></script>
+  <script src="/js/nexus_page.js"></script>
+</body>
+</html>

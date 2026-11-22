@@ -1,0 +1,248 @@
+[
+  {
+    "id": "background-online-forest",
+    "url": "https://opengameart.org/sites/default/files/woods_landscape_0.gif",
+    "credit": "ShggothSlave · CC0",
+    "source": "https://opengameart.org/content/animated-forest-at-dusk"
+  },
+  {
+    "id": "background-online-street",
+    "url": "https://img.itch.zone/aW1hZ2UvMTI0NDE0LzI1NzA1MTAxLmdpZg==/original/l13gMU.gif",
+    "credit": "ansimuz · CC0",
+    "source": "https://ansimuz.itch.io/cyberpunk-street-environment"
+  },
+  {
+    "id": "background-online-city",
+    "url": "https://img.itch.zone/aW1hZ2UvMTI0NDE0LzI1NzA1MTg0LmdpZg==/original/SmEoNV.gif",
+    "credit": "ansimuz · CC0",
+    "source": "https://ansimuz.itch.io/cyberpunk-street-environment"
+  },
+  {
+    "id": "frame-online-orbit",
+    "url": "https://raw.githubusercontent.com/SamHerbert/SVG-Loaders/561eacac2f46e2b02e48df547324dcea94a6a1c5/svg-loaders/rings.svg",
+    "credit": "Sam Herbert · MIT",
+    "source": "https://github.com/SamHerbert/SVG-Loaders"
+  },
+  {
+    "id": "frame-online-spin",
+    "url": "https://raw.githubusercontent.com/SamHerbert/SVG-Loaders/561eacac2f46e2b02e48df547324dcea94a6a1c5/svg-loaders/oval.svg",
+    "credit": "Sam Herbert · MIT",
+    "source": "https://github.com/SamHerbert/SVG-Loaders"
+  },
+  {
+    "id": "frame-online-ripple",
+    "url": "https://raw.githubusercontent.com/SamHerbert/SVG-Loaders/561eacac2f46e2b02e48df547324dcea94a6a1c5/svg-loaders/puff.svg",
+    "credit": "Sam Herbert · MIT",
+    "source": "https://github.com/SamHerbert/SVG-Loaders"
+  },
+  {
+    "id": "frame-art-sleeper",
+    "url": "https://shared.fastly.steamstatic.com/community_assets/images/items/1578650/65451c4d17e55af671220f405e8126ebfeb7cca5.png",
+    "credit": "Citizen Sleeper · Steam public media CDN",
+    "format": "APNG"
+  },
+  {
+    "id": "frame-art-prism",
+    "url": "https://shared.fastly.steamstatic.com/community_assets/images/items/253230/ff0e949ff66f2208a005ed51244ad145f0b68904.png",
+    "credit": "A Hat in Time · Steam public media CDN",
+    "format": "APNG"
+  },
+  {
+    "id": "frame-art-companions",
+    "url": "https://shared.fastly.steamstatic.com/community_assets/images/items/2719060/66fe99006f10774930701200c1cc12a61bc47651.png",
+    "credit": "Now Loading · Steam public media CDN",
+    "format": "APNG"
+  },
+  {
+    "id": "background-online-warped",
+    "url": "https://img.itch.zone/aW1hZ2UvMzYxMTc5LzI1NzA1ODY3LmdpZg==/original/ciCH92.gif",
+    "credit": "ansimuz · CC0",
+    "source": "https://ansimuz.itch.io/warped-city"
+  },
+  {
+    "id": "background-online-cliffs",
+    "url": "https://img.itch.zone/aW1hZ2UvNjQ4MjgvMjU3MDQ1NjkuZ2lm/original/YFfMLP.gif",
+    "credit": "ansimuz · CC0",
+    "source": "https://ansimuz.itch.io/magic-cliffs-environment"
+  },
+  {
+    "id": "background-online-dusk",
+    "url": "https://img.itch.zone/aW1hZ2UvMTMzODYwLzI1NzA1Mjk2LmdpZg==/original/7yA825.gif",
+    "credit": "ansimuz · CC0",
+    "source": "https://ansimuz.itch.io/mountain-dusk-parallax-background"
+  },
+  {
+    "id": "background-online-sunny",
+    "url": "https://img.itch.zone/aW1hZ2UvMTQ3NzQ3LzI1NjQ4MjU4LmdpZg==/original/OFQaB4.gif",
+    "credit": "ansimuz · CC0",
+    "source": "https://ansimuz.itch.io/sunny-land-pixel-game-art"
+  },
+  {
+    "id": "background-online-cemetery",
+    "url": "https://img.itch.zone/aW1hZ2UvMjY2MTUyLzI2MTI0ODYyLmdpZg==/original/RB8VED.gif",
+    "credit": "ansimuz · CC0",
+    "source": "https://ansimuz.itch.io/gothicvania-cemetery"
+  },
+  {
+    "id": "frame-art-seven-days",
+    "url": "https://shared.fastly.steamstatic.com/community_assets/images/items/3946810/cf342fc174095abab066535b12ec39deb2508043.png",
+    "credit": "The seven days i spent with you · Steam public media CDN",
+    "format": "APNG"
+  },
+  {
+    "id": "frame-art-cirno-duo",
+    "url": "https://shared.fastly.steamstatic.com/community_assets/images/items/4173110/94f45b1bc3c532ff245e2137e655c050a27f0a7e.png",
+    "credit": "Cirno! Lifts a Boulder · Steam public media CDN",
+    "format": "APNG"
+  },
+  {
+    "id": "frame-art-cirno-freeze",
+    "url": "https://shared.fastly.steamstatic.com/community_assets/images/items/4173110/746b9bd6799dd33bec13f59136a846646ac809eb.png",
+    "credit": "Cirno! Lifts a Boulder · Steam public media CDN",
+    "format": "APNG"
+  },
+  {
+    "id": "frame-art-cirno-sleep",
+    "url": "https://shared.fastly.steamstatic.com/community_assets/images/items/4173110/0971ac7f119896d40028e11788f3dae9c12d9ae7.png",
+    "credit": "Cirno! Lifts a Boulder · Steam public media CDN",
+    "format": "APNG"
+  },
+  {
+    "id": "frame-art-eous",
+    "url": "https://shared.fastly.steamstatic.com/community_assets/images/items/4162040/22d71a413d998fda213e484b30c2d53b4ffcb2ee.png",
+    "credit": "Zenless Zone Zero · Steam public media CDN",
+    "format": "APNG"
+  },
+  {
+    "id": "frame-art-mint",
+    "url": "https://shared.fastly.steamstatic.com/community_assets/images/items/4508340/60fc3eb1bd628f818cf450c5090c2bd783b70a77.png",
+    "credit": "NTE: Neverness to Everness · Steam public media CDN",
+    "format": "APNG"
+  },
+  {
+    "id": "frame-art-guinea-pig",
+    "url": "https://shared.fastly.steamstatic.com/community_assets/images/items/3389200/b16d0938348d65fb4c854718ddb6d05708641257.png",
+    "credit": "我的恋爱逃生攻略 Love to Live · Steam public media CDN",
+    "format": "APNG"
+  },
+  {
+    "id": "frame-art-octopus",
+    "url": "https://shared.fastly.steamstatic.com/community_assets/images/items/3389200/d69f9d3c13f0a3927061cc31ce6326e0e4924fd1.png",
+    "credit": "我的恋爱逃生攻略 Love to Live · Steam public media CDN",
+    "format": "APNG"
+  },
+  {
+    "id": "frame-art-pink-bear",
+    "url": "https://shared.fastly.steamstatic.com/community_assets/images/items/3389200/8fd849a721de81917a9b441a7944e014b257c01f.png",
+    "credit": "我的恋爱逃生攻略 Love to Live · Steam public media CDN",
+    "format": "APNG"
+  },
+  {
+    "id": "frame-art-korone",
+    "url": "https://shared.fastly.steamstatic.com/community_assets/images/items/3543350/3f5cecc018484061bbe84361438129aed9abb733.png",
+    "credit": "Holoidle · Steam public media CDN",
+    "format": "APNG"
+  },
+  {
+    "id": "frame-art-calliope",
+    "url": "https://shared.fastly.steamstatic.com/community_assets/images/items/3543350/29478e4d5a54007adf9943038aa46dbe8b42ae12.png",
+    "credit": "Holoidle · Steam public media CDN",
+    "format": "APNG"
+  },
+  {
+    "id": "frame-art-marine",
+    "url": "https://shared.fastly.steamstatic.com/community_assets/images/items/3543350/59f2363a06a2fee01265cd0953fd3dca60f340f3.png",
+    "credit": "Holoidle · Steam public media CDN",
+    "format": "APNG"
+  },
+  {
+    "id": "frame-art-gura",
+    "url": "https://shared.fastly.steamstatic.com/community_assets/images/items/3543350/cba50921f8e75291b6ddd7556a16445018499eca.png",
+    "credit": "Holoidle · Steam public media CDN",
+    "format": "APNG"
+  },
+  {
+    "id": "frame-art-special-week",
+    "url": "https://shared.fastly.steamstatic.com/community_assets/images/items/2313020/c6147df92bf71d905fc6f4b596506bdcc60853c7.png",
+    "credit": "Umamusume: Pretty Derby - Party Dash · Steam public media CDN",
+    "format": "APNG"
+  },
+  {
+    "id": "frame-art-tevi",
+    "url": "https://shared.fastly.steamstatic.com/community_assets/images/items/2230650/21b3815371afeafe425313f5dc6cc4bf52f5dfd3.png",
+    "credit": "TEVI · Steam public media CDN",
+    "format": "APNG"
+  },
+  {
+    "id": "frame-art-hero-princess",
+    "url": "https://shared.fastly.steamstatic.com/community_assets/images/items/1955830/e39bf674dda869f043505836092e48c4c80f955d.png",
+    "credit": "Touhou Hero of Ice Fairy · Steam public media CDN",
+    "format": "APNG"
+  },
+  {
+    "id": "frame-art-florist",
+    "url": "https://shared.fastly.steamstatic.com/community_assets/images/items/3396290/02c69b7e9cde5d292e7afba813bbae09762ef480.png",
+    "credit": "Puni the Florist · Steam public media CDN",
+    "format": "APNG"
+  },
+  {
+    "id": "frame-art-sakura",
+    "url": "https://shared.fastly.steamstatic.com/community_assets/images/items/1190970/cafcfa191ce2d32dffa357064e5b56d726991308.png",
+    "credit": "House Flipper 2 · Steam public media CDN",
+    "format": "APNG"
+  },
+  {
+    "id": "frame-art-magin-cat",
+    "url": "https://shared.fastly.steamstatic.com/community_assets/images/items/1205270/032a4a1183649e07bf88cdd5591d2ec621a8c76f.png",
+    "credit": "Magin: The Rat Project Stories · Steam public media CDN",
+    "format": "APNG"
+  },
+  {
+    "id": "frame-art-slime-tower",
+    "url": "https://shared.fastly.steamstatic.com/community_assets/images/items/1657630/f1350b87ee53a1f633bd1e36455b5880ea9b03f0.png",
+    "credit": "Slime Rancher 2 · Steam public media CDN",
+    "format": "APNG"
+  },
+  {
+    "id": "frame-art-camera",
+    "url": "https://shared.fastly.steamstatic.com/community_assets/images/items/897160/b7d7a54bf68cbd27ffffe0bcda810a762e9e8b9f.png",
+    "credit": "Snap & Grab · Steam public media CDN",
+    "format": "APNG"
+  },
+  {
+    "id": "frame-art-sleepy-cat",
+    "url": "https://shared.fastly.steamstatic.com/community_assets/images/items/3308550/f4698263f32796bd108359fbf6afc914f29de720.png",
+    "credit": "Sky End Market · Steam public media CDN",
+    "format": "APNG"
+  },
+  {
+    "id": "frame-art-peekaboo",
+    "url": "https://shared.fastly.steamstatic.com/community_assets/images/items/1917850/dc925da082a5cb84f9078f209847b7d5ae46404f.png",
+    "credit": "Haunted House Renovator · Steam public media CDN",
+    "format": "APNG"
+  },
+  {
+    "id": "frame-art-bunny-party",
+    "url": "https://shared.fastly.steamstatic.com/community_assets/images/items/1222670/736c801e2dfaaef658403c8edf2107ea9e738e8d.png",
+    "credit": "The Sims™ 4 · Steam public media CDN",
+    "format": "APNG"
+  },
+  {
+    "id": "frame-art-bunny-duo",
+    "url": "https://shared.fastly.steamstatic.com/community_assets/images/items/400910/484676d03a5cba266fabfabe2cbcc063bb556801.png",
+    "credit": "Rabi-Ribi · Steam public media CDN",
+    "format": "APNG"
+  },
+  {
+    "id": "frame-art-magicat",
+    "url": "https://shared.fastly.steamstatic.com/community_assets/images/items/656970/5b6eea14ea79f8c6e453ad0861b5a73fb1dcdfba.png",
+    "credit": "MagiCat · Steam public media CDN",
+    "format": "APNG"
+  },
+  {
+    "id": "frame-art-web-buddy",
+    "url": "https://shared.fastly.steamstatic.com/community_assets/images/items/1390350/8cc1e96a3e623c3dc213d49d22027677cd8ab56e.png",
+    "credit": "Webbed · Steam public media CDN",
+    "format": "APNG"
+  }
+]

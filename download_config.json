@@ -1,0 +1,7 @@
+{
+  "defaultEngineMagnet": "batedor",
+  "defaultEngineHttp": "turbo",
+  "defaultDir": "",
+  "speedLimit": 0,
+  "speedUnit": "MB/s"
+}

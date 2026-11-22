@@ -1,0 +1,244 @@
+/* O teclado 3D.
+ *
+ * Esteve dentro do `controlos_page.css` enquanto so havia um sitio a
+ * desenha-lo. Saiu de la quando as definicoes passaram a mostrar o mesmo
+ * teclado: copiar as regras era ficar com dois teclados que envelheciam cada
+ * um para seu lado, e a espessura das keycaps e o tipo de detalhe que so se
+ * nota quando ja divergiu.
+ *
+ * So o teclado. O que fica a volta -- o cabecalho, o painel, a dica -- e de
+ * cada pagina, porque em cada uma delas e outra coisa.
+ *
+ * O `.palco` conta com um `grid-area: palco` de quem o usa; ambas as paginas
+ * o dao, com grelhas diferentes. */
+/* ── O palco ─────────────────────────────────────────────────────────────
+ * A perspectiva vive aqui; o .mundo e o que roda. O brilho de tras e o que
+ * separa o teclado do fundo -- sem ele a coisa fica a flutuar no vazio. */
+/* O brilho e NEUTRO, e nao da cor de destaque.
+ *
+ * Com o `--sl-accent-soft` era uma nuvem azul do tamanho do palco, e o palco
+ * e maior do que o teclado: sobrava azul a toda a volta, e por cima da parte
+ * de tras -- que a inclinacao afasta -- lia-se como um veu por cima do
+ * teclado. Nao era transparencia nenhuma; era uma decoracao azul, e a unica
+ * coisa que dela se queria era o destaque.
+ *
+ * Em branco a 7% faz o mesmo trabalho -- levantar o teclado do fundo -- sem
+ * pintar nada. A cor de destaque fica para o que ela deve marcar: a tecla
+ * acesa, que e a unica coisa deste ecra que precisa de saltar a vista. */
+.palco {
+  grid-area: palco;
+  position: relative;
+  perspective: 1500px;
+  display: grid;
+  place-items: center;
+  min-height: 340px;
+  touch-action: none;
+}
+.palco::before {
+  content: '';
+  position: absolute;
+  inset: 6% 2%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 50%,
+              color-mix(in srgb, var(--sl-fg) 7%, transparent) 0%,
+              transparent 70%);
+  filter: blur(34px);
+  pointer-events: none;
+}
+.palco.a-arrastar { cursor: grabbing; }
+
+/* A largura tem de estar aqui, no filho directo da grelha do palco. As teclas
+ * repartem o espaco com `flex-basis:0` e `flex-grow`, o que so funciona se
+ * houver espaco definido para repartir; e o `place-items:center` do palco
+ * encolhe os filhos ao conteudo. Sem estas duas linhas o teclado colapsa numa
+ * tira estreita, com os rotulos por cima uns dos outros. */
+.mundo {
+  width: 100%;
+  max-width: 860px;
+  transform-style: preserve-3d;
+  transition: transform 420ms var(--sl-curve);
+  cursor: grab;
+}
+.palco.a-arrastar .mundo { transition: none; }
+
+/* O deck: a placa onde as teclas assentam. Sem ela as teclas ficam a pairar
+ * e deixa de se ler como um teclado.
+ *
+ * O fundo tem de ser OPACO. Esteve misturado com `transparent` -- 6% de
+ * branco e mais nada -- e a essa transparencia o brilho que esta atras do
+ * palco atravessava o tabuleiro inteiro: o teclado aparecia lavado de azul,
+ * como se o brilho estivesse por cima dele. Nao estava; via-se atraves.
+ *
+ * Misturado com `--sl-bg` fica a mesma cor a olho, e o brilho passa a fazer o
+ * que devia desde o inicio -- um halo a volta da silhueta, que e o que separa
+ * o teclado do fundo sem lhe mexer na cor. */
+.deck {
+  width: 100%;
+  transform-style: preserve-3d;
+  padding: 14px;
+  border-radius: var(--sl-r-lg);
+  border: 1px solid var(--sl-line-h);
+  background: linear-gradient(160deg,
+              color-mix(in srgb, var(--sl-fg) 7%, var(--sl-bg)),
+              color-mix(in srgb, var(--sl-fg) 2%, var(--sl-bg)));
+  box-shadow: 0 40px 80px rgba(0,0,0,0.55),
+              inset 0 1px 0 color-mix(in srgb, var(--sl-fg) 8%, transparent);
+}
+
+.teclado {
+  --u: 46px;
+  /* A espessura das teclas -- o que faz disto um teclado e nao um desenho de
+   * um teclado. As que tem atalho sao caixas altas, as outras lajes rentes ao
+   * deck: percebe-se quais contam antes de qualquer animacao comecar.
+   *
+   * Estiveram num `:root` do `controlos_page.css`, de quando so havia um
+   * teclado. Quando o separador das definicoes passou a mostrar outro, ficou
+   * sem elas -- essa folha nao e carregada la -- e o `translateZ(var(--altura))`
+   * com a variavel vazia nao e um zero: e uma declaracao invalida, que o
+   * browser deita fora inteira. As teclas nao ficaram baixas, ficaram
+   * completamente chatas, e o teclado passou a ser um desenho.
+   *
+   * Em fraccao do `--u` e nao em pixeis fixos: a 31px de tecla, os 17px de
+   * espessura do ecra grande davam uma keycap mais alta do que larga. */
+  --tecla-alta:  calc(var(--u) * 0.37);
+  --tecla-baixa: calc(var(--u) * 0.11);
+  transform-style: preserve-3d;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* Centradas, e nao esticadas. Com a planta curta que isto teve no inicio --
+ * seis ou sete teclas por fila -- esticar dava um teclado aceitavel. Com o
+ * alfabeto todo deixou de dar: uma fila de onze e outra de sete esticadas a
+ * mesma largura ficam com teclas de tamanhos diferentes, e o conjunto deixa
+ * de se ler como um teclado. */
+.fila {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  transform-style: preserve-3d;
+}
+
+/* ── Uma tecla ───────────────────────────────────────────────────────────
+ * O <button> e a caixa; os tres <span> sao as faces. O botao em si nao tem
+ * fundo nem borda -- quem os tem e o topo. */
+.tecla {
+  position: relative;
+  transform-style: preserve-3d;
+  /* A largura vem da planta, em unidades de tecla. O `--larg` e posto pelo
+   * `js/teclado_3d.js` a partir do terceiro campo de cada entrada. */
+  flex: none;
+  width: calc(var(--u) * var(--larg, 1));
+  min-height: 46px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  transition: transform 180ms var(--sl-curve);
+}
+
+.tecla .topo,
+.tecla .sul,
+.tecla .este { position: absolute; }
+
+.tecla .topo {
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--sl-r-sm);
+  font-size: 13px;
+  letter-spacing: 0.2px;
+  color: var(--sl-fg-2);
+  background: linear-gradient(160deg,
+              color-mix(in srgb, var(--sl-fg) 14%, var(--sl-bg)),
+              color-mix(in srgb, var(--sl-fg) 6%,  var(--sl-bg)));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--sl-fg) 12%, transparent);
+  transition: background 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+
+/* As paredes. Cada uma nasce colada a uma aresta da caixa e levanta-se 90
+ * graus a partir dela -- e isso que lhe da a espessura.
+ *
+ * As duas nao tem a mesma cor de proposito: a luz vem de cima e da esquerda,
+ * como no resto da app, portanto a parede da frente apanha-a de raspao e a da
+ * direita fica na sombra. Com a mesma cor nas duas a keycap le-se como um
+ * rectangulo com uma barra por baixo, e nao como uma caixa.
+ *
+ * E as duas tem de ser mais claras do que o deck. Estiveram em
+ * `--sl-bg-sunken`, que e mais escuro do que ele: as paredes desapareciam
+ * contra o tabuleiro e as teclas voltavam a parecer chapadas, mesmo tendo
+ * espessura a serio. */
+.tecla .sul {
+  left: 0; top: 100%;
+  width: 100%; height: var(--altura);
+  transform-origin: 0 0;
+  transform: rotateX(90deg);
+  border-radius: 0 0 3px 3px;
+  background: color-mix(in srgb, var(--sl-fg) 11%, var(--sl-bg));
+}
+.tecla .este {
+  left: 100%; top: 0;
+  width: var(--altura); height: 100%;
+  transform-origin: 0 0;
+  transform: rotateY(-90deg);
+  background: color-mix(in srgb, var(--sl-fg) 6%, var(--sl-bg));
+}
+
+.tecla .topo { transform: translateZ(var(--altura)); }
+
+/* Esbatidas: lajes rentes ao deck. Estao la so para a coisa se ler como um
+ * teclado, e nao apanham o rato nem o leitor de ecra.
+ *
+ * Ja estiveram a `opacity: 0.3`, de quando a planta tinha meia duzia de
+ * teclas por fila e as apagadas eram enchimento. Com o alfabeto todo passaram
+ * a ser a maioria, e a essa transparencia o teclado desaparecia -- viam-se
+ * meia duzia de teclas acesas a flutuar no escuro.
+ *
+ * Subir a opacidade resolveu isso e trouxe outra coisa pior: o brilho do
+ * palco esta POR TRAS do teclado, e uma tecla translucida deixa-o passar. O
+ * teclado inteiro ficava lavado de azul, como se o brilho estivesse por cima.
+ *
+ * Por isso aqui nao ha `opacity` nenhuma: as tres faces sao opacas, e o
+ * apagado vem da cor -- topo mais escuro e letra mais apagada. O brilho fica
+ * onde deve, atras e nas frestas. */
+.tecla.esbatida {
+  --altura: var(--tecla-baixa);
+}
+.tecla.esbatida .topo {
+  color: var(--sl-fg-4);
+  background: color-mix(in srgb, var(--sl-fg) 5%, var(--sl-bg));
+  box-shadow: none;
+}
+/* As paredes destas tambem descem, senao uma laje rente ao deck ficava com as
+ * arestas mais claras do que o proprio topo. */
+.tecla.esbatida .sul  { background: color-mix(in srgb, var(--sl-fg) 6%, var(--sl-bg)); }
+.tecla.esbatida .este { background: color-mix(in srgb, var(--sl-fg) 3%, var(--sl-bg)); }
+
+/* Activas: caixas altas, e clicaveis. */
+.tecla.activa {
+  --altura: var(--tecla-alta);
+  cursor: pointer;
+}
+.tecla.activa .topo { color: var(--sl-fg); }
+.tecla.activa:hover { transform: translateZ(6px); }
+.tecla.activa:hover .topo {
+  background: linear-gradient(160deg,
+              color-mix(in srgb, var(--sl-accent) 26%, var(--sl-bg-raise)),
+              color-mix(in srgb, var(--sl-accent) 10%, var(--sl-bg)));
+}
+
+/* Acesa: sobe do deck e derrama luz. */
+.tecla.acesa { transform: translateZ(16px); }
+.tecla.acesa .topo {
+  color: var(--sl-on-accent);
+  background: linear-gradient(160deg, var(--sl-accent-2), var(--sl-accent));
+  box-shadow: 0 0 30px 7px var(--sl-accent-glow),
+              inset 0 1px 0 color-mix(in srgb, #fff 42%, transparent);
+}
+.tecla.acesa .sul  { background: color-mix(in srgb, var(--sl-accent) 44%, #000); }
+.tecla.acesa .este { background: color-mix(in srgb, var(--sl-accent) 58%, #000); }
+
+/* O anel de foco tem de ficar por cima das faces, senao some por baixo
+ * delas -- as faces sao filhas e estao mais a frente no espaco 3D. */
+.tecla.activa:focus-visible { outline-offset: 4px !important; z-index: 2; }

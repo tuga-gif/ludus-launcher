@@ -1,0 +1,91 @@
+/* ── Camada de componentes partilhada (aspecto da Loja) ──────────
+   Carregada por último em cada página. Uniformiza a barra de topo,
+   os pills de navegação e os títulos de secção para que todas as
+   páginas leiam como o mesmo produto que a Loja. Deliberadamente
+   conservadora: só toca em elementos comuns e seguros. */
+
+/* Barra de topo em vidro, fixa, 54px */
+#topbar {
+  height: 54px !important;
+  padding: 0 clamp(20px, 2.5vw, 32px) !important;
+  gap: 20px !important;
+  background:var(--sl-bg-raise) !important;
+  backdrop-filter: blur(24px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(140%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
+}
+
+/* Espaco para a barra de janela (ver o `nav_dock.py`), que se desenha por
+   cima do canto superior direito. Vive aqui, e nao em cada pagina, porque e
+   a regra acima -- com `!important` -- que manda no padding desta barra: uma
+   tentativa numa folha de estilo da pagina nao lhe ganha por muito
+   especifica que seja. Verificado no browser antes de vir para aqui.
+
+   Presa ao `html.ludus-electron`: fora do Electron nao ha barra, e o espaco
+   dava um buraco no canto sem razao. */
+html.ludus-electron #topbar {
+  padding-right: calc(clamp(20px, 2.5vw, 32px) + var(--ludus-winctl, 138px)) !important;
+}
+
+/* Wordmark */
+#brand {
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.8px !important;
+  color: var(--sl-fg) !important;
+}
+#brand span { color: var(--sl-accent) !important; }
+
+/* Separador vertical */
+.tb-sep {
+  width: 1px !important;
+  height: 18px !important;
+  background: var(--sl-line-h) !important;
+}
+
+/* Eyebrow / etiqueta da secção da página */
+#tb-label {
+  font-family: var(--sl-type-mono) !important;
+  font-size: 10.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.14em !important;
+  text-transform: uppercase !important;
+  color: var(--sl-fg-3) !important;
+}
+
+
+/* Pills de navegação / filtros — mesmo estilo em todas as páginas */
+.sb-filter, .filter-btn, .ls-navpill {
+  border-radius: 16px !important;
+  border: 1px solid var(--sl-line-h) !important;
+  background: var(--sl-surface) !important;
+  color: var(--sl-fg-2) !important;
+  font-family: var(--sl-type-body) !important;
+  font-weight: 600 !important;
+  transition: background .16s var(--sl-curve), border-color .16s var(--sl-curve), color .16s var(--sl-curve) !important;
+}
+.sb-filter:hover, .filter-btn:hover, .ls-navpill:hover {
+  background: var(--sl-surface-h) !important;
+  border-color: var(--sl-line-a) !important;
+  color: var(--sl-fg) !important;
+}
+.sb-filter.active, .filter-btn.active, .ls-navpill.active {
+  background: var(--sl-accent) !important;
+  border-color: var(--sl-accent) !important;
+  color: var(--sl-on-accent) !important;
+}
+
+/* Título de secção com a barra de acento da Loja */
+.shelf-title {
+  position: relative;
+  padding-left: 13px !important;
+}
+.shelf-title::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 50%; transform: translateY(-50%);
+  width: 3px; height: 1em;
+  border-radius: 2px;
+  background: var(--sl-accent);
+  box-shadow: 0 0 8px var(--sl-accent-glow);
+}

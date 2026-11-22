@@ -1,0 +1,201 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@300;400;500&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&family=Courier+Prime:wght@400;700&display=swap');
+
+:root {
+  --sl-bg:        #0d0d0f;
+  --sl-bg-raise:  #1a1a1d;
+  --sl-bg-sunken: #060607;
+  --sl-bg-card:   #202023;
+
+  --sl-surface:   rgba(255,255,255,0.04);
+  --sl-surface-h: rgba(255,255,255,0.07);
+  --sl-surface-a: rgba(255,255,255,0.10);
+  --sl-glass:     rgba(20,20,22,0.66);
+  --sl-glass-h:   rgba(30,30,33,0.88);
+
+  --sl-line:      rgba(255,255,255,0.06);
+  --sl-line-h:    rgba(255,255,255,0.12);
+  --sl-line-a:    rgba(255,255,255,0.22);
+
+  --sl-fg:        #f2f3f6;
+  --sl-fg-2:      rgba(242,243,246,0.68);
+  --sl-fg-3:      rgba(242,243,246,0.40);
+  --sl-fg-4:      rgba(242,243,246,0.35);
+
+  --sl-accent:      #0A60D6;
+  --sl-accent-2:    color-mix(in srgb, var(--sl-accent) 58%, #ffffff);
+  --sl-accent-soft: color-mix(in srgb, var(--sl-accent) 16%, transparent);
+  --sl-accent-line: color-mix(in srgb, var(--sl-accent) 38%, transparent);
+  --sl-accent-glow: color-mix(in srgb, var(--sl-accent) 45%, transparent);
+  --sl-on-accent:   #ffffff;
+
+  /* Texto por cima de arte de capa. Branco nos dois temas: a capa nao
+   * muda com o tema, e por baixo do texto ha sempre um veu escuro.
+   * Nao confundir com --sl-fg, que e o texto sobre a pagina. */
+  --sl-on-media:    #ffffff;
+
+  --sl-ok:     #37d67a;
+  --sl-ok-h:   #2fbd6b;
+  --sl-warn:   #f2a93b;
+  --sl-danger: #ff5f56;
+  --sl-gold:   #f0c14b;
+
+  --sl-r-xs: 6px;
+  --sl-r-sm: 9px;
+  --sl-r-md: 12px;
+  --sl-r-lg: 16px;
+  --sl-r-xl: 20px;
+
+  --sl-shadow-sm: 0 2px 10px rgba(0,0,0,0.30);
+  --sl-shadow-md: 0 12px 32px rgba(0,0,0,0.42);
+  --sl-shadow-lg: 0 32px 72px rgba(0,0,0,0.55);
+
+  --sl-motion: var(--sl-anim-speed, 280ms);
+  --sl-curve:  cubic-bezier(0.22,1,0.36,1);
+
+  --sl-type-body:    var(--sl-font-body, 'Inter'), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --sl-type-display: var(--sl-font-display, 'Space Grotesk'), 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --sl-type-mono:    'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --sl-page: radial-gradient(ellipse 120% 80% at 50% -10%, #161618 0%, #08090c 58%, #08090c 100%);
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  background: var(--sl-bg);
+  color: var(--sl-fg);
+  font-family: var(--sl-type-body);
+  font-size: calc(1em * var(--sl-font-scale, 1));
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.10); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.20); }
+::-webkit-scrollbar-corner { background: transparent; }
+
+::selection { background: var(--sl-accent-soft); color: var(--sl-fg); }
+
+/* Anel de foco para quem navega por teclado.
+ *
+ * O `!important` aqui não é preguiça, é necessário. Esta regra é um selector
+ * de pseudo-classe simples, e há 29 declarações `outline: none` espalhadas por
+ * 13 ficheiros de CSS, todas em selectores mais específicos. Sem o
+ * `!important`, todas elas ganham e o anel nunca aparece.
+ *
+ * Medido no Ludus a correr, antes desta linha: o elemento casava mesmo com
+ * `:focus-visible`, o `outline-offset` desta regra até se aplicava — e o
+ * `outline-style` computado era `none`. A regra existia e não desenhava nada.
+ *
+ * Não muda nada para quem usa o rato: o `:focus-visible` não casa com cliques,
+ * só com navegação por teclado. */
+:focus-visible {
+  outline: 2px solid var(--sl-accent) !important;
+  outline-offset: 2px !important;
+}
+
+input, textarea, select, button { font-family: inherit; }
+
+.sl-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  height: 32px; padding: 0 16px;
+  border-radius: 16px;
+  border: 1px solid var(--sl-line-h);
+  background: var(--sl-surface);
+  color: var(--sl-fg-2);
+  font-family: var(--sl-type-body);
+  font-size: 12px; font-weight: 600; letter-spacing: .1px;
+  white-space: nowrap; cursor: pointer;
+  transition: background .16s var(--sl-curve), border-color .16s var(--sl-curve), color .16s var(--sl-curve);
+}
+.sl-btn:hover { color: var(--sl-fg); background: var(--sl-surface-h); border-color: var(--sl-line-a); }
+.sl-btn:active { background: var(--sl-surface-a); }
+.sl-btn[disabled] { opacity: .45; cursor: not-allowed; }
+.sl-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+.sl-btn.is-active,
+.sl-btn.primary {
+  color: var(--sl-on-accent);
+  background: var(--sl-accent);
+  border-color: var(--sl-accent);
+}
+.sl-btn.primary:hover { background: var(--sl-accent-2); border-color: var(--sl-accent-2); }
+
+.sl-btn.ok { color: var(--sl-ok); border-color: color-mix(in srgb, var(--sl-ok) 34%, transparent); }
+.sl-btn.ok:hover { background: color-mix(in srgb, var(--sl-ok) 14%, transparent); color: var(--sl-ok); }
+
+.sl-btn.danger { color: var(--sl-danger); border-color: color-mix(in srgb, var(--sl-danger) 34%, transparent); }
+.sl-btn.danger:hover { background: color-mix(in srgb, var(--sl-danger) 14%, transparent); color: var(--sl-danger); }
+
+.sl-btn.lg { height: 40px; padding: 0 22px; border-radius: 20px; font-size: 13px; }
+
+/* A barra de janela (os tres botoes e a faixa de arrasto) estava aqui, e
+   estava com `display:none`. Treze paginas tinham-na no HTML e nenhuma
+   delas a mostrava. Vive agora no `nav_dock.py`, numa versao so, injectada
+   em todas as paginas pelo `_injetar_ui_partilhada`. */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ── Temas da comunidade ──────────────────────────────────────────────────
+ *
+ * As variáveis do tema são escritas pelo `js/tema_aplicar.js` directamente no
+ * `style` do `<html>`, que ganha sempre a estas regras. O que fica aqui é o
+ * que não cabe numa variável: densidade e a camada do fundo animado.
+ */
+
+/* Densidade.
+ *
+ * Escala de texto e de espaçamentos, e **não** `zoom`. O `zoom` era a escolha
+ * óbvia -- muda a página inteira de uma vez, sem tocar em nenhuma folha -- e
+ * foi a primeira tentativa. Foi retirado por duas razões concretas.
+ *
+ * A primeira: o `/sl-theme.js`, o painel de definições que já existia, escreve
+ * `documentElement.style.zoom` para a sua própria escala da interface. Um
+ * `zoom` inline ganha sempre a uma regra de folha, portanto a densidade do
+ * tema era silenciosamente ignorada em qualquer máquina que tivesse a escala
+ * mexida -- e não havia forma de perceber porquê.
+ *
+ * A segunda é mais séria. Há um detector de devtools nesta app que compara
+ * `window.outerWidth - window.innerWidth` contra 160px e, se disparar, faz
+ * `documentElement.innerHTML = ''`. O `zoom` na raiz mexe nas medidas do
+ * viewport que esse cálculo usa. Uma preferência de aparência não pode ter
+ * como falha possível apagar a app inteira.
+ *
+ * O que fica é mais modesto e não pode fazer mal: o texto e as variáveis de
+ * espaçamento. Nas folhas que ainda escrevem `padding` à mão o efeito é
+ * pequeno -- é o preço de não mexer no viewport.
+ */
+:root.sl-compacta { --sp-xs: 4px; --sp-s: 7px;  --sp-m: 11px; --sp-l: 16px; --sp-xl: 22px; --sp-2xl: 30px; }
+:root.sl-folgada  { --sp-xs: 8px; --sp-s: 13px; --sp-m: 22px; --sp-l: 32px; --sp-xl: 44px; --sp-2xl: 60px; }
+
+/* A camada do fundo animado.
+ *
+ * Fica atrás de tudo e não apanha o rato. O `temas.py` escreve-lhe o
+ * `background` e a animação; isto é só o que ela é sempre.
+ */
+#sl-fundo {
+  position: fixed;
+  inset: -30%;
+  z-index: -1;
+  pointer-events: none;
+  contain: strict;
+}
+
+/* Um tema claro herda uma folha desenhada para escuro. Estas são as regras
+ * que não se conseguem exprimir só com cores: sombras mais fracas e o grão
+ * de ruído, que num fundo claro se vê como sujidade.
+ */
+:root.sl-claro ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.18); }
+:root.sl-claro ::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.30); }
+:root.sl-claro #grain,
+:root.sl-claro .grain,
+:root.sl-claro body::before { opacity: 0.18; }

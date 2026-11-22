@@ -1,0 +1,10 @@
+.lx-controller-active :focus { outline:3px solid var(--sl-accent,#7c5cff) !important; outline-offset:3px !important; }
+.lx-controller-editor { position:fixed; inset:0; z-index:2147483500; background:rgba(0,0,0,.78); display:grid; place-items:center; padding:24px; }
+.lx-controller-keys { display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); gap:8px; width:min(760px,95vw); max-height:85vh; overflow:auto; padding:24px; background:var(--sl-bg-raise,#17171a); color:var(--sl-fg,#fff); border:1px solid var(--sl-line-h,#555); border-radius:16px; }
+.lx-controller-keys strong,.lx-controller-keys output { grid-column:1/-1; overflow-wrap:anywhere; padding:8px; }
+.lx-controller-keys button { min-height:44px; border:1px solid var(--sl-line-h,#555); border-radius:8px; background:var(--sl-surface,#29292d); color:inherit; cursor:pointer; font:inherit; overflow-wrap:anywhere; }
+.lx-controller-keys button:hover { background:var(--sl-surface-h,#39393e); }
+.lx-controller-keys button:nth-last-child(-n+5) { grid-column:span 2; }
+.lx-controller-keys.lx-controller-options { grid-template-columns:1fr; max-width:480px; }
+.lx-controller-options button:nth-last-child(-n+5) { grid-column:auto; }
+@media(max-width:600px) { .lx-controller-keys { grid-template-columns:repeat(5,minmax(0,1fr)); padding:12px; } }

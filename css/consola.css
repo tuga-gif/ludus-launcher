@@ -1,0 +1,90 @@
+/* ── Estilo de consola, partilhado ───────────────────────────────────
+   A linguagem das Definições (settings_console.css) e dos Troféus (o fim do
+   conquistas_page.css), levada às outras páginas: superfícies planas, cantos
+   de 3px, texto de peso normal e a selecção marcada por uma moldura clara,
+   como numa consola.
+
+   Carregada depois do store-ui.css nas páginas que a usam. As Definições e os
+   Troféus NÃO a carregam: já têm este aspecto pelas folhas delas, e são a
+   referência -- não se lhes mexe.
+
+   Aqui só vive o que é comum a várias páginas. O que é de uma página só fica
+   no fim da folha dela, no bloco "Estilo de consola". */
+
+/* Os raios do tema. As caixas destas páginas usam os tokens do theme.css
+   (9 a 20px); a consola usa 2-3px. Redefini-los aqui muda todas de uma vez,
+   sem tocar no theme.css -- que as Definições e os Troféus também lêem. */
+:root {
+  --sl-r-xs: 2px;
+  --sl-r-sm: 3px;
+  --sl-r-md: 3px;
+  --sl-r-lg: 3px;
+  --sl-r-xl: 3px;
+}
+
+/* O botão partilhado do tema (.sl-btn): o .mini-btn das Definições */
+.sl-btn { border-radius: 3px; font-weight: 400; }
+
+/* Pills de filtro e de navegação: o .sort-btn dos Troféus */
+.sb-filter, .cs-btn, .filter-btn, .ls-navpill, .ls-pill, .ls-jump {
+  border-radius: 3px !important;
+  border: 1px solid var(--sl-line) !important;
+  background: var(--sl-surface) !important;
+  color: var(--sl-fg-2) !important;
+  font-weight: 400 !important;
+  box-shadow: none !important;
+}
+.sb-filter:hover, .cs-btn:hover, .filter-btn:hover, .ls-navpill:hover, .ls-pill:hover, .ls-jump:hover {
+  background: var(--sl-surface-h) !important;
+  border-color: var(--sl-line-a) !important;
+  color: var(--sl-fg) !important;
+}
+.sb-filter.active, .cs-btn.active, .filter-btn.active, .ls-navpill.active, .ls-pill.active, .ls-jump.active {
+  background: var(--sl-surface-h) !important;
+  border-color: var(--sl-fg-2) !important;
+  color: var(--sl-fg) !important;
+}
+
+/* Título de secção: o "Destaques" dos Troféus -- texto normal, sem barra de
+   acento nem maiúsculas. */
+.shelf-title {
+  padding-left: 0 !important;
+  font-family: var(--sl-type-body) !important;
+  font-size: 15px !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: var(--sl-fg-2) !important;
+}
+.shelf-title::before { display: none !important; }
+
+
+/* Scrollbars discretas */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--sl-line-h);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--sl-line-a); background-clip: content-box; }
+
+/* ── Páginas com cabeçalho e painéis ─────────────────────────────────
+   Dados, Actividade, Controlos e Correcções partilham as mesmas classes
+   (.cabecalho, .painel, .jogo). Ficam como a página de uma secção das
+   Definições: título grande de peso leve, painéis lisos, linhas planas e a
+   linha sob o rato marcada como o separador activo. */
+.cabecalho .eyebrow {
+  font-size: 13px; letter-spacing: 0; text-transform: none; color: var(--sl-fg-3);
+}
+.cabecalho h1 { font-family: var(--sl-type-body); font-size: 36px; font-weight: 300; letter-spacing: -.8px; line-height: 1.2; }
+.subtitulo { font-size: 13px; color: var(--sl-fg-2); line-height: 1.6; }
+.painel, .numero, .srv-bloco {
+  border: 0;
+  background: var(--sl-surface);
+}
+.painel-topo h2, .srv-bloco-topo h3 { font-size: 16px; font-weight: 400; }
+.numero .valor { font-weight: 400; letter-spacing: -.4px; }
+.jogo { border: 2px solid transparent; }
+.jogo:hover { background: var(--sl-surface-h); border-color: var(--sl-fg-2); }

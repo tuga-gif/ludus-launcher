@@ -1,0 +1,162 @@
+/* O ecra de controlos, mostrado uma vez depois de o perfil ser criado.
+ *
+ * Segue as variaveis do theme.css em vez de cores fixas, para nao destoar do
+ * resto da app (regra 1 do regras-do-projecto.md).
+ *
+ * O teclado e 3D a serio -- transformacoes CSS, sem biblioteca nenhuma. Cada
+ * tecla e um <button> com tres <span> dentro: o topo, onde esta a letra, e as
+ * duas paredes que se veem deste angulo. Nao ha canvas nem WebGL de proposito:
+ * a app tem de abrir sem rede, e um <button> continua a apanhar o foco, o
+ * Enter e o leitor de ecra sem que se lhe acrescente nada.
+ */
+
+#root {
+  max-width: 1180px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 40px 28px 26px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 296px;
+  grid-template-rows: auto 1fr auto auto;
+  grid-template-areas:
+    "cabecalho cabecalho"
+    "palco     painel"
+    "rato      painel"
+    "rodape    rodape";
+  gap: 22px 34px;
+}
+
+.cabecalho { grid-area: cabecalho; }
+.cabecalho .eyebrow {
+  color: var(--sl-accent);
+  font-size: 12px;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+}
+.cabecalho h1 {
+  margin: 6px 0 4px;
+  font-size: 32px;
+  font-family: var(--sl-type-display);
+  letter-spacing: -0.6px;
+}
+.subtitulo { color: var(--sl-fg-3); margin: 0; }
+
+/* O palco e as keycaps mudaram-se para o `css/teclado_3d.css`, que as
+ * definicoes tambem carregam. O que fica aqui e o que so esta pagina tem. */
+
+
+#dica {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: var(--sl-fg-4);
+  pointer-events: none;
+  margin: 0;
+}
+/* Enquanto o tour anda diz-se que anda, e como se toma conta dele. Quando
+ * para, passa a dizer o que se pode fazer. */
+.dica-tour { display: none; }
+body.em-tour .dica-tour  { display: inline; }
+body.em-tour .dica-livre { display: none; }
+
+/* ── O painel ────────────────────────────────────────────────────────────*/
+#painel {
+  grid-area: painel;
+  align-self: center;
+  padding: 24px;
+  border-radius: var(--sl-r-md);
+  border: 1px solid var(--sl-line-h);
+  background: color-mix(in srgb, var(--sl-fg) 3%, transparent);
+  min-height: 200px;
+  perspective: 700px;
+}
+.painel-vazio { color: var(--sl-fg-3); margin: 0; }
+
+/* O emblema e a mesma keycap do teclado, em grande e de lado. Balanca
+ * devagar -- e o que a torna um objecto e nao um rectangulo. */
+.painel-cap {
+  position: relative;
+  transform-style: preserve-3d;
+  --altura: 14px;
+  display: inline-block;
+  min-width: 62px;
+  height: 46px;
+  margin-bottom: 20px;
+  animation: capBalanca 7s ease-in-out infinite;
+}
+.painel-cap .topo,
+.painel-cap .sul,
+.painel-cap .este { position: absolute; }
+.painel-cap .topo {
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
+  border-radius: var(--sl-r-sm);
+  transform: translateZ(var(--altura));
+  background: linear-gradient(160deg, var(--sl-accent-2), var(--sl-accent));
+  color: var(--sl-on-accent);
+  font-size: 16px;
+  white-space: nowrap;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 40%, transparent),
+              0 0 26px var(--sl-accent-glow);
+}
+.painel-cap .sul {
+  left: 0; top: 100%;
+  width: 100%; height: var(--altura);
+  transform-origin: 0 0;
+  transform: rotateX(90deg);
+  border-radius: 0 0 3px 3px;
+  background: color-mix(in srgb, var(--sl-accent) 40%, #000);
+}
+.painel-cap .este {
+  left: 100%; top: 0;
+  width: var(--altura); height: 100%;
+  transform-origin: 0 0;
+  transform: rotateY(-90deg);
+  background: color-mix(in srgb, var(--sl-accent) 55%, #000);
+}
+@keyframes capBalanca {
+  0%, 100% { transform: rotateX(14deg) rotateY(-20deg); }
+  50%      { transform: rotateX(14deg) rotateY(20deg); }
+}
+
+.painel-descricao { margin: 0 0 8px; font-size: 15px; line-height: 1.45; }
+.painel-onde { margin: 0; font-size: 12.5px; color: var(--sl-accent-2); }
+
+/* ── O rato e o rodape ───────────────────────────────────────────────────*/
+#rato { grid-area: rato; }
+#rato h2 { font-size: 15px; margin: 0 0 6px; }
+#rato p { margin: 0; color: var(--sl-fg-3); font-size: 14px; }
+
+.rodape { grid-area: rodape; display: flex; justify-content: flex-end; }
+/* 44px de altura minima: regra 2, areas clicaveis com tamanho adequado. */
+#btn-saltar { min-height: 44px; padding: 0 22px; }
+
+/* Ecras estreitos: o painel passa para baixo do teclado. */
+@media (max-width: 900px) {
+  #root {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr auto auto auto;
+    grid-template-areas: "cabecalho" "palco" "painel" "rato" "rodape";
+  }
+  .palco { min-height: 260px; }
+}
+
+/* Quem prefere menos movimento nao leva nenhum: o teclado fica direito, as
+ * teclas nao sobem e o emblema nao balanca. Continua tudo a acender-se e o
+ * painel continua a escrever-se -- o ecra nao perde nada do que ensina. */
+@media (prefers-reduced-motion: reduce) {
+  .mundo { transform: none !important; cursor: default; }
+  .tecla, .tecla.activa:hover, .tecla.acesa { transform: none; transition: none; }
+  .tecla .topo { transform: translateZ(0); }
+  .tecla .sul, .tecla .este { display: none; }
+  .painel-cap { animation: none; }
+  .painel-cap .topo { transform: translateZ(0); }
+  .painel-cap .sul, .painel-cap .este { display: none; }
+  .palco { perspective: none; }
+}

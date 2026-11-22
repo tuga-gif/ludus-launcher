@@ -1,0 +1,570 @@
+/* O ecra dos servidores dedicados.
+ *
+ * So variaveis do theme.css, nenhuma cor fixa: a app tem varias cores de
+ * destaque e um tema claro, e esta pagina tem de os seguir como as outras
+ * (regra 1 do regras-do-projecto.md). O esqueleto -- cabecalho, cartoes com
+ * borda fina, rotulos pequenos -- e o mesmo do ecra de actividade.
+ */
+
+/* O `.sl-btn` do tema da `display: inline-flex`, que ganha ao `[hidden]` do
+ * browser: sem isto o botao «Reinstall» aparecia sempre. */
+.srv-pagina [hidden] { display: none !important; }
+
+body { background: var(--sl-page); min-height: 100vh; }
+
+.srv-pagina {
+  max-width: 1180px;
+  margin: 0 auto;
+  /* Em baixo fica espaco para o menu «Pages», que flutua por cima. */
+  padding: 32px 28px 110px;
+}
+
+/* ── O cabecalho ─────────────────────────────────────────────────────────*/
+.cabecalho { margin-bottom: 26px; }
+.cabecalho .eyebrow {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 2.4px;
+  text-transform: uppercase;
+  color: var(--sl-accent-2);
+  margin-bottom: 6px;
+}
+.cabecalho h1 {
+  margin: 0 0 4px;
+  font-family: var(--sl-type-display);
+  font-size: 30px;
+  letter-spacing: -0.5px;
+}
+.subtitulo { margin: 0; color: var(--sl-fg-3); font-size: 14px; }
+
+.srv-badge-teste {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 8px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--sl-warn) 45%, transparent);
+  background: color-mix(in srgb, var(--sl-warn) 16%, transparent);
+  color: var(--sl-warn);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+.srv-aviso-teste {
+  margin: 6px 0 0;
+  color: var(--sl-warn);
+  font-size: 13px;
+}
+
+.srv-container {
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+
+/* ── A lista ─────────────────────────────────────────────────────────────*/
+.srv-lista-container {
+  position: sticky;
+  top: 20px;
+}
+.srv-rotulo {
+  margin: 0 0 10px 2px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: var(--sl-fg-3);
+}
+.srv-lista { display: flex; flex-direction: column; gap: 8px; }
+.srv-lista:empty::before {
+  content: "Loading servers…";
+  padding: 14px 4px;
+  color: var(--sl-fg-3);
+  font-size: 13px;
+}
+
+.srv-cartao {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 12px 8px 8px;
+  border-radius: var(--sl-r-md);
+  border: 1px solid var(--sl-line);
+  background: color-mix(in srgb, var(--sl-fg) 2%, transparent);
+  color: var(--sl-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--sl-motion) var(--sl-curve),
+              border-color var(--sl-motion) var(--sl-curve),
+              transform var(--sl-motion) var(--sl-curve);
+}
+.srv-cartao:hover {
+  background: var(--sl-surface-h);
+  border-color: var(--sl-line-h);
+  transform: translateX(2px);
+}
+.srv-cartao.escolhido {
+  background: var(--sl-accent-soft);
+  border-color: var(--sl-accent-line);
+  box-shadow: inset 3px 0 0 var(--sl-accent);
+  transform: none;
+}
+
+/* A miniatura tem a proporcao da capa horizontal da Steam (460x215). A
+ * inicial esta sempre por baixo; a capa so fica opaca quando carregou. */
+.srv-miniatura {
+  position: relative;
+  flex: 0 0 auto;
+  width: 96px;
+  height: 45px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--sl-r-sm);
+  background: linear-gradient(135deg,
+              color-mix(in srgb, var(--sl-accent) 30%, transparent),
+              var(--sl-surface));
+}
+.srv-inicial {
+  font-family: var(--sl-type-display);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--sl-fg-2);
+}
+.srv-capa {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity var(--sl-motion) var(--sl-curve);
+}
+.srv-capa.carregada { opacity: 1; }
+
+.srv-cartao-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+/* Ate duas linhas: «Sekiro: Shadows Die Twice» cortado a meio nao se le. */
+.srv-cartao-nome {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* O estado: um ponto e a palavra. Cinzento parado, verde a correr, ambar
+ * enquanto faz alguma coisa -- e a pulsar, porque esta mesmo a mexer. */
+.srv-estado,
+.srv-fase {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--sl-fg-3);
+}
+.srv-estado { font-size: 12px; }
+.srv-estado::before,
+.srv-fase::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .8;
+}
+.srv-estado.a-correr,
+.srv-fase.a-correr { color: var(--sl-ok); }
+.srv-estado.ocupado,
+.srv-fase.ocupado { color: var(--sl-warn); }
+.srv-estado.a-correr::before,
+.srv-fase.a-correr::before { box-shadow: 0 0 8px currentColor; opacity: 1; }
+.srv-estado.ocupado::before,
+.srv-fase.ocupado::before { animation: srvPulsa 1.1s ease-in-out infinite; }
+@keyframes srvPulsa {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: .25; }
+}
+
+/* ── O painel ────────────────────────────────────────────────────────────*/
+.srv-painel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.srv-heroi {
+  position: relative;
+  min-height: 190px;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  border-radius: var(--sl-r-lg);
+  border: 1px solid var(--sl-line-h);
+  background:
+    radial-gradient(ellipse 80% 120% at 100% 0%,
+      color-mix(in srgb, var(--sl-accent) 26%, transparent), transparent 70%),
+    var(--sl-bg-raise);
+}
+.srv-heroi-fundo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.srv-heroi-inicial {
+  position: absolute;
+  right: 28px;
+  top: -34px;
+  font-family: var(--sl-type-display);
+  font-size: 220px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--sl-fg);
+  opacity: .05;
+}
+.srv-heroi-capa {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 400ms var(--sl-curve);
+  /* A capa desvanece para a esquerda e para baixo, onde esta o texto. */
+  -webkit-mask-image: linear-gradient(to left, #000 20%, transparent 95%);
+          mask-image: linear-gradient(to left, #000 20%, transparent 95%);
+}
+.srv-heroi-capa.carregada { opacity: .55; }
+.srv-heroi::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, var(--sl-bg-raise) 0%, transparent 75%);
+  pointer-events: none;
+}
+
+.srv-heroi-conteudo {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding: 24px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.srv-heroi-info { min-width: 0; }
+.srv-heroi-info h2 {
+  margin: 0 0 8px;
+  font-family: var(--sl-type-display);
+  font-size: 28px;
+  letter-spacing: -0.5px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.srv-heroi-linha {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+}
+.srv-fase {
+  height: 26px;
+  padding: 0 11px 0 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  font-size: 12px;
+  font-weight: 600;
+}
+.srv-fase:not(.a-correr):not(.ocupado) { color: var(--sl-fg-2); }
+.srv-tamanho { font-size: 12.5px; color: var(--sl-fg-3); }
+
+.srv-painel-controlo { display: flex; gap: 8px; flex-wrap: wrap; }
+/* 44px: areas clicaveis com tamanho adequado (regra 2). */
+.srv-painel-controlo .sl-btn { min-height: 44px; }
+/* Os botoes que nao sao o azul ficam de vidro, para se lerem por cima da capa. */
+.srv-painel-controlo .sl-btn:not(.primary) {
+  background: var(--sl-glass);
+  -webkit-backdrop-filter: blur(8px);
+          backdrop-filter: blur(8px);
+}
+.srv-painel-controlo .sl-btn:not(.primary):not(.danger):hover { background: var(--sl-glass-h); }
+.srv-painel-controlo .sl-btn.danger:hover {
+  background: color-mix(in srgb, var(--sl-danger) 18%, var(--sl-glass-h));
+}
+#bt-principal { min-width: 120px; }
+
+/* ── Progresso, erro ─────────────────────────────────────────────────────*/
+.srv-progresso {
+  padding: 16px 18px;
+  border-radius: var(--sl-r-md);
+  border: 1px solid var(--sl-accent-line);
+  background: var(--sl-accent-soft);
+}
+.srv-progresso-barra {
+  position: relative;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--sl-surface-a);
+}
+.srv-progresso-cheio {
+  height: 100%;
+  width: 0;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--sl-accent), var(--sl-accent-2));
+  box-shadow: 0 0 12px var(--sl-accent-glow);
+  transition: width 300ms var(--sl-curve);
+}
+/* Sem numero, um bocado de barra a atravessar: esta a trabalhar, nao se sabe
+ * quanto falta. */
+.srv-progresso-barra.indefinida .srv-progresso-cheio {
+  width: 30%;
+  animation: srvAtravessa 1.4s var(--sl-curve) infinite;
+}
+@keyframes srvAtravessa {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(340%); }
+}
+.srv-progresso-texto { margin: 10px 0 0; font-size: 13px; color: var(--sl-fg-2); }
+
+.srv-erro {
+  padding: 12px 16px;
+  border-radius: var(--sl-r-md);
+  border: 1px solid color-mix(in srgb, var(--sl-danger) 40%, transparent);
+  border-left-width: 3px;
+  background: color-mix(in srgb, var(--sl-danger) 10%, transparent);
+  color: var(--sl-fg);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+/* ── Os blocos ───────────────────────────────────────────────────────────*/
+.srv-bloco {
+  padding: 18px 20px 20px;
+  border-radius: var(--sl-r-lg);
+  border: 1px solid var(--sl-line);
+  background: color-mix(in srgb, var(--sl-fg) 2%, transparent);
+}
+.srv-bloco-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.srv-bloco-topo h3 { margin: 0; font-size: 15px; font-weight: 600; }
+
+.srv-guardado {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sl-ok);
+}
+.srv-guardado::before { content: "✓"; }
+
+/* ── O formulario ────────────────────────────────────────────────────────*/
+.srv-formulario {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px 16px;
+}
+.srv-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.srv-campo > span {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--sl-fg-3);
+}
+.srv-campo input:not([type="checkbox"]) {
+  height: 42px;
+  width: 100%;
+  padding: 0 12px;
+  border-radius: var(--sl-r-sm);
+  border: 1px solid var(--sl-line-h);
+  background: var(--sl-bg-sunken);
+  color: var(--sl-fg);
+  font-size: 13.5px;
+  transition: border-color .16s var(--sl-curve), box-shadow .16s var(--sl-curve);
+}
+.srv-campo input::placeholder { color: var(--sl-fg-4); }
+.srv-campo input:hover:not(:disabled) { border-color: var(--sl-line-a); }
+.srv-campo input:focus {
+  outline: none;
+  border-color: var(--sl-accent);
+  box-shadow: 0 0 0 3px var(--sl-accent-soft);
+}
+.srv-campo input:disabled { opacity: .5; cursor: not-allowed; }
+.srv-campo small { display: none; font-size: 12px; color: var(--sl-danger); }
+.srv-campo.com-erro small { display: block; }
+.srv-campo.com-erro input { border-color: var(--sl-danger); }
+
+/* A caixa «public» ocupa a linha inteira e e um interruptor. Continua a ser
+ * um checkbox a serio: o foco, o espaco e o leitor de ecra ficam iguais. */
+.srv-campo.caixa {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.srv-campo.caixa > span { font-size: 13.5px; color: var(--sl-fg-2); }
+.srv-campo.caixa input {
+  -webkit-appearance: none;
+          appearance: none;
+  position: relative;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 22px;
+  margin: 0;
+  border-radius: 11px;
+  border: 1px solid var(--sl-line-a);
+  background: var(--sl-surface-a);
+  cursor: pointer;
+  transition: background .2s var(--sl-curve), border-color .2s var(--sl-curve);
+}
+.srv-campo.caixa input::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--sl-fg-2);
+  transition: transform .2s var(--sl-curve), background .2s var(--sl-curve);
+}
+.srv-campo.caixa input:checked {
+  background: var(--sl-accent);
+  border-color: var(--sl-accent);
+}
+.srv-campo.caixa input:checked::before {
+  transform: translateX(16px);
+  background: var(--sl-on-accent);
+}
+.srv-campo.caixa input:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ── Ligar ───────────────────────────────────────────────────────────────*/
+/* Parado nao ha nada para partilhar, e um bloco vazio so ocupa lugar. */
+.srv-ligar:has(#p-entrar:empty):has(#p-enderecos:empty):has(:is(#p-codigo:empty, #p-codigo[hidden])) {
+  display: none;
+}
+.srv-portas { margin: 0; font-size: 12px; color: var(--sl-fg-3); }
+.srv-entrar { margin: 0 0 12px; font-size: 13.5px; color: var(--sl-fg-2); line-height: 1.45; }
+.srv-entrar:empty { display: none; }
+.srv-enderecos { display: flex; flex-direction: column; gap: 8px; }
+
+.srv-endereco {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 8px 6px 14px;
+  border-radius: var(--sl-r-sm);
+  border: 1px solid var(--sl-line);
+  background: var(--sl-bg-sunken);
+}
+#p-codigo { margin-bottom: 8px; }
+#p-codigo:empty { display: none; }
+.srv-endereco.destaque {
+  border-color: var(--sl-accent-line);
+  background: color-mix(in srgb, var(--sl-accent) 8%, var(--sl-bg-sunken));
+}
+.srv-endereco-rede {
+  flex: 0 0 116px;
+  font-size: 12px;
+  color: var(--sl-fg-3);
+}
+.srv-endereco.destaque .srv-endereco-rede { color: var(--sl-accent-2); }
+.srv-endereco code {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--sl-type-mono);
+  font-size: 13px;
+  color: var(--sl-fg);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.srv-endereco .sl-btn { min-width: 72px; }
+
+/* ── A consola ───────────────────────────────────────────────────────────*/
+.srv-bloco-consola { padding-bottom: 16px; }
+.srv-consola {
+  min-height: 200px;
+  max-height: 380px;
+  margin: 0;
+  padding: 14px 16px;
+  overflow: auto;
+  resize: vertical;
+  border-radius: var(--sl-r-sm);
+  border: 1px solid var(--sl-line);
+  background: var(--sl-bg-sunken);
+  color: var(--sl-fg-2);
+  font-family: var(--sl-type-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ── Ecras estreitos ─────────────────────────────────────────────────────*/
+/* A lista passa para cima, em grelha, e o painel ocupa a largura toda. */
+@media (max-width: 900px) {
+  .srv-pagina { padding: 24px 16px 110px; }
+  .srv-container { grid-template-columns: 1fr; }
+  .srv-lista-container { position: static; }
+  .srv-lista {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  }
+  .srv-heroi-conteudo { padding: 18px; }
+  .srv-heroi-inicial { font-size: 160px; }
+  .srv-endereco { flex-wrap: wrap; }
+  .srv-endereco-rede { flex-basis: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .srv-cartao:hover { transform: none; }
+  .srv-estado.ocupado::before,
+  .srv-fase.ocupado::before { animation: none; }
+}
+/* Catálogo de correções: os mesmos jogos da loja, em grelha. */
+.srv-pagina { max-width:1600px; }
+.srv-container { display:flex; flex-direction:column; }
+.srv-lista-container { position:static; width:100%; }
+.srv-lista { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:18px; }
+.srv-cartao { display:flex; flex-direction:column; align-items:stretch; padding:12px; text-align:left; cursor:default; min-width:0; }
+.srv-cartao .srv-miniatura { width:100%; height:auto; aspect-ratio:460/215; flex:none; }
+.srv-cartao .srv-cartao-texto { width:100%; min-height:68px; padding-top:8px; }
+.srv-cartao .srv-cartao-nome { white-space:normal; }
+.srv-ver { background:none; border:0; color:var(--sl-fg-2); text-align:left; padding:8px 0; cursor:pointer; }
+.srv-fix { justify-content:center; width:100%; }
+.srv-pagina .sl-btn:disabled { background:#292929; color:#969696; border-color:#383838; box-shadow:none; opacity:1; cursor:not-allowed; pointer-events:none; }
+.srv-pesquisa-label { display:flex; align-items:center; gap:12px; color:var(--sl-fg-2); }
+#srv-pesquisa { padding:12px; border:1px solid var(--sl-line); background:var(--sl-bg-raise); color:var(--sl-fg); border-radius:10px; width:min(400px,65%); }
+#srv-contagem { color:var(--sl-fg-3); font-size:13px; }
+.srv-paginacao { display:flex; justify-content:center; gap:12px; margin-top:24px; }
+.srv-painel { width:100%; scroll-margin-top:24px; }
+.srv-lista:empty::before { content:"Nenhum jogo encontrado."; }

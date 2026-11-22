@@ -1,0 +1,30 @@
+# Fins de linha.
+#
+# O cmd.exe le um ficheiro de lote por deslocamento de bytes. Com LF em vez de
+# CRLF falta-lhe um byte por linha, o desfasamento acumula, e ele passa a comer
+# o primeiro caracter de cada comando -- 'echo' vira 'cho', 'set' vira 'et'.
+# O erro seguinte e sempre enganador, porque a propria verificacao de
+# Administrador sai corrompida e o ficheiro queixa-se de permissoes que nao
+# faltam. Aconteceu ao BUILD_EXE_FIXED.bat.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# O resto normaliza-se para LF no repositorio, que e o que o Python, o Node e o
+# git esperam.
+*.py   text eol=lf
+*.js   text eol=lf
+*.json text eol=lf
+*.css  text eol=lf
+*.md   text eol=lf
+*.sql  text eol=lf
+*.ts   text eol=lf
+
+# Binarios: nao lhes tocar.
+*.exe  binary
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.mp3  binary
+*.mp4  binary
+*.ico  binary

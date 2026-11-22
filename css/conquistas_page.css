@@ -1,0 +1,539 @@
+:root{
+  --bg:var(--sl-bg);
+  --bg-glass:var(--sl-glass);
+  --bg-glass-h:var(--sl-glass-h);
+  --border:var(--sl-line);
+  --border-light:var(--sl-line-h);
+  --text:var(--sl-fg);
+  --text-2:var(--sl-fg-2);
+  --text-3:var(--sl-fg-3);
+  --text-4:var(--sl-fg-4);
+  --blue:var(--sl-accent);
+  --blue2:color-mix(in srgb, var(--sl-accent) 18%, transparent);
+  --blue3:color-mix(in srgb, var(--sl-accent) 8%, transparent);
+  --green:var(--sl-ok);
+  --green2:rgba(55,214,122,0.18);
+  --green3:rgba(55,214,122,0.08);
+  --gold:var(--sl-gold);
+  --r-card:var(--sl-r-xl);
+  --ease:var(--sl-curve);
+  --anim:var(--sl-motion);
+}
+html,body{
+  width:100%;height:100%;overflow:hidden;
+  background:var(--sl-page);
+  font-family: var(--sl-type-body);
+  color:var(--text);
+}
+
+#amb{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 50% 40% at 10% 90%,color-mix(in srgb, var(--sl-accent) 6%, transparent) 0%,transparent 60%),
+    radial-gradient(ellipse 40% 30% at 90% 10%,color-mix(in srgb, var(--sl-accent) 4%, transparent) 0%,transparent 55%);}
+
+#root{position:fixed;inset:0;z-index:10;display:grid;grid-template-rows:auto 1fr auto;}
+
+#topbar{display:flex;align-items:center;gap:clamp(10px,1.2vw,18px);
+  padding:0 clamp(20px,2.5vw,42px);height:56px;
+  border-bottom:1px solid var(--border);
+  background:color-mix(in srgb,var(--sl-bg) 60%,transparent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  position:relative;z-index:50;flex-shrink:0;}
+#brand{font-family: var(--sl-type-body);font-size:15px;font-weight:700;
+  letter-spacing:-0.3px;color:var(--text);flex-shrink:0;cursor:pointer;}
+#brand span{color:var(--blue);}
+.tb-sep{width:1px;height:18px;background:var(--border-light);flex-shrink:0;}
+#tb-label{font-size:12px;font-weight:600;letter-spacing:0.5px;color:var(--text-3);text-transform:uppercase;}
+#tb-stats{margin-left:auto;display:flex;align-items:center;gap:20px;}
+.tb-stat{display:flex;flex-direction:column;align-items:flex-end;}
+.tb-stat-val{font-family: var(--sl-type-body);font-size:18px;font-weight:700;color:var(--text);}
+.tb-stat-lbl{font-size:10px;font-weight:600;letter-spacing:0.5px;color:var(--text-3);text-transform:uppercase;}
+
+#main{overflow-y:auto;overflow-x:hidden;position:relative;z-index:10;
+  padding:clamp(24px,2.5vw,40px) clamp(20px,3vw,48px);}
+#main.section-header{margin-bottom:28px;}
+.section-eyebrow{font-size:12px;font-weight:600;color:var(--text-4);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px;}
+.section-title{font-size:36px;font-weight:800;letter-spacing:-1px;
+  background:linear-gradient(180deg,#fff,#666);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+
+#filter-bar{display:flex;align-items:center;gap:10px;margin-bottom:clamp(16px,2vw,28px);}
+#search-box{flex:1;height:40px;background:var(--bg-glass);border:1px solid var(--border-light);
+  border-radius:12px;padding:0 16px;
+  font-family: var(--sl-type-body);font-size:14px;font-weight:400;
+  color:var(--text);outline:none;transition:all var(--anim);
+  backdrop-filter:blur(20px);}
+#search-box::placeholder{color:var(--text-3);}
+#search-box:focus{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb, var(--sl-accent) 15%, transparent);}
+.sort-btn{height:40px;padding:0 16px;background:var(--bg-glass);border:1px solid var(--border);
+  border-radius:12px;font-family: var(--sl-type-body);font-size:13px;font-weight:600;
+  color:var(--text-3);cursor:pointer;transition:all var(--anim);white-space:nowrap;
+  backdrop-filter:blur(20px);}
+.sort-btn:hover,.sort-btn.active{border-color:var(--blue);color:var(--blue);background:var(--blue3);}
+
+#games-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:clamp(12px,1.5vw,20px);}
+
+.game-card{border:1px solid var(--border);border-radius:var(--r-card);background:var(--bg-glass);
+  cursor:pointer;outline:none;overflow:hidden;
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  box-shadow:0 4px 20px rgba(0,0,0,0.3);
+  transition:all var(--anim) var(--ease);
+  animation:cardIn .4s var(--ease) both;}
+.game-card:hover,.game-card:focus-visible{
+  border-color:var(--border-light);background:var(--bg-glass-h);
+  transform:translateY(-4px) scale(1.02);box-shadow:0 16px 40px rgba(0,0,0,0.7);}
+@keyframes cardIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+.card-hero{position:relative;width:100%;aspect-ratio:16/7;overflow:hidden;background:var(--sl-bg-raise);}
+.card-hero img{width:100%;height:100%;object-fit:cover;transition:transform .4s var(--ease),filter .4s;}
+.card-hero::after{content:'';position:absolute;inset:0;
+  background:linear-gradient(to bottom,transparent 40%,rgba(0,0,0,0.85) 100%);}
+.game-card:hover .card-hero img{transform:scale(1.04);filter:brightness(0.85);}
+
+.card-badge{position:absolute;top:10px;right:10px;z-index:2;
+  display:flex;align-items:center;gap:4px;
+  background:linear-gradient(135deg,#FFD700,var(--sl-warn));
+  border:1px solid rgba(242,169,59,0.5);
+  border-radius:10px;padding:4px 10px;
+  font-family: var(--sl-type-body);font-size:10px;font-weight:800;letter-spacing:0.3px;
+  color:#000;text-transform:uppercase;
+  box-shadow:0 4px 14px rgba(242,169,59,0.35);}
+
+.game-card.complete{border-color:rgba(242,169,59,0.18);}
+.game-card.complete:hover{box-shadow:0 16px 40px rgba(0,0,0,0.7),0 0 0 1px rgba(242,169,59,0.22);}
+
+.card-body{padding:clamp(14px,1.5vw,20px);}
+.card-name{font-family: var(--sl-type-body);font-size:clamp(14px,1.4vw,16px);font-weight:700;
+  letter-spacing:-0.2px;color:var(--text);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:12px;}
+
+.prog-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.prog-bar{flex:1;height:4px;background:color-mix(in srgb,var(--sl-fg) 6%,transparent);border-radius:4px;overflow:hidden;position:relative;}
+.prog-fill{height:100%;border-radius:4px;background:var(--blue);
+  transition:width .6s var(--ease);}
+.prog-fill.complete{background:var(--green);}
+.prog-pct{font-size:12px;font-weight:600;color:var(--blue);font-variant-numeric:tabular-nums;white-space:nowrap;min-width:36px;text-align:right;}
+.prog-pct.complete{color:var(--green);}
+.prog-count{font-size:12px;font-weight:400;color:var(--text-3);}
+
+/* -- O anel de progresso, por cima da arte -----------------------------
+ *
+ * A percentagem estava numa barra fina debaixo do nome, que e onde ela esta
+ * em todas as lojas -- e por isso e onde o olho nao para. Aqui sobe para
+ * cima da capa, num anel: e o mesmo numero, mas passa a ser a primeira coisa
+ * que se ve em cada cartao, que e o que uma pagina de conquistas deve dizer
+ * primeiro.
+ *
+ * O `conic-gradient` e escrito pelo JavaScript, porque o angulo e o valor.
+ * A barra debaixo do nome fica -- desenha o mesmo, mas em movimento. */
+.card-anel{
+  position:absolute;bottom:10px;right:10px;z-index:2;
+  width:46px;height:46px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 14px rgba(0,0,0,.5);
+  transition:transform .28s var(--ease);
+}
+.game-card:hover .card-anel{transform:scale(1.06);}
+.card-anel-dentro{
+  width:37px;height:37px;border-radius:50%;
+  background:color-mix(in srgb,var(--sl-bg) 92%,transparent);
+  display:flex;align-items:center;justify-content:center;
+}
+.card-anel-pct{
+  font-size:11px;font-weight:800;font-variant-numeric:tabular-nums;
+  color:var(--text);letter-spacing:-.3px;
+}
+.card-anel.complete .card-anel-pct{color:var(--gold);}
+.game-card.complete .card-anel{box-shadow:0 4px 18px color-mix(in srgb,var(--gold) 40%,transparent);}
+
+/* -- O botao de esconder ----------------------------------------------
+ *
+ * So aparece com o rato por cima do cartao, e no canto oposto ao anel. Um
+ * "x" sempre visivel em vinte cartoes e vinte convites a fechar coisas por
+ * acidente; escondido, quem o procura encontra-o onde espera.
+ *
+ * Continua a aparecer com `:focus-visible`: quem anda pela app pelo teclado
+ * nao tem rato para o fazer aparecer. */
+.card-ocultar{
+  position:absolute;top:8px;left:8px;z-index:3;
+  width:26px;height:26px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(10,10,12,.72);border:1px solid rgba(255,255,255,.14);
+  color:color-mix(in srgb,var(--sl-fg) 70%,transparent);
+  cursor:pointer;opacity:0;transform:translateY(-3px);
+  transition:opacity .16s,transform .16s,background .16s,color .16s,border-color .16s;
+  backdrop-filter:blur(8px);
+}
+.card-ocultar svg{width:13px;height:13px;}
+.game-card:hover .card-ocultar,
+.card-ocultar:focus-visible{opacity:1;transform:translateY(0);}
+.card-ocultar:hover{background:var(--sl-danger);border-color:var(--sl-danger);
+  color:var(--sl-on-media);}
+
+
+#empty{display:none;flex-direction:column;align-items:center;justify-content:center;
+  height:60vh;gap:16px;text-align:center;animation:fadeUp .4s var(--ease);}
+#empty.show{display:flex;}
+#empty-ico{font-size:48px;opacity:0.18;}
+#empty-title{font-family: var(--sl-type-body);font-size:clamp(22px,3vw,32px);font-weight:800;
+  letter-spacing:-1px;color:var(--text-3);}
+#empty-sub{font-size:13px;color:var(--text-4);line-height:1.8;}
+
+#loading{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  height:60vh;gap:16px;}
+#loading.hide{display:none;}
+.spin{width:32px;height:32px;border:2px solid var(--border-light);border-top-color:var(--blue);
+  border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+#loading-txt{font-size:13px;font-weight:500;color:var(--text-3);letter-spacing:0.3px;}
+
+#detail-panel{position:fixed;inset:0;z-index:200;display:none;
+  background:color-mix(in srgb,var(--sl-bg) 92%,transparent);backdrop-filter:blur(20px);overflow:hidden;}
+#detail-panel.open{display:flex;flex-direction:column;}
+
+#dp-topbar{display:flex;align-items:center;gap:14px;padding:0 clamp(16px,3vw,48px);
+  height:56px;border-bottom:1px solid var(--border);
+  background:color-mix(in srgb,var(--sl-bg) 60%,transparent);backdrop-filter:blur(20px);flex-shrink:0;}
+#dp-close{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;
+  background:color-mix(in srgb,var(--sl-fg) 3%,transparent);border:1px solid var(--border);border-radius:10px;
+  font-family: var(--sl-type-body);font-size:13px;font-weight:600;
+  color:var(--text-2);cursor:pointer;transition:all var(--anim);}
+#dp-close:hover{background:var(--blue);border-color:var(--blue);color:var(--sl-on-accent);transform:translateY(-2px);}
+#dp-game-name{font-family: var(--sl-type-body);font-size:clamp(14px,1.5vw,18px);font-weight:700;
+  letter-spacing:-0.3px;color:var(--text);}
+#dp-prog-summary{margin-left:auto;display:flex;align-items:center;gap:14px;}
+#dp-prog-text{display:flex;flex-direction:column;align-items:flex-end;gap:2px;}
+#dp-prog-txt{font-size:14px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;}
+#dp-prog-label{font-size:10px;font-weight:600;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;}
+#dp-prog-ring{width:46px;height:46px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  transition:background 0.6s var(--ease);}
+#dp-prog-ring-inner{width:37px;height:37px;border-radius:50%;background:var(--sl-bg-raise);
+  display:flex;align-items:center;justify-content:center;
+  border:1px solid var(--border-light);}
+#dp-prog-pct{font-size:11px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums;}
+#dp-prog-ring.complete #dp-prog-pct{color:var(--green);}
+
+#dp-filter{display:flex;align-items:center;gap:8px;padding:12px clamp(16px,3vw,48px);
+  border-bottom:1px solid var(--border);flex-shrink:0;background:color-mix(in srgb,var(--sl-bg) 30%,transparent);}
+.dp-filter-btn{height:34px;padding:0 14px;background:color-mix(in srgb,var(--sl-fg) 3%,transparent);border:1px solid var(--border);
+  border-radius:10px;font-family: var(--sl-type-body);font-size:13px;font-weight:600;
+  color:var(--text-3);cursor:pointer;transition:all var(--anim);}
+.dp-filter-btn:hover,.dp-filter-btn.active{border-color:var(--blue);color:var(--blue);background:var(--blue3);}
+
+#dp-list{flex:1;overflow-y:auto;padding:clamp(16px,2vw,28px) clamp(16px,3vw,48px);
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:10px;}
+#dp-list .ach-item{display:flex;align-items:center;gap:14px;padding:14px 16px;
+  border:1px solid var(--border);border-radius:16px;background:var(--bg-glass);
+  backdrop-filter:blur(20px);transition:all var(--anim) var(--ease);}
+.ach-item:hover{border-color:var(--border-light);background:var(--bg-glass-h);
+  transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,0.4);}
+.ach-item.unlocked{border-color:rgba(55,214,122,0.18);background:rgba(55,214,122,0.045);}
+.ach-item.unlocked:hover{border-color:rgba(55,214,122,0.35);
+  box-shadow:0 8px 24px rgba(0,0,0,0.4),0 0 0 1px rgba(55,214,122,0.12);}
+.ach-item.locked{}
+
+.ach-icon-wrap{width:44px;height:44px;flex-shrink:0;border-radius:12px;overflow:hidden;
+  background:color-mix(in srgb,var(--sl-fg) 4%,transparent);border:1px solid var(--border);position:relative;
+  transition:all var(--anim);}
+.ach-icon-wrap img{width:100%;height:100%;object-fit:cover;}
+.ach-icon-wrap.locked-ico{filter:grayscale(1) brightness(0.3);}
+.ach-item.unlocked .ach-icon-wrap{border-color:rgba(55,214,122,0.4);box-shadow:0 0 0 1px rgba(55,214,122,0.2);}
+.ach-icon-wrap .ach-lock-overlay{position:absolute;inset:0;display:flex;align-items:center;
+  justify-content:center;font-size:14px;opacity:0.5;}
+.ach-icon-fallback{width:100%;height:100%;display:flex;align-items:center;justify-content:center;
+  font-size:18px;opacity:0.6;}
+
+.ach-info{flex:1;min-width:0;}
+.ach-name{font-family: var(--sl-type-body);font-size:clamp(13px,1.2vw,15px);font-weight:600;
+  letter-spacing:-0.1px;color:var(--text);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ach-item.locked .ach-name{color:var(--text-3);}
+.ach-desc{font-size:12px;color:var(--text-3);margin-top:3px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ach-badge{flex-shrink:0;font-size:11px;font-weight:700;
+  padding:4px 10px;border-radius:10px;}
+.ach-badge.unlocked{color:var(--green);background:var(--green3);border:1px solid rgba(55,214,122,0.3);}
+.ach-badge.locked{color:var(--text-4);background:transparent;border:1px solid var(--border);}
+
+#notif-container{position:fixed;bottom:70px;right:24px;z-index:500;
+  display:flex;flex-direction:column;gap:10px;align-items:flex-end;pointer-events:none;}
+.notif-toast{display:flex;align-items:center;gap:12px;
+  padding:12px 16px 12px 12px;min-width:300px;max-width:380px;
+  background:var(--sl-bg-raise);border:1px solid color-mix(in srgb, var(--sl-accent) 30%, transparent);
+  border-radius:16px;box-shadow:0 8px 32px rgba(0,0,0,0.7),0 0 0 1px color-mix(in srgb, var(--sl-accent) 6%, transparent);
+  backdrop-filter:blur(20px);pointer-events:all;
+  animation:toastIn .35s var(--ease) forwards;}
+.notif-toast.out{animation:toastOut .3s var(--ease) forwards;}
+@keyframes toastIn{from{opacity:0;transform:translateX(20px) scale(0.96)}to{opacity:1;transform:translateX(0) scale(1)}}
+@keyframes toastOut{to{opacity:0;transform:translateX(20px) scale(0.96)}}
+.notif-icon{width:44px;height:44px;flex-shrink:0;border-radius:12px;overflow:hidden;
+  border:1px solid color-mix(in srgb, var(--sl-accent) 20%, transparent);background:color-mix(in srgb, var(--sl-accent) 8%, transparent);}
+.notif-icon img{width:100%;height:100%;object-fit:cover;}
+.notif-body{flex:1;min-width:0;}
+.notif-eyebrow{font-family: var(--sl-type-body);font-size:10px;font-weight:700;letter-spacing:1px;
+  text-transform:uppercase;color:var(--blue);margin-bottom:4px;display:flex;align-items:center;gap:6px;}
+.notif-eyebrow::before{content:'';display:inline-block;width:6px;height:1px;background:var(--blue);}
+.notif-name{font-family: var(--sl-type-body);font-size:14px;font-weight:700;
+  letter-spacing:-0.2px;color:var(--text);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.notif-game{font-size:12px;color:var(--text-3);margin-top:2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.notif-dismiss{width:20px;height:20px;flex-shrink:0;display:flex;align-items:center;
+  justify-content:center;background:transparent;border:none;color:var(--text-4);
+  cursor:pointer;font-size:14px;transition:color .15s;}
+.notif-dismiss:hover{color:var(--text-2);}
+
+#statusbar{display:flex;align-items:center;height:clamp(38px,4vw,48px);
+  border-top:1px solid var(--border);
+  background:color-mix(in srgb,var(--sl-bg) 60%,transparent);backdrop-filter:blur(20px);
+  flex-shrink:0;padding:0 clamp(16px,2vw,32px);
+  position:relative;z-index:20;}
+#status-txt{font-family: var(--sl-type-body);font-size:12px;font-weight:500;
+  color:var(--text-4);display:flex;align-items:center;gap:10px;}
+#status-dot{width:6px;height:6px;border-radius:50%;background:var(--green);
+  box-shadow:0 0 6px var(--green);animation:pulse 2.5s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+#status-emu{margin-left:auto;font-size:11px;color:var(--text-4);}
+
+#fo{position:fixed;inset:0;z-index:800;background:var(--sl-bg);opacity:0;pointer-events:none;transition:opacity .26s var(--ease);}
+#fo.go{opacity:1;pointer-events:all;}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── A raridade ──────────────────────────────────────────────────────────
+ * O que faz um trofeu valer alguma coisa e saber que quase ninguem o tem. A
+ * lista mostrava nome, icone e "desbloqueada" -- que e a informacao menos
+ * interessante que existe sobre uma conquista.
+ *
+ * Os degraus vem do conquistas_raridade.py, e sao os que a PlayStation usa ha
+ * anos: e o que as pessoas ja sabem ler sem legenda. */
+.ach-rar{
+  margin-top:4px;
+  font-size:11px;
+  letter-spacing:.02em;
+  color:var(--text-3);
+}
+
+/* Cor so a partir de "rara". Pintar as comuns dava cor a quase tudo, e cor em
+ * todo o lado nao destaca nada -- que e o contrario do que isto serve. */
+.ach-rar.rar-comum,
+.ach-rar.rar-incomum{ color:var(--text-3); }
+.ach-rar.rar-rara{ color:var(--sl-accent-2, var(--sl-accent)); }
+.ach-rar.rar-muito-rara{
+  color:var(--sl-accent);
+  font-weight:600;
+}
+/* A lendaria e a unica com fundo. Se ha uma linha nesta pagina que merece que
+ * o olho pare nela, e a de uma conquista que quase ninguem tem. */
+.ach-rar.rar-lendaria{
+  display:inline-block;
+  padding:2px 8px;
+  border-radius:999px;
+  background:var(--sl-accent-soft, color-mix(in srgb, var(--sl-accent) 16%, transparent));
+  color:var(--sl-accent);
+  font-weight:600;
+}
+
+/* == A VITRINA DOS TROFEUS =============================================
+ *
+ * A pagina mostrava jogos e percentagens. Isso responde a "quanto falta", que
+ * e uma pergunta de progresso -- e progresso e a parte menos interessante de
+ * um trofeu.
+ *
+ * A informacao que a app ja tinha e nao mostrava em lado nenhum e a
+ * raridade: a Steam publica quantos por cento dos jogadores tem cada
+ * conquista, e o `conquistas_raridade.py` ja a lia. Uma conquista que 5% das
+ * pessoas tem e uma coisa que se mostra a alguem; 26/50 nao e.
+ *
+ * Daí esta faixa no topo, com os mais raros que a pessoa tem de todos os
+ * jogos juntos. E a unica parte desta pagina que diz algo que ela nao sabia. */
+#vitrina{
+  margin-bottom:clamp(18px,2.2vw,30px);
+  animation:fadeUp .5s var(--ease) both;
+}
+#vitrina[hidden]{display:none;}
+#vitrina-topo{display:flex;align-items:baseline;gap:12px;margin-bottom:12px;}
+#vitrina-topo .section-eyebrow{margin-bottom:0;}
+#vitrina-nota{font-size:11.5px;color:var(--text-4);}
+
+/* Uma fila que rola na horizontal, e nao uma grelha que embrulha.
+ *
+ * Sao os mais raros por ordem: embrulhar punha o quinto debaixo do primeiro,
+ * e a ordem -- que aqui e toda a informacao -- deixava de se ler. A fila
+ * tambem diz sozinha que ha mais para a direita. */
+#vitrina-fila{
+  display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;
+  padding-bottom:6px;scrollbar-width:thin;
+}
+/* A barra de rolagem fica discreta: o que interessa nesta fila sao os
+ * trofeus, e a barra por omissao do Chromium e uma faixa clara que
+ * pesava mais no ecra do que qualquer um deles. */
+#vitrina-fila{scrollbar-color:color-mix(in srgb,var(--sl-fg) 14%,transparent) transparent;}
+#vitrina-fila::-webkit-scrollbar{height:5px;}
+#vitrina-fila::-webkit-scrollbar-track{background:transparent;}
+#vitrina-fila::-webkit-scrollbar-thumb{
+  background:color-mix(in srgb,var(--sl-fg) 11%,transparent);border-radius:3px;}
+#vitrina-fila:hover::-webkit-scrollbar-thumb{
+  background:color-mix(in srgb,var(--sl-fg) 20%,transparent);}
+
+.trofeu{
+  flex:0 0 auto;width:232px;
+  display:flex;align-items:center;gap:11px;
+  padding:10px 12px;border-radius:14px;
+  border:1px solid var(--border);background:var(--bg-glass);
+  backdrop-filter:blur(20px);
+  cursor:pointer;text-align:left;
+  transition:transform .22s var(--ease),border-color .18s,background .18s,box-shadow .18s;
+}
+.trofeu:hover{
+  transform:translateY(-3px);
+  border-color:color-mix(in srgb,var(--gold) 40%,transparent);
+  background:var(--bg-glass-h);
+  box-shadow:0 10px 26px rgba(0,0,0,.5);
+}
+.trofeu-icone{
+  flex:none;width:42px;height:42px;border-radius:11px;overflow:hidden;
+  background:color-mix(in srgb,var(--gold) 10%,transparent);
+  border:1px solid color-mix(in srgb,var(--gold) 28%,transparent);
+}
+.trofeu-icone img{width:100%;height:100%;object-fit:cover;display:block;}
+.trofeu-icone .sem-arte{
+  width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:19px;}
+.trofeu-texto{min-width:0;flex:1;}
+.trofeu-pct{
+  font-size:13px;font-weight:800;letter-spacing:-.2px;
+  color:var(--gold);font-variant-numeric:tabular-nums;}
+.trofeu-nome{
+  font-size:12.5px;font-weight:600;color:var(--text);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;}
+.trofeu-jogo{
+  font-size:11px;color:var(--text-4);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;}
+
+/* == OS JOGOS ESCONDIDOS ===============================================
+ *
+ * O botao vive na barra dos filtros e so aparece quando ha algum escondido.
+ * O painel abre por baixo dele, ancorado a direita, e lista o que esta fora
+ * com um botao para o trazer de volta -- porque esconder sem forma de
+ * desfazer nao e esconder, e apagar. */
+#ocultos-caixa{position:relative;flex:none;}
+#ocultos-btn{
+  display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 14px;
+  background:var(--bg-glass);border:1px solid var(--border);border-radius:12px;
+  font-family:var(--sl-type-body);font-size:13px;font-weight:600;
+  color:var(--text-3);cursor:pointer;white-space:nowrap;
+  transition:all var(--anim);backdrop-filter:blur(20px);
+}
+#ocultos-btn[hidden]{display:none;}
+#ocultos-btn svg{width:15px;height:15px;flex:none;}
+#ocultos-btn:hover,#ocultos-btn[aria-expanded="true"]{
+  border-color:var(--blue);color:var(--blue);background:var(--blue3);}
+#ocultos-conta{font-variant-numeric:tabular-nums;}
+
+#ocultos-painel{
+  position:absolute;top:calc(100% + 8px);right:0;z-index:120;
+  width:300px;max-height:340px;overflow-y:auto;
+  border:1px solid var(--border-light);border-radius:14px;
+  background:color-mix(in srgb,var(--sl-bg-raise) 96%,transparent);
+  box-shadow:0 18px 48px rgba(0,0,0,.6);
+  backdrop-filter:blur(24px);
+  animation:fadeUp .18s var(--ease) both;
+}
+#ocultos-painel[hidden]{display:none;}
+#ocultos-painel-topo{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:11px 14px;border-bottom:1px solid var(--border);
+  font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--text-4);
+  position:sticky;top:0;
+  background:color-mix(in srgb,var(--sl-bg-raise) 96%,transparent);
+}
+#ocultos-tudo{
+  background:transparent;border:none;padding:0;cursor:pointer;
+  font-family:var(--sl-type-body);font-size:11px;font-weight:700;
+  letter-spacing:.04em;text-transform:uppercase;color:var(--blue);
+}
+#ocultos-tudo:hover{text-decoration:underline;}
+#ocultos-lista{padding:6px;}
+.oculto-linha{
+  display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:10px;
+  transition:background .14s;}
+.oculto-linha:hover{background:color-mix(in srgb,var(--sl-fg) 5%,transparent);}
+.oculto-capa{
+  flex:none;width:46px;height:22px;border-radius:5px;overflow:hidden;
+  background:var(--sl-bg-raise);}
+.oculto-capa img{width:100%;height:100%;object-fit:cover;display:block;}
+.oculto-nome{
+  flex:1;min-width:0;font-size:12.5px;color:var(--text-2);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.oculto-voltar{
+  flex:none;background:transparent;border:1px solid var(--border);
+  border-radius:8px;padding:3px 9px;cursor:pointer;
+  font-family:var(--sl-type-body);font-size:11px;font-weight:600;color:var(--text-3);
+  transition:all .14s;}
+.oculto-voltar:hover{border-color:var(--blue);color:var(--blue);background:var(--blue3);}
+
+/* Console collection: artwork, title and progress in one quiet row. */
+#amb{display:none;}
+#main{padding:40px clamp(24px,5vw,80px) 56px;}
+#main>*{max-width:1200px;margin-left:auto;margin-right:auto;}
+.ach-overview{display:flex;align-items:center;justify-content:space-between;gap:32px;padding:0 0 32px;margin-bottom:30px;}
+#ach-title{margin:0;font-family:var(--sl-type-body);font-size:36px;font-weight:300;letter-spacing:-.8px;line-height:1.2;}
+.ach-overview-copy p{margin:10px 0 0;font-size:13px;line-height:1.6;color:var(--text-2);}
+.ach-overview #tb-stats{margin:0;gap:28px;}
+.ach-overview .tb-stat{align-items:flex-start;gap:6px;}
+.ach-overview .tb-stat-val{font-size:25px;font-weight:400;letter-spacing:-.4px;}
+.ach-overview .tb-stat-lbl{color:var(--text-3);font-size:11px;letter-spacing:0;text-transform:none;}
+#vitrina{padding:0 0 28px;margin-bottom:24px;border-bottom:1px solid var(--border);}
+#vitrina[hidden]{display:none;}
+#vitrina-topo{margin-bottom:18px;justify-content:space-between;}
+#vitrina .section-eyebrow{font-size:14px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--text-2);}
+#vitrina-nota{font-size:11px;color:var(--text-3);}
+#vitrina-fila{gap:0;padding:0 0 10px;scrollbar-width:thin;scrollbar-color:var(--sl-line-h) transparent;}
+.trofeu{width:240px;padding:8px 20px;gap:14px;border:0;border-right:1px solid var(--border);background:none;border-radius:0;backdrop-filter:none;}
+.trofeu:first-child{padding-left:0;}.trofeu:last-child{border-right:0;}
+.trofeu:hover{transform:none;box-shadow:none;background:var(--sl-surface);}
+.trofeu-icone{width:44px;height:44px;border:0;border-radius:4px;background:var(--sl-surface);}
+.trofeu-texto{display:flex;flex-direction:column;gap:3px;}.trofeu-nome{order:0;font-size:12px;font-weight:500;}.trofeu-jogo{order:1;color:var(--text-3);font-size:11px;}.trofeu-pct{order:2;color:var(--text-2);font-size:10px;font-weight:400;}
+.achievement-symbol{width:20px;height:20px;display:block;color:var(--text-3);}
+#filter-bar{gap:8px;margin-bottom:20px;padding:0;flex-wrap:wrap;}
+#filter-bar .section-header{display:none;}
+#search-box{flex:1;min-width:160px;max-width:none;height:40px;background:var(--sl-surface);border-radius:3px;border-color:var(--border);}
+.sort-btn,#ocultos-btn{height:40px;border-radius:3px;color:var(--text-2);font-size:12px;font-weight:400;}
+.sort-btn.active{background:var(--sl-surface-h);color:var(--text);border-color:var(--text-2);}
+#games-grid{display:flex;flex-direction:column;gap:4px;}
+.game-card{display:grid;grid-template-columns:170px minmax(0,1fr);align-items:center;gap:26px;min-height:104px;padding:10px;border:1px solid transparent;border-bottom-color:var(--border);border-radius:3px;background:none;box-shadow:none;animation:none;}
+.game-card:hover,.game-card:focus-visible{transform:none;box-shadow:none;background:var(--sl-surface);border-color:var(--text-2);}
+.game-card:hover .card-hero img{transform:none;filter:none;}
+.game-card.complete{border-color:transparent;border-bottom-color:var(--border);}.game-card.complete:hover{box-shadow:none;border-color:var(--text-2);}
+.card-hero{aspect-ratio:16/8;border-radius:3px;}.card-hero::after{display:none;}
+.card-badge,.card-anel{display:none;}
+.card-body{display:grid;grid-template-columns:minmax(160px,1fr) minmax(140px,240px);align-items:center;gap:8px 32px;padding:0 20px 0 0;}
+.card-name{grid-column:1;grid-row:1;font-size:17px;line-height:1.4;font-weight:400;margin:0;}
+.prog-count{grid-column:1;grid-row:2;color:var(--text-3);font-size:12px;}
+.prog-row{grid-column:2;grid-row:1/3;gap:16px;margin:0;}
+.prog-bar{height:3px;}.prog-fill,.prog-fill.complete{background:var(--sl-fg-2);}.prog-pct,.prog-pct.complete{color:var(--text-2);font-size:14px;font-weight:400;}
+.card-ocultar{left:8px;top:8px;border-radius:3px;background:rgba(0,0,0,.7);}.card-ocultar:hover{background:var(--sl-bg-raise);border-color:var(--sl-fg);color:var(--sl-fg);}
+#empty{height:auto;padding:72px 24px;border:0;}
+#empty-title{font-size:22px;font-weight:400;}#empty-sub{color:var(--text-2);line-height:1.7;}
+#dp-topbar{height:84px;background:var(--sl-bg);}
+#dp-game-name{font-weight:400;font-size:24px;}
+#dp-filter{padding-top:18px;padding-bottom:18px;}.dp-filter-btn{border-radius:3px;font-weight:400;}
+#dp-list{display:flex;flex-direction:column;align-content:start;gap:4px;}
+#dp-list .ach-item{min-height:90px;border:0;border-bottom:1px solid var(--border);border-radius:0;backdrop-filter:none;background:none;}
+#dp-list .ach-item.unlocked{border-color:var(--border);background:none;}
+.ach-item:hover,.ach-item.unlocked:hover{transform:none;box-shadow:none;background:var(--sl-surface);border-color:var(--border-light);}
+.ach-icon-wrap{width:48px;height:48px;border-radius:4px;}.ach-item.unlocked .ach-icon-wrap{box-shadow:none;border-color:var(--border-light);}
+.ach-name{font-weight:400;}.ach-desc{white-space:normal;line-height:1.5;}.ach-item.locked .ach-name{color:var(--text-2);}
+.ach-badge{border-radius:3px;font-weight:400;}.ach-badge.unlocked{background:none;border-color:var(--border);color:var(--text-2);}
+#status-dot{animation:none;box-shadow:none;}
+:is(.sort-btn,.trofeu,.game-card,#search-box,.dp-filter-btn):focus-visible{outline:2px solid var(--sl-fg);outline-offset:3px;}
+@media(max-width:850px){.card-body{grid-template-columns:minmax(0,1fr);gap:8px;padding-right:6px;}.prog-row{grid-column:1;grid-row:3;max-width:320px;}.game-card{gap:20px;grid-template-columns:140px minmax(0,1fr);}.card-name{font-size:16px;}}
+@media(max-width:650px){
+  #main{padding:28px 20px 40px;}.ach-overview{align-items:flex-start;flex-direction:column;gap:24px;padding-bottom:24px;margin-bottom:12px;}#ach-title{font-size:30px;}
+  .ach-overview #tb-stats{width:100%;justify-content:space-between;gap:12px;}
+  #search-box{flex-basis:100%;}.sort-btn{flex:1;}
+  .game-card{grid-template-columns:100px minmax(0,1fr);padding:12px 4px;gap:16px;}.card-name{font-size:14px;}.prog-count{font-size:11px;}.prog-pct{font-size:12px;}
+  #dp-topbar{flex-wrap:wrap;height:auto;min-height:90px;padding-top:16px;padding-bottom:16px;gap:14px;}#dp-game-name{order:3;width:100%;}#dp-prog-summary{margin-left:auto;}
+}
+@media(prefers-reduced-motion:reduce){.trofeu,.notif-toast{animation:none;transition:none;}}
+#dp-close{width:34px;padding:0;justify-content:center;font-size:13px}

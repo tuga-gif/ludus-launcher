@@ -1,0 +1,93 @@
+/* O separador Controlos das definicoes.
+ *
+ * O teclado em si vem do `teclado_3d.css`, que esta pagina tambem carrega.
+ * Aqui esta so o que o poe dentro de um cartao de definicoes e o que veste a
+ * lista de atalhos ao lado dele. */
+
+/* O palco do `teclado_3d.css` conta com um `grid-area: palco` de quem o usa.
+ * Nas definicoes nao ha grelha nenhuma -- a regra e ignorada, que e o que se
+ * quer -- mas o `min-height: 340px` dele e demasiado para um cartao no meio
+ * de uma pagina que se percorre a rolar. */
+/* A perspectiva tem de ser proporcional ao tamanho.
+ *
+ * O `teclado_3d.css` traz 1500px, que e o que o ecra do /controlos precisa
+ * para os seus 860px de largura -- pouco mais do que uma vez e meia. Herdar
+ * esse mesmo numero num teclado de 540px punha a camara duas vezes e meia
+ * mais longe em proporcao, e o resultado era um teclado quase chapado: as
+ * teclas perdiam a espessura e a coisa deixava de se ler como um objecto.
+ *
+ * Mil pixeis para 540 devolve a mesma proporcao do ecra grande, e com ela o
+ * mesmo aspecto -- em ponto mais pequeno, que e a unica diferenca que devia
+ * haver entre os dois. */
+#ct-palco {
+  perspective: 1000px;
+  min-height: 320px;
+  /* Mais folga em baixo do que em cima: a inclinacao empurra a aresta da
+   * frente para baixo e para fora, e sem esta margem ela encostava ao fundo
+   * do cartao, que corta o que sai. */
+  padding: 20px 0 18px;
+}
+#ct-teclado {
+  /* Teclas mais pequenas do que no ecra a cheio: aqui o teclado divide a
+   * largura com o resto das definicoes, e a 46px transbordava. */
+  --u: 31px;
+}
+#ct-mundo { max-width: 540px; }
+
+.ct-nota {
+  margin: 0;
+  padding: 0 18px 16px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--sl-fg-3);
+}
+
+/* ── A lista ─────────────────────────────────────────────────────────────
+ * Reaproveita a `.row` das definicoes; o que se acrescenta e a keycap a
+ * esquerda e o estado de estar a espera de uma tecla. */
+.ct-linha {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.ct-cap {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 42px;
+  height: 34px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid var(--sl-line-h);
+  background: color-mix(in srgb, var(--sl-fg) 8%, var(--sl-bg));
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--sl-fg) 14%, var(--sl-bg));
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--sl-fg);
+}
+
+/* A linha que esta a espera de uma tecla tem de se distinguir a distancia:
+ * quem carregou em Alterar tirou os olhos do ecra para ir ao teclado, e ao
+ * voltar precisa de saber num relance se ainda esta a escutar. */
+.ct-linha.a-escutar {
+  background: var(--sl-accent-soft);
+  border-radius: var(--sl-r);
+}
+.ct-linha.a-escutar .ct-cap {
+  border-color: var(--sl-accent);
+  color: var(--sl-accent);
+  animation: ctPulsar 1.1s ease-in-out infinite;
+}
+.ct-linha.a-escutar .row-desc { color: var(--sl-accent-2); }
+
+@keyframes ctPulsar {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.45; }
+}
+
+/* Quem pediu menos movimento fica com o destaque, sem o pisca-pisca. */
+@media (prefers-reduced-motion: reduce) {
+  .ct-linha.a-escutar .ct-cap { animation: none; }
+}

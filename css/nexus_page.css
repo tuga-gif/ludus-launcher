@@ -1,0 +1,1020 @@
+/* ==========================================================================
+   LUDUS · NEXUS (página GhostPass)
+
+   Usa só os tokens do tema (theme.css): branco, preto e o azul do Ludus
+   (--sl-accent). O vermelho (--sl-danger) aparece apenas em mensagens de erro,
+   como no resto da app.
+
+   Estilo de consola, como a loja e as outras páginas: o consola.css é
+   carregado depois desta folha e põe os raios do tema (--sl-r-*) a 2-3px.
+   Por isso aqui os cantos usam sempre os tokens, nunca valores à mão, e a
+   selecção é marcada por uma moldura clara.
+   ========================================================================== */
+
+/* Elementos com o atributo hidden nunca aparecem, mesmo com display definido abaixo. */
+[hidden],
+.nexus-body [hidden] {
+  display: none !important;
+}
+
+:root {
+  --bp-largura: 1360px;
+  --bp-margem: clamp(16px, 3.2vw, 40px);
+  --bp-display: 'Space Grotesk', var(--sl-type-display, 'Inter'), sans-serif;
+}
+
+.nexus-body {
+  position: relative;
+  min-height: 100vh;
+  overflow-x: hidden;
+  padding-bottom: 120px; /* espaço para o dock de navegação */
+  background: var(--sl-bg, #0d0d0f);
+  color: var(--sl-fg, #f2f3f6);
+  font-family: var(--sl-type-body);
+}
+
+/* ── ARTE DA EDITORA, COMO FUNDO DO TOPO ───────────────────────────────── */
+/* À direita e a desvanecer para a esquerda e para baixo, para o título e os
+   mosaicos ficarem sempre sobre fundo escuro. Não é fixa: rola com a página,
+   e assim não obriga a repintar nada durante o scroll. */
+.nexus-fundo {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 0;
+  width: min(72vw, 1240px);
+  aspect-ratio: 1600 / 1286;
+  max-height: 760px;
+  background-color: transparent;
+  background-size: cover;
+  background-position: right top;
+  pointer-events: none;
+  -webkit-mask-image:
+    linear-gradient(to right, transparent 0%, #000 52%),
+    linear-gradient(to bottom, #000 30%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent 0%, #000 52%),
+    linear-gradient(to bottom, #000 30%, transparent 100%);
+  mask-composite: intersect;
+  opacity: 0.85;
+}
+
+.nexus-fundo.is-entering {
+  animation: fundoEntra 0.6s var(--sl-curve);
+}
+
+@keyframes fundoEntra {
+  from { opacity: 0; }
+  to   { opacity: 0.85; }
+}
+
+/* ── FAIXA DO TOPO (como nas Definições e nos Troféus) ─────────────────── */
+.nexus-topo {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 54px;
+  padding: 0 var(--bp-margem);
+  max-width: var(--bp-largura);
+  margin: 0 auto;
+}
+
+.nexus-marca {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: var(--sl-fg);
+}
+
+.nexus-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--sl-line-h);
+}
+
+.nexus-rotulo {
+  font-family: var(--sl-type-mono);
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--sl-fg-3);
+}
+
+.nexus-shell {
+  position: relative;
+  z-index: 1;
+  max-width: var(--bp-largura);
+  margin: 0 auto;
+  padding: 28px var(--bp-margem) 0;
+}
+
+/* ── MOSAICOS DAS EDITORAS ─────────────────────────────────────────────── */
+/* Quadrados com a arte da editora, alinhados pela base: o escolhido cresce e
+   leva a moldura clara das Definições (.tab.active), como o jogo em foco no
+   ecrã inicial de uma consola. */
+.nexus-apps {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  min-height: 142px;
+  margin: 0 -6px 34px;
+  padding: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.nexus-apps::-webkit-scrollbar {
+  display: none;
+}
+
+.nexus-app {
+  position: relative;
+  flex: 0 0 auto;
+  width: 104px;
+  height: 104px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--sl-r-sm);
+  background-color: var(--sl-bg-raise);
+  background-size: cover;
+  background-position: center;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  filter: saturate(0.75) brightness(0.78);
+  transition:
+    width 0.24s var(--sl-curve),
+    height 0.24s var(--sl-curve),
+    filter 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+/* Escurece a base, para o logótipo se ler sobre qualquer arte. */
+.nexus-app::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.55), transparent 62%);
+}
+
+.nexus-app-logo {
+  position: absolute;
+  left: 9px;
+  bottom: 9px;
+  width: 46%;
+  height: 34%;
+  object-fit: contain;
+  object-position: left bottom;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55));
+  pointer-events: none;
+}
+
+.nexus-app:hover {
+  filter: none;
+}
+
+.nexus-app.is-active {
+  width: 138px;
+  height: 138px;
+  filter: none;
+  box-shadow:
+    0 0 0 2px var(--sl-fg),
+    0 0 0 6px color-mix(in srgb, var(--sl-fg) 8%, transparent);
+}
+
+.nexus-app:focus-visible {
+  outline: none !important;
+  filter: none;
+  box-shadow: 0 0 0 2px var(--sl-fg-2);
+}
+
+.nexus-app.is-active:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--sl-fg),
+    0 0 0 6px color-mix(in srgb, var(--sl-fg) 16%, transparent);
+}
+
+/* O nome e a contagem ficam para leitores de ecrã e para o script: à vista
+   estão no título e na frase por baixo dos mosaicos. */
+.nexus-app-name,
+.nexus-app-count {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ── CABEÇALHO DA EDITORA ──────────────────────────────────────────────── */
+.nexus-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 40px;
+}
+
+.nexus-main-title {
+  font-family: var(--sl-type-body);
+  font-size: clamp(40px, 4.6vw, 58px);
+  font-weight: 300;
+  line-height: 1.05;
+  letter-spacing: -1.4px;
+}
+
+.nexus-lede {
+  max-width: 60ch;
+  margin-bottom: 14px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--sl-fg-2);
+}
+
+.nexus-search-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(420px, 100%);
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--sl-line-h);
+  border-radius: var(--sl-r-sm);
+  background: color-mix(in srgb, var(--sl-bg) 72%, transparent);
+  color: var(--sl-fg-3);
+  cursor: text;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.nexus-search-box:hover {
+  border-color: var(--sl-line-a);
+}
+
+.nexus-search-box:focus-within {
+  border-color: var(--sl-fg-2);
+  background: var(--sl-bg-raise);
+  color: var(--sl-fg-2);
+}
+
+.nexus-search-box input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--sl-fg);
+  font-size: 14px;
+}
+
+/* O anel de foco fica na caixa inteira (focus-within), não no campo lá dentro. */
+.nexus-search-box input:focus-visible {
+  outline: none !important;
+}
+
+.nexus-search-box input::placeholder {
+  color: var(--sl-fg-3);
+}
+
+.nexus-count-badge {
+  font-size: 12px;
+  color: var(--sl-fg-3);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── GRELHA DE JOGOS ───────────────────────────────────────────────────── */
+.nexus-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: 28px 20px;
+}
+
+.nexus-game-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* O anel do foco é desenhado na capa, não à volta da capa + título. */
+.nexus-game-card:focus-visible {
+  outline: none !important;
+}
+
+.nexus-game-cover {
+  position: relative;
+  display: block;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: var(--sl-r-md);
+  background: var(--sl-bg-card);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05);
+  transition: box-shadow 0.16s ease;
+}
+
+/* Selecção de consola: moldura clara, sem a capa saltar. */
+.nexus-game-card:hover .nexus-game-cover,
+.nexus-game-card:focus-visible .nexus-game-cover {
+  box-shadow: 0 0 0 2px var(--sl-fg-2);
+}
+
+/* Jogo sem capa em lado nenhum: fica o nome, em vez de um quadrado vazio. */
+.nexus-game-cover.sem-capa::after {
+  content: attr(data-nome);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  color: var(--sl-fg-3);
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.nexus-game-cover.sem-capa .nexus-game-img {
+  display: none;
+}
+
+.nexus-game-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.nexus-game-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--sl-fg-2);
+  transition: color 0.2s ease;
+}
+
+.nexus-game-card:hover .nexus-game-title,
+.nexus-game-card:focus-visible .nexus-game-title {
+  color: var(--sl-fg);
+}
+
+.nexus-installed-badge {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 3px 8px;
+  border-radius: var(--sl-r-xs);
+  background: #ffffff;
+  color: #0d0d0f;
+  font-size: 11px;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+/* Enquanto o catálogo carrega */
+.nexus-game-card.is-skeleton {
+  pointer-events: none;
+}
+
+.is-skeleton .nexus-game-cover {
+  box-shadow: none;
+  animation: skeletonPulse 1.4s ease-in-out infinite;
+}
+
+.is-skeleton .nexus-game-title {
+  width: 70%;
+  height: 12px;
+  border-radius: var(--sl-r-xs);
+  background: var(--sl-surface-h);
+}
+
+@keyframes skeletonPulse {
+  0%, 100% { opacity: 0.55; }
+  50%      { opacity: 1; }
+}
+
+.nexus-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 56px 20px;
+  text-align: center;
+}
+
+.nexus-empty-text {
+  max-width: 46ch;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--sl-fg-2);
+}
+
+/* ── BOTÕES ────────────────────────────────────────────────────────────── */
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--sl-line-h);
+  border-radius: var(--sl-r-sm);
+  background: var(--sl-surface-h);
+  color: var(--sl-fg);
+  font-size: 13px;
+  font-weight: 400;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.btn-secondary:hover {
+  background: var(--sl-surface-a);
+  border-color: var(--sl-line-a);
+}
+
+/* ── DETALHE DO JOGO ───────────────────────────────────────────────────── */
+.nexus-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 40px 24px;
+  overflow-y: auto;
+  background: rgba(4, 4, 6, 0.74);
+  backdrop-filter: blur(12px);
+  animation: overlayIn 0.25s ease;
+}
+
+@keyframes overlayIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.nexus-modal-content {
+  position: relative;
+  width: 100%;
+  max-width: 980px;
+  margin: auto 0;
+  overflow: hidden;
+  border-radius: var(--sl-r-xl);
+  background: var(--sl-bg-raise);
+  box-shadow: var(--sl-shadow-lg), 0 0 0 1px rgba(255, 255, 255, 0.07);
+  animation: modalIn 0.35s var(--sl-curve);
+}
+
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.nexus-modal-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--sl-r-sm);
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: background 0.2s ease;
+}
+
+.nexus-modal-close:hover {
+  background: rgba(0, 0, 0, 0.75);
+}
+
+.detail-hero {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: 320px;
+  background: var(--sl-bg-card);
+}
+
+.detail-hero-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Escurece em baixo e à esquerda, onde fica o texto. */
+.detail-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(26, 26, 29, 0) 35%, rgba(26, 26, 29, 0.8) 80%, var(--sl-bg-raise) 100%),
+    linear-gradient(90deg, rgba(26, 26, 29, 0.55) 0%, rgba(26, 26, 29, 0) 60%);
+}
+
+.detail-hero-meta {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 0 32px 24px;
+}
+
+.detail-logo-img {
+  display: none;
+  max-width: min(340px, 70%);
+  max-height: 110px;
+  object-fit: contain;
+  object-position: left bottom;
+  filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.6));
+}
+
+.detail-logo-img.is-loaded {
+  display: block;
+}
+
+.detail-title {
+  font-family: var(--sl-type-body);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+}
+
+/* Com o logótipo do jogo à vista, o nome fica só para leitores de ecrã. */
+.has-logo .detail-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.detail-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--sl-r-xs);
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--sl-fg);
+  font-size: 12px;
+  font-weight: 400;
+  backdrop-filter: blur(8px);
+}
+
+.detail-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 36px;
+  padding: 12px 32px 36px;
+}
+
+.detail-section-title {
+  margin-bottom: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--sl-fg);
+}
+
+.detail-action-card {
+  margin-bottom: 32px;
+  padding: 20px;
+  border-radius: var(--sl-r-lg);
+  background: var(--sl-bg-card);
+  box-shadow: inset 0 0 0 1px var(--sl-line);
+}
+
+.detail-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--sl-fg-2);
+}
+
+.detail-folder-picker {
+  display: flex;
+  gap: 8px;
+}
+
+.detail-folder-picker input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--sl-line-h);
+  border-radius: var(--sl-r-sm);
+  outline: none;
+  background: var(--sl-bg-sunken);
+  color: var(--sl-fg);
+  font-family: var(--sl-type-mono);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+}
+
+.detail-folder-picker input::placeholder {
+  color: var(--sl-fg-3);
+}
+
+.detail-folder-hint {
+  margin-top: 8px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--sl-fg-3);
+}
+
+.detail-folder-hint.is-ok {
+  color: var(--sl-accent-2);
+}
+
+.detail-btn-wrap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.btn-apply-fix {
+  position: relative;
+  flex: 1;
+  height: 48px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--sl-r-md);
+  background: var(--sl-accent);
+  color: var(--sl-on-accent);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.2s ease, transform 0.15s ease, background 0.3s ease;
+}
+
+.btn-apply-fix:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.btn-apply-fix:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn-apply-fix:disabled {
+  cursor: progress;
+}
+
+.btn-apply-fix.is-done {
+  background: #ffffff;
+  color: #0d0d0f;
+  cursor: default;
+}
+
+.btn-apply-progress {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0%;
+  background: color-mix(in srgb, var(--sl-on-accent) 22%, transparent);
+  transition: width 0.3s ease;
+  pointer-events: none;
+}
+
+.btn-apply-text {
+  position: relative;
+}
+
+.detail-progress-label {
+  min-width: 4ch;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sl-fg-2);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-status-msg {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--sl-fg-2);
+}
+
+.detail-status-msg.is-error {
+  color: var(--sl-danger);
+}
+
+.detail-section {
+  margin-bottom: 28px;
+}
+
+.detail-section:last-child {
+  margin-bottom: 0;
+}
+
+.detail-dev-note {
+  max-width: 68ch;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--sl-fg-2);
+}
+
+.detail-error-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  list-style: none;
+}
+
+.detail-error-item {
+  position: relative;
+  max-width: 68ch;
+  padding-left: 18px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--sl-fg-2);
+}
+
+.detail-error-item::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 0.6em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sl-accent-2);
+}
+
+.detail-side-box {
+  margin-bottom: 32px;
+}
+
+.detail-side-box:last-child {
+  margin-bottom: 0;
+}
+
+.detail-req-list {
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+}
+
+.detail-req-item,
+.detail-meta-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--sl-line);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.detail-req-item:first-child,
+.detail-meta-row:first-child {
+  border-top: 1px solid var(--sl-line);
+}
+
+.detail-req-item.is-vazio {
+  color: var(--sl-fg-3);
+}
+
+.detail-req-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  color: var(--sl-accent-2);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.detail-req-link:hover {
+  text-decoration: underline;
+}
+
+.detail-meta-row dt {
+  color: var(--sl-fg-3);
+}
+
+.detail-meta-row dd {
+  min-width: 0;
+  color: var(--sl-fg);
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── AVISO DO ANTIVÍRUS ────────────────────────────────────────────────── */
+.nexus-alert-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(4, 4, 6, 0.7);
+  backdrop-filter: blur(6px);
+  animation: overlayIn 0.2s ease;
+}
+
+.nexus-alert-box {
+  width: min(440px, 100%);
+  padding: 28px;
+  border-radius: var(--sl-r-xl);
+  background: var(--sl-bg-raise);
+  box-shadow: var(--sl-shadow-lg), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  animation: modalIn 0.3s var(--sl-curve);
+}
+
+.alert-icon-wrap {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 18px;
+  border-radius: var(--sl-r-sm);
+  background: var(--sl-accent-soft);
+  color: var(--sl-accent-2);
+}
+
+.nexus-alert-box h3 {
+  margin-bottom: 10px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.nexus-alert-box p {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--sl-fg-2);
+}
+
+.alert-btn-row {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.btn-alert-confirm {
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--sl-r-sm);
+  background: var(--sl-accent);
+  color: var(--sl-on-accent);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.2s ease;
+}
+
+.btn-alert-confirm:hover {
+  filter: brightness(1.08);
+}
+
+/* ── AVISOS RÁPIDOS ────────────────────────────────────────────────────── */
+.nexus-toasts {
+  position: fixed;
+  right: 24px;
+  bottom: 84px; /* acima do botão do dock */
+  z-index: 2147483600;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.bp-toast {
+  max-width: 380px;
+  padding: 12px 16px;
+  border-radius: var(--sl-r-md);
+  background: var(--sl-glass-h);
+  box-shadow: var(--sl-shadow-md), inset 0 0 0 1px var(--sl-line-h);
+  color: var(--sl-fg);
+  font-size: 13.5px;
+  line-height: 1.45;
+  pointer-events: auto;
+  backdrop-filter: blur(14px);
+  animation: toastIn 0.3s var(--sl-curve);
+  transition: opacity 0.3s ease;
+}
+
+.bp-toast.is-error {
+  box-shadow: var(--sl-shadow-md), inset 0 0 0 1px color-mix(in srgb, var(--sl-danger) 55%, transparent);
+}
+
+.bp-toast.is-saindo {
+  opacity: 0;
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ── ECRÃS ESTREITOS ───────────────────────────────────────────────────── */
+@media (max-width: 860px) {
+  .detail-body {
+    grid-template-columns: 1fr;
+    gap: 32px;
+    padding: 8px 20px 28px;
+  }
+
+  .detail-hero {
+    min-height: 260px;
+  }
+
+  .detail-hero-meta {
+    padding: 0 20px 20px;
+  }
+}
+
+@media (max-width: 640px) {
+  .nexus-apps {
+    gap: 10px;
+    min-height: 106px;
+  }
+
+  .nexus-app {
+    width: 76px;
+    height: 76px;
+  }
+
+  .nexus-app.is-active {
+    width: 100px;
+    height: 100px;
+  }
+
+  .nexus-fundo {
+    width: 100vw;
+  }
+
+  .nexus-shell {
+    padding-top: 28px;
+  }
+
+  .nexus-search-box {
+    width: 100%;
+  }
+
+  .nexus-grid {
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+    gap: 22px 14px;
+  }
+
+  .nexus-modal-overlay {
+    padding: 16px 12px;
+  }
+
+  .detail-folder-picker {
+    flex-direction: column;
+  }
+
+  .alert-btn-row {
+    flex-direction: column-reverse;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nexus-body *,
+  .nexus-body *::before,
+  .nexus-body *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

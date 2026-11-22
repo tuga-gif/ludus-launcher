@@ -1,0 +1,56 @@
+Ludus Launcher Source License
+
+Copyright (c) 2025-2026 Ludus
+
+The source code of Ludus Launcher ("the Software") is published so that
+people can read it, learn from it, report problems and contribute. Publishing
+it does not give up the rights over it. You may use the Software under the
+following terms.
+
+1. What you may do
+
+   a. Read and study the Software, and run parts of it for your own
+      personal, non-commercial use.
+
+   b. Modify the Software and propose those changes back to this repository
+      (issues and pull requests are welcome).
+
+   c. Use individual parts of the Software (a module, a system, a piece of
+      code) in another project, as long as you follow section 3.
+
+2. What you may not do
+
+   a. Publish, distribute, sell or offer the Software, or a copy or a lightly
+      modified version of it, as your own launcher or product, on any
+      website, store, repository or platform. This includes re-uploading the
+      installers or the source under another name.
+
+   b. Use the name "Ludus", "Ludus Launcher", the Ludus logo or the Ludus
+      artwork in a way that suggests your project is Ludus, or is made or
+      endorsed by Ludus.
+
+   c. Remove or change this license or the copyright notices.
+
+3. Credits when you reuse a part of Ludus
+
+   If you use any system or code from the Software in another project, you
+   must give public, visible credit, in your project's README (or an equally
+   visible place) and next to the code you reused, for example:
+
+       Based on code from Ludus Launcher
+       https://github.com/tuga-gif/ludus-launcher
+
+4. Third-party components
+
+   The Software uses third-party libraries and assets (such as Electron,
+   libtorrent, hls.js and supabase-js). They keep their own licenses, and
+   this license does not apply to them. Game names, covers and logos belong
+   to their owners.
+
+5. No warranty
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED. IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR
+   OTHER LIABILITY ARISING FROM THE USE OF THE SOFTWARE.
+
+For any use not covered here, ask first: luduslauncher@gmail.com

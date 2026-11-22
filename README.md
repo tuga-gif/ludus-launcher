@@ -1,0 +1,66 @@
+<p align="center">
+  <img src="img/logo_ludus.png" width="96" alt="">
+</p>
+
+<h1 align="center">Ludus Launcher</h1>
+
+<p align="center">
+  A free game launcher for Windows and Linux.<br>
+  <a href="https://luduslauncher.store">Website</a> ·
+  <a href="https://github.com/tuga-gif/ludus-demo/releases/latest">Download</a> ·
+  <a href="https://discord.gg/XRqMF8xcPA">Discord</a>
+</p>
+
+---
+
+This repository has the main parts of Ludus: the store, the library, the
+GameBase, GhostPass, the download engines, the emulators, themes and
+achievements. It is here so people can see how Ludus works, learn from it and
+report problems.
+
+Please read the [license](LICENSE) before reusing anything: copies of Ludus
+published elsewhere are not allowed, and if you use one of our systems in your
+own project, give credit.
+
+If you just want to use the launcher, get the installer from the
+[releases page](https://github.com/tuga-gif/ludus-demo/releases/latest).
+
+## What's in here
+
+- `catalogue_page.py`, `details_game.py`, `biblioteca_page.py` — the store,
+  game pages and the library.
+- `gamebase_*.py`, `emulador.py`, `consola.py` — the GameBase and the
+  emulators.
+- `nexus_*.py`, `nexus_page.html` — GhostPass.
+- `engines/` — the download engines, including Swarm (BitTorrent through
+  libtorrent).
+- `downloads_page.py`, `instalador.py`, `fontes*.py` — downloads, installs and
+  sources.
+- `achievement_watcher.py`, `conquistas_*.py` — achievements.
+- `temas*.py` — themes.
+- `js/`, `css/`, `img/`, `sons/` — the interface.
+
+## What is not included
+
+To keep Ludus and its users safe, some parts are private:
+
+- accounts, login, profiles, the community and Ludus Points;
+- the database, the server and everything that talks to them with keys;
+- the local server core, the Electron shell and the protections of the
+  installer;
+- cloud saves and anything that handles personal tokens;
+- our game list (`games_list.py` and `adult_games.json` are empty).
+
+Because of this, the repository is not meant to be built into a full copy of
+Ludus.
+
+## Contributing
+
+Bug reports are welcome in the issues. If you find a security problem, don't
+open a public issue: write to luduslauncher@gmail.com.
+
+## License
+
+See [LICENSE](LICENSE). In short: you can read and learn from the code, you
+can't republish Ludus as your own, and you must credit Ludus if you reuse a
+part of it.

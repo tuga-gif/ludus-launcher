@@ -1,0 +1,413 @@
+/* O HUD por cima do jogo.
+ *
+ * A janela ocupa o ecrã inteiro e é transparente: o que se vê é só o cartão
+ * do canto, e todo o resto é jogo a passar por baixo. Daí a regra que não se
+ * pode quebrar aqui — nada nesta folha pode pintar um fundo em cima do
+ * `html` ou do `body`. O `theme.css` vem antes e pinta os dois; é por isso
+ * que a primeira coisa a seguir é desfazê-lo.
+ *
+ * A outra regra: as cores claras aqui vêm de `--sl-on-media`, e não de
+ * `--sl-fg`. É a mesma razão do texto por cima das capas na biblioteca --
+ * este cartão está sobre um jogo, não sobre a página. Com `--sl-fg`, no
+ * tema claro o texto ficava escuro sobre um cartão que é escuro sempre, e
+ * desaparecia. O cartão não muda com o tema porque o que está por baixo
+ * dele não é a app. */
+
+html, body {
+  background: transparent !important;
+  background-image: none !important;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  /* Sem isto, arrastar o cartão arrastava a janela — e a janela é o ecrã
+   * inteiro. Ficava a app inteira a saltar por cima do jogo. */
+  -webkit-app-region: no-drag;
+  /* A janela deixa passar os cliques ao nível do sistema (o
+   * `setIgnoreMouseEvents` no `main.js`), mas o cursor de texto ainda
+   * aparecia por cima das palavras. Por cima de um jogo isso lê-se como
+   * "estás a apontar a alguma coisa", e não estás. */
+  user-select: none;
+  cursor: default;
+}
+
+/* ── O cartão ────────────────────────────────────────────────────────────
+ * No canto superior direito. Não há canto seguro num ecrã de jogo — o
+ * minimapa de uns está onde a vida de outros está — e por isso a resposta a
+ * "está-me à frente" não é escolher melhor o canto, é o botão de dispensar.
+ * Este é o canto onde a Steam, o Discord e a GeForce põem os deles: quem
+ * joga já espera que apareça ali alguma coisa. */
+.cartao {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  width: 296px;
+  box-sizing: border-box;
+  padding: 11px 13px 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--sl-on-media) 12%, transparent);
+
+  /* Opaco, e não translúcido. Um cartão semitransparente por cima de um jogo
+   * fica ilegível exactamente quando é preciso — durante uma explosão, uma
+   * cena clara, um céu. O desfoque por trás é o que o liga ao que está por
+   * baixo sem lhe custar contraste. */
+  background: color-mix(in srgb, #0b0b0e 92%, transparent);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+
+  /* A sombra larga é o que o separa de um fundo claro. Sem ela, um cartão
+   * escuro sobre um céu branco não tem contorno nenhum. */
+  box-shadow: 0 12px 34px rgba(0, 0, 0, .55),
+              0 2px 8px rgba(0, 0, 0, .4);
+
+  color: var(--sl-on-media);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 12px;
+  line-height: 1.35;
+
+  animation: hud-entrar 260ms cubic-bezier(.16, 1, .3, 1);
+}
+
+/* Entra do lado a que pertence. Um cartão que aparece do nada em cima de um
+ * jogo lê-se como um erro do jogo. */
+@keyframes hud-entrar {
+  from { opacity: 0; transform: translateX(20px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.cartao.a-sair {
+  animation: hud-sair 160ms ease forwards;
+  pointer-events: none;
+}
+@keyframes hud-sair {
+  to { opacity: 0; transform: translateX(20px); }
+}
+
+/* ── O topo: o que está a acontecer, e o botão de o dispensar ─────────── */
+.topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 5px;
+}
+
+.etiqueta {
+  font-size: 9.5px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--sl-accent, #7c5cff);
+}
+/* O estado que existe para explicar, e não para informar. Fica em cinzento:
+ * nada está a andar, e uma etiqueta na cor de destaque diria o contrário. */
+.cartao.pausado-para-jogar .etiqueta,
+.cartao.pausado .etiqueta { color: #9a9aa4; }
+
+/* O único sítio da janela que agarra o rato. Tudo o resto deixa os cliques
+ * passar para o jogo. Daí o alvo ser maior do que o desenho: 26px de caixa
+ * para um × de 11px, porque isto é apontado com o jogo a mexer por baixo. */
+.fechar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px; height: 26px;
+  margin: -6px -6px -6px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: #8a8a93;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: color 120ms ease, background 120ms ease;
+}
+.fechar:hover {
+  color: var(--sl-on-media);
+  background: color-mix(in srgb, var(--sl-on-media) 14%, transparent);
+}
+.fechar:focus-visible {
+  outline: 2px solid var(--sl-accent, #7c5cff);
+  outline-offset: 1px;
+}
+
+/* ── O jogo e o progresso ────────────────────────────────────────────── */
+.jogo {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -.2px;
+  color: var(--sl-on-media);
+  margin-bottom: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.barra {
+  height: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--sl-on-media) 13%, transparent);
+  overflow: hidden;
+}
+.barra > div {
+  height: 100%;
+  border-radius: 2px;
+  background: var(--sl-accent, #7c5cff);
+  /* Acompanha o valor em vez de saltar. A API responde a cada dois segundos,
+   * e sem isto a barra dava um pulo visível de cada vez. */
+  transition: width 600ms cubic-bezier(.4, 0, .2, 1);
+}
+/* Parado é parado: a barra fica cinzenta, senão a cor de destaque continua a
+ * dizer "isto está a andar" quando não está. */
+.cartao.pausado-para-jogar .barra > div,
+.cartao.pausado .barra > div { background: #6b6b76; }
+
+.fundo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 6px;
+  font-size: 11px;
+  color: #9a9aa4;
+}
+.fundo > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.percentagem {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--sl-on-media) 84%, transparent);
+}
+/* Sem percentagem quando nada anda: um "0%" grande ao lado de uma barra
+ * parada parece uma avaria, e o que se passa é o contrário disso. */
+.cartao.pausado-para-jogar .percentagem,
+.cartao.pausado .percentagem { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cartao { animation: none; }
+  .cartao.a-sair { animation: none; opacity: 0; }
+  .barra > div { transition: none; }
+}
+
+/* ── A conquista ─────────────────────────────────────────────────────────
+ *
+ * No canto de baixo à direita, que é onde a Steam põe a dela — e o cartão
+ * dos downloads fica no de cima. São duas coisas que podem aparecer ao mesmo
+ * tempo, e nenhuma pode tapar a outra.
+ *
+ * Este cartão é mais largo e mais alto do que o dos downloads de propósito.
+ * O dos downloads é informação de fundo: quer ser lido de canto de olho e
+ * esquecido. Uma conquista é o contrário — é o momento, e se aparece por
+ * cima de um jogo é para se olhar. O ícone com 56px é o que faz a diferença:
+ * é a arte da conquista, e é a única imagem que este HUD mostra.
+ *
+ * Como tudo nesta janela, as cores claras vêm de `--sl-on-media`: o cartão
+ * está sobre um jogo, não sobre a página, e não muda com o tema. */
+.conquistas {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  /* Não agarra o rato em canto nenhum: não há aqui nada para carregar. */
+  pointer-events: none;
+}
+
+.conquista {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 356px;
+  max-width: calc(100vw - 36px);
+  padding: 12px 16px 12px 12px;
+  border-radius: 8px;
+  /* O dourado é o que diz "troféu" sem uma palavra, e é a cor que a Steam, a
+   * PlayStation e a Xbox usam todas para o mesmo. Aqui é uma borda e um
+   * brilho, não um fundo: um cartão dourado inteiro por cima de um jogo é
+   * uma mancha, e o que tem de saltar à vista é o ícone. */
+  border: 1px solid rgba(240, 193, 75, .42);
+  background:
+    linear-gradient(135deg, rgba(240, 193, 75, .14) 0%, transparent 46%),
+    rgba(24, 28, 34, .97);
+  box-shadow:
+    0 10px 34px rgba(0, 0, 0, .6),
+    0 0 0 1px rgba(0, 0, 0, .5),
+    inset 0 1px 0 rgba(255, 255, 255, .06);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  animation: conquista-entra .46s cubic-bezier(.16, 1, .3, 1) both;
+}
+.conquista.a-sair {
+  animation: conquista-sai .34s cubic-bezier(.4, 0, 1, 1) both;
+}
+
+/* Entra pela direita e assenta. O `scale` pequeno no fim é o que a faz
+ * parecer que aterrou em vez de ter parado. */
+@keyframes conquista-entra {
+  0%   { opacity: 0; transform: translateX(34px) scale(.96); }
+  70%  { opacity: 1; transform: translateX(0) scale(1.012); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes conquista-sai {
+  to { opacity: 0; transform: translateX(24px) scale(.97); }
+}
+
+.conquista-icone {
+  position: relative;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 11px;
+  overflow: hidden;
+  background: rgba(240, 193, 75, .1);
+  border: 1px solid rgba(240, 193, 75, .3);
+}
+.conquista-icone img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+/* Sem ícone, o troféu. Uma caixa vazia lê-se como uma imagem que não
+ * carregou, o que é uma avaria — e isto não é uma avaria. */
+.conquista-icone .sem-arte {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+}
+
+/* O brilho que passa por cima do ícone, uma vez. É o que dá o instante: sem
+ * ele o cartão entra e fica parado, e o que aconteceu foi uma coisa a
+ * acontecer. Passa uma vez e não volta — repetir em ciclo transformava-o num
+ * anúncio a piscar por cima de um jogo. */
+.conquista-icone::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg,
+    transparent 32%,
+    rgba(255, 255, 255, .5) 50%,
+    transparent 68%);
+  transform: translateX(-130%);
+  animation: conquista-brilho .9s ease-out .22s 1 both;
+}
+@keyframes conquista-brilho {
+  to { transform: translateX(130%); }
+}
+
+.conquista-texto {
+  min-width: 0;
+  flex: 1;
+}
+.conquista-etiqueta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: rgba(240, 193, 75, .95);
+}
+.conquista-etiqueta::before {
+  content: '';
+  width: 7px;
+  height: 1px;
+  background: rgba(240, 193, 75, .75);
+}
+.conquista-nome {
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -.2px;
+  color: color-mix(in srgb, var(--sl-on-media) 96%, transparent);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.conquista-jogo {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: #9a9aa4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A raridade, quando se sabe. É a única linha deste cartão que diz uma coisa
+ * que a pessoa não sabia já — «ganhaste isto» ela sabe, foi ela que ganhou;
+ * «só 2.3% tem» é novo. */
+.conquista-raridade {
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(240, 193, 75, .82);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .conquista { animation: none; }
+  .conquista.a-sair { animation: none; opacity: 0; }
+  .conquista-icone::after { animation: none; display: none; }
+}
+
+/* ── Os FPS ──────────────────────────────────────────────────────────────
+ * Minimal e discreto, seguindo o sistema de design do Ludus. Usa o accent
+ * color, glass effect e é muito mais compacto para não incomodar durante
+ * o jogo. */
+.fps {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--sl-bg) 88%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid color-mix(in srgb, var(--sl-accent) 18%, transparent);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .25);
+  color: var(--sl-accent);
+  font: 400 11px/1.2 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: -0.1px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  opacity: 0.88;
+  transition: opacity 180ms ease;
+}
+.fps:hover {
+  opacity: 1;
+}
+.fps[hidden] { display: none; }
+.fps-value { 
+  font-size: 13px; 
+  font-weight: 600; 
+  color: var(--sl-accent);
+}
+.fps-unit { 
+  font-size: 9px; 
+  color: var(--sl-fg-3);
+  font-weight: 400;
+  margin-left: 1px;
+}
+.fps[data-state="waiting"] { 
+  color: var(--sl-fg-3);
+  border-color: color-mix(in srgb, var(--sl-fg-3) 15%, transparent);
+}
+.fps[data-state="waiting"] .fps-value { 
+  font-size: 10px; 
+  font-weight: 400;
+  color: var(--sl-fg-3);
+}

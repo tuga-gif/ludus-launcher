@@ -1,0 +1,161 @@
+/* O ecrã de espera, à maneira da Switch.
+ *
+ * A Switch não põe uma barra a encher nem uma percentagem. Põe o logótipo
+ * ao centro, um anel de pontos pequeno por baixo, e mais nada. A ideia é
+ * que a espera não se anuncie: quanto menos a coisa se mexer, menos longa
+ * parece.
+ *
+ * ## Porquê pontos e não um arco
+ *
+ * Um arco a girar é uma linha contínua, e o olho segue-a — e seguir uma
+ * coisa a andar em círculos faz uma espera de dois segundos parecer cinco.
+ * O anel de pontos não se segue: cada ponto acende e apaga no seu lugar, o
+ * olho fica quieto, e a página não parece estar a implorar atenção.
+ *
+ * ## Os números
+ *
+ * Doze pontos, uma volta em 1.2 s, portanto 100 ms entre acendimentos. Mais
+ * depressa fica nervoso; mais devagar parece que travou.
+ *
+ * O logótipo respira em 2.6 s — cerca de metade do ritmo de quem respira
+ * calmo. É lento de propósito: é o que separa "está a trabalhar" de "está
+ * a apressar-te".
+ */
+
+.lx-carregar {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 34px;
+  background: var(--sl-bg, #0d0d0f);
+  /* Sem transição à entrada: um ecrã de espera que aparece devagar faz a
+     app parecer lenta antes sequer de começar a esperar. À saída sim. */
+  opacity: 1;
+  transition: opacity .28s ease;
+}
+
+.lx-carregar[hidden] { display: none !important; }
+
+.lx-carregar.a-sair {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ── O logótipo ─────────────────────────────────────────────────────── */
+
+.lx-carregar-marca {
+  width: 96px;
+  height: 96px;
+  animation: lx-respirar 2.6s ease-in-out infinite;
+
+  /* A arte é branca sobre transparente, e num tema claro isso é um
+     logótipo invisível. Em vez de a mostrar, usa-se a sua forma como
+     máscara e pinta-se com a cor do tema — assim ele acompanha o fundo em
+     vez de contar com ele.
+
+     A imagem continua a ser o `src` de um `<img>` por baixo da máscara, e
+     não um `background`: se o browser não souber `mask-image`, fica a
+     imagem original, que é branca — e o pior caso é o que havia antes. */
+  -webkit-mask-image: url('/img/logo_ludus.png');
+          mask-image: url('/img/logo_ludus.png');
+  -webkit-mask-repeat: no-repeat;
+          mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+          mask-position: center;
+  -webkit-mask-size: contain;
+          mask-size: contain;
+  background: var(--sl-fg, #f2f3f6);
+}
+
+/* O `<img>` por baixo da máscara não se vê: o que se vê é o fundo pintado
+   com a forma dele. Esconder o conteúdo evita a imagem branca a espreitar
+   pelas bordas da máscara. */
+@supports (mask-image: url('/img/logo_ludus.png')) {
+  .lx-carregar-marca { content-visibility: hidden; }
+}
+
+@keyframes lx-respirar {
+  0%, 100% { opacity: .55; transform: scale(1); }
+  50%      { opacity: 1;   transform: scale(1.035); }
+}
+
+/* ── O anel de pontos ───────────────────────────────────────────────── */
+
+.lx-carregar-anel {
+  position: relative;
+  width: 46px;
+  height: 46px;
+}
+
+.lx-carregar-anel i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: var(--sl-fg, #f2f3f6);
+  opacity: .16;
+  /* Cada ponto é empurrado para a sua posição no círculo pelo seu próprio
+     ângulo, escrito no `--a` pelo JS. Assim não há doze regras iguais. */
+  transform: rotate(var(--a)) translateY(-21px);
+  animation: lx-acender 1.2s linear infinite;
+  animation-delay: var(--d);
+}
+
+@keyframes lx-acender {
+  0%   { opacity: .95; }
+  /* A cauda é curta: com 25% ficam três pontos acesos ao mesmo tempo e
+     lê-se como um arco outra vez, que é o que se queria evitar. */
+  18%  { opacity: .16; }
+  100% { opacity: .16; }
+}
+
+/* ── A legenda ──────────────────────────────────────────────────────── */
+
+.lx-carregar-nota {
+  font-family: var(--sl-font-body, 'Inter', system-ui, sans-serif);
+  font-size: 11px;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: var(--sl-fg-3, rgba(242,243,246,.40));
+  /* Reservado mesmo quando está vazia: sem isto o anel saltava para cima
+     e para baixo ao aparecer e desaparecer a legenda. */
+  min-height: 13px;
+}
+
+/* ── Dentro de um painel, e não por cima de tudo ────────────────────── */
+/* A mesma coisa em pequeno, para uma zona da página que está a carregar.  */
+
+.lx-carregar.lx-dentro {
+  position: absolute;
+  gap: 18px;
+  background: transparent;
+}
+
+.lx-carregar.lx-dentro .lx-carregar-marca { width: 46px; height: 46px; }
+.lx-carregar.lx-dentro .lx-carregar-anel  { width: 30px; height: 30px; }
+.lx-carregar.lx-dentro .lx-carregar-anel i {
+  transform: rotate(var(--a)) translateY(-13px);
+}
+
+/* ── Quem pediu para a app não se mexer ─────────────────────────────── */
+/* O `animations_enabled` das Definições põe esta classe no <html>. Uma
+   animação que não pára é exactamente a que mais incomoda quem a desligou. */
+
+html[data-sl-sem-animacoes] .lx-carregar-marca,
+html[data-sl-sem-animacoes] .lx-carregar-anel i {
+  animation: none;
+}
+html[data-sl-sem-animacoes] .lx-carregar-anel i { opacity: .38; }
+html[data-sl-sem-animacoes] .lx-carregar-marca  { opacity: .85; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lx-carregar-marca, .lx-carregar-anel i { animation: none; }
+  .lx-carregar-anel i { opacity: .38; }
+}

@@ -1,0 +1,57 @@
+# Dependências de Python do Ludus, com as versões que a aplicação corre hoje.
+#
+# Porquê fixas: sem este ficheiro, quem instalar o projecto amanhã recebe o que
+# o PyPI tiver nesse dia. Isso é mau por duas razões, e a segunda é a que
+# interessa aqui:
+#
+#   1. Uma versão diferente muda o comportamento sem ninguém mudar o código.
+#   2. Não há forma de dizer se uma vulnerabilidade publicada nos afecta,
+#      porque não há registo de que versão é que estamos a correr.
+#
+# Fixar com `==` responde a ambas. Para subir uma dependência: mudar aqui,
+# correr os testes, e o ficheiro passa a ser também o registo de quando subiu.
+
+# ── Servidor ──────────────────────────────────────────────────────────────
+Flask==3.1.3
+Flask-Cors==6.0.2
+
+# ── Rede ──────────────────────────────────────────────────────────────────
+requests==2.33.1
+# O curl_cffi imita a impressão digital TLS de um browser. As fontes de
+# descarga recusam clientes que não se pareçam com um, e sem isto o catálogo
+# vem vazio.
+curl_cffi==0.15.0
+beautifulsoup4==4.15.0
+
+# ── Contas e imagens ──────────────────────────────────────────────────────
+PyJWT==2.15.0
+cryptography==50.0.2
+python-dotenv==1.2.2
+# As imagens que vêm de fora são reabertas e regravadas pelo Pillow antes de
+# irem para o disco. É o que impede um ficheiro forjado de passar por PNG.
+#
+# Por causa disso, esta versão importa mais do que a das outras: o Pillow está
+# de propósito no caminho de entrada de ficheiros que ninguém controla — as
+# capas do CDN da Steam, da SteamGridDB e da Epic. Um defeito de leitura aqui
+# é alcançável por quem sirva uma imagem. A 12.2.0 tinha vinte falhas
+# conhecidas (`pip-audit -r requirements.txt`), todas fechadas na 12.3.0.
+Pillow==12.3.0
+
+# ── Sistema ───────────────────────────────────────────────────────────────
+psutil==7.2.2
+
+# ── Só no Windows ─────────────────────────────────────────────────────────
+# O controlo de volume por aplicação usa a API de áudio do Windows.
+comtypes==1.4.16; sys_platform == "win32"
+pycaw==20251023; sys_platform == "win32"
+
+# ── Opcional ──────────────────────────────────────────────────────────────
+# Motor de torrents. A aplicação arranca sem ele -- o import está protegido e
+# a opção de torrent fica simplesmente indisponível.
+libtorrent==2.0.13
+
+# ── Testes ────────────────────────────────────────────────────────────────
+# Só é preciso para correr a suite: a aplicação não o importa. Fica aqui na
+# mesma porque sem ele os 85 ficheiros de tests/ não correm numa máquina
+# limpa, e uma suite que ninguém consegue correr não defende nada.
+pytest==9.1.1
