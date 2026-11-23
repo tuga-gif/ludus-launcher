@@ -7,7 +7,7 @@
 <p align="center">
   A free game launcher for Windows and Linux.<br>
   <a href="https://luduslauncher.store">Website</a> ·
-  <a href="https://github.com/tuga-gif/ludus-demo/releases/latest">Download</a> ·
+  <a href="https://github.com/tuga-gif/ludus-launcher/releases/latest">Download</a> ·
   <a href="https://discord.gg/XRqMF8xcPA">Discord</a>
 </p>
 
@@ -23,7 +23,7 @@ published elsewhere are not allowed, and if you use one of our systems in your
 own project, give credit.
 
 If you just want to use the launcher, get the installer from the
-[releases page](https://github.com/tuga-gif/ludus-demo/releases/latest).
+[releases page](https://github.com/tuga-gif/ludus-launcher/releases/latest).
 
 ## What's in here
 
