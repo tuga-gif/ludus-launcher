@@ -331,7 +331,105 @@ def estado_dos_externos():
             "chosen": bool((_ler_configuracao().get("emuladores") or {}).get(chave)),
             "systems": [s for s, d in SISTEMAS.items() if d.get("externo") == chave],
         }
+        if chave == "pcsx2":
+            saida[chave]["bios"] = bool(caminho) and bool(bios_do_pcsx2(caminho))
     return saida
+
+
+# ── A BIOS da PS2 ───────────────────────────────────────────────────────────
+#
+# O PCSX2 não arranca sem a BIOS da PlayStation 2. É software da Sony: o Ludus
+# não a descarrega nem a traz, só ajuda a pôr no sítio certo a que a pessoa
+# copiou da sua consola. Sem ela o PCSX2 abre com um erro em inglês; o Ludus
+# deteta a falta antes e explica o que fazer.
+
+# O PCSX2 só aceita ficheiros de BIOS entre 4 e 8 MB (BiosTools.cpp).
+_BIOS_MINIMO = 4 * 1024 * 1024
+_BIOS_MAXIMO = 8 * 1024 * 1024
+GUIA_DA_BIOS = "https://pcsx2.net/docs/setup/bios/"
+
+
+def _documentos():
+    """A pasta Documentos verdadeira (pode estar no OneDrive ou noutro disco)."""
+    if platform.system() == "Windows":
+        try:
+            import ctypes
+            from ctypes import wintypes
+            caminho = ctypes.create_unicode_buffer(wintypes.MAX_PATH)
+            # CSIDL_PERSONAL = 5: a pasta Documentos do utilizador.
+            if ctypes.windll.shell32.SHGetFolderPathW(None, 5, None, 0, caminho) == 0 and caminho.value:
+                return caminho.value
+        except Exception:
+            pass
+    return os.path.join(os.path.expanduser("~"), "Documents")
+
+
+def pasta_de_dados_do_pcsx2(executavel):
+    """Onde o PCSX2 guarda os dados: ao lado do .exe em modo portátil
+    (portable.ini ou portable.txt), senão em Documentos\\PCSX2."""
+    pasta = os.path.dirname(os.path.abspath(executavel))
+    if any(os.path.isfile(os.path.join(pasta, n)) for n in ("portable.ini", "portable.txt")):
+        return pasta
+    return os.path.join(_documentos(), "PCSX2")
+
+
+def pasta_da_bios_do_pcsx2(executavel):
+    """A pasta da BIOS: a do PCSX2.ini ([Folders] Bios), relativa aos dados."""
+    dados = pasta_de_dados_do_pcsx2(executavel)
+    escolhida = "bios"
+    try:
+        import configparser
+        ini = configparser.ConfigParser(strict=False, interpolation=None)
+        ini.read(os.path.join(dados, "inis", "PCSX2.ini"), encoding="utf-8")
+        escolhida = (ini.get("Folders", "Bios", fallback="bios") or "bios").strip() or "bios"
+    except Exception:
+        pass
+    return os.path.normpath(os.path.join(dados, escolhida))
+
+
+def e_bios_da_ps2(caminho):
+    """True se o ficheiro tem o tamanho e a estrutura de uma BIOS da PS2: a
+    tabela ROMDIR, com as entradas RESET e ROMVER."""
+    try:
+        tamanho = os.path.getsize(caminho)
+        if not _BIOS_MINIMO <= tamanho <= _BIOS_MAXIMO:
+            return False
+        with open(caminho, "rb") as f:
+            inicio = f.read(1024 * 1024)
+    except OSError:
+        return False
+    return b"RESET\x00" in inicio and b"ROMDIR" in inicio and b"ROMVER" in inicio
+
+
+def bios_do_pcsx2(executavel):
+    """Os ficheiros de BIOS válidos que o PCSX2 vai encontrar."""
+    pasta = pasta_da_bios_do_pcsx2(executavel)
+    try:
+        nomes = sorted(os.listdir(pasta))
+    except OSError:
+        return []
+    return [n for n in nomes if os.path.isfile(os.path.join(pasta, n))
+            and e_bios_da_ps2(os.path.join(pasta, n))]
+
+
+def importar_bios_do_pcsx2(executavel, origem):
+    """Copia a BIOS escolhida para a pasta do PCSX2. Devolve (ok, mensagem)."""
+    import shutil
+    if not e_bios_da_ps2(origem):
+        return False, ("Esse ficheiro não é uma BIOS da PS2. A BIOS tem entre 4 e 8 MB "
+                       "e copia-se da tua consola.")
+    pasta = pasta_da_bios_do_pcsx2(executavel)
+    nome = os.path.basename(origem)
+    destino = os.path.join(pasta, nome)
+    try:
+        os.makedirs(pasta, exist_ok=True)
+        if os.path.normcase(os.path.abspath(origem)) != os.path.normcase(os.path.abspath(destino)):
+            provisorio = destino + ".part"
+            shutil.copyfile(origem, provisorio)
+            os.replace(provisorio, destino)
+    except OSError as erro:
+        return False, "Não foi possível copiar a BIOS: " + str(erro)
+    return True, nome
 
 
 # ── Instalar os emuladores externos sozinho ─────────────────────────────────
@@ -534,6 +632,9 @@ def lancar_no_externo(jogo):
     if not executavel:
         return False, ("Indica onde está o " + EXTERNOS[chave]["nome"]
                        + " para jogar esta consola.")
+    if chave == "pcsx2" and not bios_do_pcsx2(executavel):
+        return False, ("O PCSX2 precisa da BIOS da PlayStation 2. Copia-a da tua consola "
+                       "e indica ao Ludus onde está o ficheiro.")
     ficheiro = jogo["_caminho"]
     extensao = os.path.splitext(ficheiro)[1].lower()
     try:
@@ -1159,9 +1260,44 @@ def registar_rotas(app, pasta_do_gamebase, politica_das_paginas):
         if jogo["mode"] != "externo":
             return jsonify({"ok": False, "error": "Este jogo abre dentro do Ludus."}), 400
         ok, mensagem = lancar_no_externo(jogo)
+        executavel = caminho_do_externo(jogo["emulator"])
+        falta_bios = (not ok and jogo["emulator"] == "pcsx2" and bool(executavel)
+                      and not bios_do_pcsx2(executavel))
         return jsonify({"ok": ok, "error": mensagem,
-                        "needsEmulator": (not ok and not caminho_do_externo(jogo["emulator"]))
-                                         and jogo["emulator"] or ""}), (200 if ok else 409)
+                        "needsEmulator": (not ok and not executavel) and jogo["emulator"] or "",
+                        "needsBios": "pcsx2" if falta_bios else "",
+                        "biosGuide": GUIA_DA_BIOS if falta_bios else ""}), (200 if ok else 409)
+
+    @app.route("/api/emulador/externos/pcsx2/bios", methods=["POST"])
+    def api_emulador_bios_do_pcsx2():
+        executavel = caminho_do_externo("pcsx2")
+        if not executavel:
+            return jsonify({"ok": False, "error": "Instala primeiro o PCSX2."}), 409
+        escolha = _janela_de_ficheiros(
+            "Escolhe a BIOS que copiaste da tua PS2",
+            [("BIOS da PS2", "*.bin *.rom *.rom0 *.BIN"), ("Todos os ficheiros", "*")])
+        if not escolha:
+            return jsonify({"ok": True, "cancelled": True})
+        ok, resultado = importar_bios_do_pcsx2(executavel, escolha[0])
+        if not ok:
+            return jsonify({"ok": False, "error": resultado}), 400
+        return jsonify({"ok": True, "file": resultado})
+
+    @app.route("/api/emulador/externos/pcsx2/pasta-da-bios", methods=["POST"])
+    def api_emulador_pasta_da_bios():
+        executavel = caminho_do_externo("pcsx2")
+        if not executavel:
+            return jsonify({"ok": False, "error": "Instala primeiro o PCSX2."}), 409
+        pasta = pasta_da_bios_do_pcsx2(executavel)
+        try:
+            os.makedirs(pasta, exist_ok=True)
+            if platform.system() == "Windows":
+                os.startfile(pasta)
+            else:
+                subprocess.Popen(["xdg-open" if platform.system() == "Linux" else "open", pasta])
+        except OSError as erro:
+            return jsonify({"ok": False, "error": "Não foi possível abrir a pasta: " + str(erro)}), 500
+        return jsonify({"ok": True, "folder": pasta})
 
     @app.route("/api/emulador/externos/<chave>/instalar", methods=["POST"])
     def api_emulador_instalar_externo(chave):

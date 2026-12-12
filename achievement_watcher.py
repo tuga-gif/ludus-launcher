@@ -774,6 +774,20 @@ def _resolve_schema(steam_id: str, steam_api_key: str = "", lang: str = "portugu
         if schema:
             return _build_achievement_map(schema), True
 
+    # O esquema que o próprio cliente Steam guardou: completo (as escondidas
+    # também), com o nome verdadeiro, a descrição e o ícone, e sem rede. Vem
+    # antes da cache em disco porque essa, quando veio do caminho «sem
+    # chave», só tem o nome de API embelezado («Expl01») e nenhum ícone.
+    if conquistas_steam is not None:
+        try:
+            linguas = ("portuguese", "brazilian", "english") if lang == "portuguese" else (lang, "english")
+            local = conquistas_steam.esquema(steam_id, linguas=linguas)
+        except Exception as e:
+            print(f"[ACH-WATCHER] esquema da Steam ({steam_id}): {e}")
+            local = []
+        if local:
+            return _build_achievement_map(local), True
+
     disk = _load_schema_disk_cache(steam_id)
     if disk is not None:
         return _build_achievement_map(disk), False
@@ -1160,6 +1174,184 @@ class AchievementWatcher:
             self._primed = True
 
 
+
+
+# ── A sentinela: todas as conquistas desta máquina ───────────────────────
+#
+# O `AchievementWatcher` segue UM jogo, e só depois de alguém lhe dizer qual
+# -- o vigia da biblioteca, quando vê um jogo da biblioteca a correr. Um jogo
+# que não está na biblioteca (aberto pela Steam, por um atalho, por um .exe
+# de um repack) nunca tinha vigia, e a conquista saía sem aviso nenhum.
+#
+# A sentinela não precisa de saber o que está a correr: olha para os
+# ficheiros onde as conquistas ficam escritas -- os do cliente Steam
+# (`appcache/stats/UserGameStats_<conta>_<appid>.bin`) e os de todos os
+# emuladores que o `_WATCHER_PATHS` conhece -- e quando um muda compara o que
+# lá está com o que estava. Custa um `stat` por ficheiro a cada volta; a
+# lista de ficheiros refaz-se de tempos a tempos, para apanhar jogos novos.
+#
+# A primeira volta só toma nota. Depois disso, um ficheiro que muda avisa das
+# conquistas novas; um ficheiro que aparece de novo só avisa se for recente e
+# trouxer poucas, porque um ficheiro inteiro que surge de repente costuma ser
+# a Steam a sincronizar o histórico, e não alguém a jogar.
+
+SENTINELA_INTERVALO = 3.0
+SENTINELA_REFRESCAR_LISTA = 30.0
+# Mais do que isto de uma vez é uma sincronização ou um restauro de saves,
+# não um momento de jogo: guarda-se, mas não se enche o ecrã de avisos.
+SENTINELA_MAXIMO_DE_UMA_VEZ = 8
+# Um ficheiro que aparece com conquistas só conta se for mais novo que isto.
+SENTINELA_FICHEIRO_NOVO_SEGUNDOS = 180.0
+
+
+def ficheiros_de_conquistas() -> list[tuple[str, str, str]]:
+    """(appid, fonte, caminho) de todos os ficheiros de conquistas da máquina."""
+    saida = []
+    vistos = set()
+    for appid in appids_com_conquistas_de_emulador():
+        for grupo, modelo in _WATCHER_PATHS:
+            if "{steam_id}" not in modelo:
+                continue
+            caminho = os.path.normpath(_resolve_path(modelo, appid))
+            if caminho.lower() in vistos or not os.path.isfile(caminho):
+                continue
+            vistos.add(caminho.lower())
+            saida.append((appid, grupo, caminho))
+    if conquistas_steam is not None:
+        try:
+            pasta = conquistas_steam.pasta_do_steam()
+            stats = os.path.join(pasta, "appcache", "stats") if pasta else ""
+            for nome in (os.listdir(stats) if stats and os.path.isdir(stats) else []):
+                appid = _appid_do_ficheiro_steam(nome) if nome.startswith("UserGameStats_") else ""
+                if appid:
+                    saida.append((appid, "STEAM", os.path.join(stats, nome)))
+        except Exception as e:
+            print(f"[ACH-SENTINELA] Steam: {e}")
+    return saida
+
+
+class Sentinela:
+    """Vigia as conquistas de todos os jogos ao mesmo tempo.
+
+    `on_novas(appid, [ids], fonte)` é chamado com as conquistas que acabaram
+    de aparecer. `listar` e `ler` existem para os testes poderem dar ficheiros
+    de mentira; por omissão são os verdadeiros.
+    """
+
+    def __init__(self, on_novas, intervalo=SENTINELA_INTERVALO,
+                 listar=None, ler=None, relogio=time.time):
+        self.on_novas = on_novas
+        self.intervalo = intervalo
+        self._listar = listar or ficheiros_de_conquistas
+        self._ler = ler or self._ler_ficheiro
+        self._relogio = relogio
+        self._estado: dict[str, tuple] = {}
+        self._lista: list = []
+        self._lista_em = 0.0
+        self._primed = False
+        self._parar = threading.Event()
+        self._thread = None
+
+    @staticmethod
+    def _ler_ficheiro(fonte, caminho) -> set:
+        if fonte == "STEAM":
+            achieved = _parse_steam_bin(caminho)
+        else:
+            achieved = _parse_achievement_file(caminho)
+        return {a for a, ok in (achieved or {}).items() if ok}
+
+    def iniciar(self):
+        if self._thread and self._thread.is_alive():
+            return
+        self._parar.clear()
+        self._thread = threading.Thread(target=self._loop, name="ach-sentinela", daemon=True)
+        self._thread.start()
+
+    def parar(self):
+        self._parar.set()
+
+    def _loop(self):
+        while not self._parar.is_set():
+            try:
+                self.volta()
+            except Exception as e:
+                print(f"[ACH-SENTINELA] Erro: {e}")
+            self._parar.wait(self.intervalo)
+
+    def volta(self):
+        """Uma passagem por todos os ficheiros. Devolve [(appid, ids, fonte)]."""
+        agora = self._relogio()
+        if not self._lista or agora - self._lista_em >= SENTINELA_REFRESCAR_LISTA:
+            self._lista = self._listar()
+            self._lista_em = agora
+        avisos = []
+        for appid, fonte, caminho in self._lista:
+            try:
+                st = os.stat(caminho)
+            except OSError:
+                continue
+            marca = (st.st_mtime_ns, st.st_size)
+            antes = self._estado.get(caminho)
+            if antes is not None and antes[0] == marca:
+                continue
+            try:
+                agora_tem = self._ler(fonte, caminho)
+            except Exception:
+                continue
+            self._estado[caminho] = (marca, agora_tem)
+            if not self._primed:
+                continue
+            if antes is None:
+                # Um ficheiro que não estava lá. Só é um momento de jogo se for
+                # fresco e trouxer poucas -- senão é histórico a chegar.
+                if agora - st.st_mtime > SENTINELA_FICHEIRO_NOVO_SEGUNDOS:
+                    continue
+                novas = set(agora_tem)
+            else:
+                novas = agora_tem - antes[1]
+            if not novas or len(novas) > SENTINELA_MAXIMO_DE_UMA_VEZ:
+                if novas:
+                    print(f"[ACH-SENTINELA] {appid}: {len(novas)} de uma vez, sem aviso (sincronização)")
+                continue
+            avisos.append((appid, sorted(novas), fonte))
+        self._primed = True
+        for appid, ids, fonte in avisos:
+            try:
+                self.on_novas(appid, ids, fonte)
+            except Exception as e:
+                print(f"[ACH-SENTINELA] Aviso falhou ({appid}): {e}")
+        return avisos
+
+
+def descrever_conquistas(appid, ids, fonte, nome_do_jogo="", steam_api_key="") -> list[dict]:
+    """Os dicionários que o resto da app espera, a partir de ids crus.
+
+    O esquema vem da cache em disco quando existe (é o caso de qualquer jogo
+    que já se abriu na página de conquistas), e só vai à rede se não houver.
+    """
+    try:
+        schema_map, _completo = _resolve_schema(str(appid), steam_api_key)
+    except Exception:
+        schema_map = {}
+    schema_lower = {k.lower(): k for k in schema_map}
+    agora = time.time()
+    saida = []
+    for raw in ids:
+        chave = AchievementWatcher._match_schema_key(raw, schema_map, schema_lower) or raw
+        meta = schema_map.get(chave, {})
+        saida.append({
+            "id":          chave,
+            "gameId":      str(appid),
+            "gameName":    nome_do_jogo or str(appid),
+            "name":        meta.get("name") or _humanize_apiname(chave),
+            "description": meta.get("description", ""),
+            "icon":        meta.get("icon", ""),
+            "icon_gray":   meta.get("icon_gray", ""),
+            "achieved":    True,
+            "unlocked_at": agora,
+            "source":      "steam" if fonte == "STEAM" else f"emu:{fonte}",
+        })
+    return saida
 
 
 _GLOBAL_WATCHER: AchievementWatcher | None = None

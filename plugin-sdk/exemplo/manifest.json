@@ -1,0 +1,13 @@
+{
+  "id": "mais-jogados",
+  "name": "Most played",
+  "version": "1.1.0",
+  "author": "Ludus",
+  "description": "Your top games by hours played, a weekly goal, and a TV mode panel with what you are playing.",
+  "entry": "index.html",
+  "permissions": ["library:read", "playing:read", "storage", "notifications", "open-pages"],
+  "panels": [
+    { "page": "tv", "entry": "painel.html", "height": 150 }
+  ],
+  "ludus": 1
+}

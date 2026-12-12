@@ -309,6 +309,14 @@ async function jogar(j, el){
         return;
       }
     }
+    // Falta a BIOS da PS2: só a pessoa a pode copiar da sua consola.
+    if(!d.ok && d.needsBios){
+      if(!window.confirm(texto('PCSX2 needs the PlayStation 2 BIOS, which you copy from your own PS2. Ludus cannot download it. Choose the BIOS file now?'))) return;
+      var b = await pedir('/api/emulador/externos/pcsx2/bios', {method: 'POST'});
+      if(b.cancelled) return;
+      if(!b.ok){ dizer(b.error || 'Could not use that file.', 'err'); return; }
+      d = await pedir('/api/emulador/lancar/' + encodeURIComponent(j.id), {method: 'POST'});
+    }
     if(d.ok) dizer(j.name + ' — ' + texto('opening in the emulator'), 'ok');
     else dizer(d.error || 'Could not open the game.', 'err');
   }catch(e){

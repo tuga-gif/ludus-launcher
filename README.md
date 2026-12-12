@@ -43,6 +43,10 @@ If you just want to use the launcher, get the installer from the
 - `js/idioma*.js`, `config/idiomas.json` — the translations (English,
   Portuguese, Brazilian Portuguese, Spanish, French and Russian).
 - `gog_api.py`, `criticas_wikipedia.py` — GOG prices and game reviews.
+- `plugins.py`, `plugins_page.py`, `js/plugins_*.js` — community plugins and
+  the limits they run under.
+- `plugin-sdk/` — the kit for making a plugin: a guide and a full example.
+- `recap.py`, `recap_page.py` — the yearly Recap of your games.
 - `js/`, `css/`, `img/`, `sons/` — the interface.
 
 ## What is not included

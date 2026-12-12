@@ -1211,10 +1211,13 @@ class GestorOnlineFix:
 
         try:
             if platform.system() == "Windows":
+                # Lista de argumentos e não uma linha montada à mão: com a
+                # linha, um caminho a acabar em `\` escapava a aspa de fecho e
+                # o resto passava a ser lido como outros argumentos.
                 if os.path.isfile(alvo):
-                    subprocess.Popen(f'explorer.exe /select,"{alvo}"')
+                    subprocess.Popen(["explorer.exe", "/select,", alvo])
                 else:
-                    subprocess.Popen(f'explorer.exe "{pasta_destino}"')
+                    subprocess.Popen(["explorer.exe", pasta_destino])
                 try:
                     import ctypes
                     user32 = ctypes.windll.user32
@@ -1225,7 +1228,9 @@ class GestorOnlineFix:
                 except Exception:
                     pass
             elif platform.system() == "Darwin":
-                subprocess.Popen(["open", "-R" if os.path.isfile(alvo) else "", alvo])
+                # Numa pasta ia um "" como argumento, e o `open` tentava abrir
+                # um ficheiro sem nome e falhava.
+                subprocess.Popen(["open", "-R", alvo] if os.path.isfile(alvo) else ["open", alvo])
             else:
                 subprocess.Popen(["xdg-open", pasta_destino])
 

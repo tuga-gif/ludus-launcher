@@ -233,9 +233,36 @@ function textoDoIndicadorFps(estado){
     return String(valor === null || valor === undefined ? '' : valor);
   }
 
+  // A etiqueta do cartao, na lingua do Ludus. O HUD e uma janela a parte e
+  // nao passa pela traducao das paginas, por isso escolhe aqui.
+  var ETIQUETA_CONQUISTA = (function(){
+    var lingua = 'en';
+    try {
+      lingua = localStorage.getItem('ludus_language') ||
+               JSON.parse(localStorage.getItem('sl_settings') || '{}').language || 'en';
+    } catch (e) {}
+    return (lingua === 'pt' || lingua === 'br') ? 'Conquista Ludus' : 'Ludus Achievement';
+  })();
+
+  // O trofeu desenhado, branco, para quando a conquista nao traz arte. Um
+  // emoji vinha a cores e partia o preto e branco do cartao.
+  function trofeu(){
+    var NS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('class', 'sem-arte');
+    var p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', 'M7 4h10v4a5 5 0 0 1-10 0V4zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 13v4M8.5 20h7M10 17h4v3h-4z');
+    svg.appendChild(p);
+    return svg;
+  }
+
   function desenharConquista(c){
     var el = document.createElement('div');
     el.className = 'conquista';
+    el.setAttribute('role', 'status');
+    el.style.setProperty('--tempo', SEGUNDOS_NO_ECRA + 'ms');
 
     var icone = document.createElement('div');
     icone.className = 'conquista-icone';
@@ -249,42 +276,38 @@ function textoDoIndicadorFps(estado){
       img.addEventListener('error', function aoFalhar(){
         img.removeEventListener('error', aoFalhar);
         icone.textContent = '';
-        var vazio = document.createElement('div');
-        vazio.className = 'sem-arte';
-        vazio.textContent = '🏆';
-        icone.appendChild(vazio);
+        icone.appendChild(trofeu());
       });
       img.src = c.icone;
       icone.appendChild(img);
     } else {
-      var vazio = document.createElement('div');
-      vazio.className = 'sem-arte';
-      vazio.textContent = '🏆';
-      icone.appendChild(vazio);
+      icone.appendChild(trofeu());
     }
 
     var texto = document.createElement('div');
     texto.className = 'conquista-texto';
 
-    var etq = document.createElement('div');
-    etq.className = 'conquista-etiqueta';
-    etq.textContent = 'Conquista desbloqueada';
-    el.setAttribute('role', 'status');
-    texto.appendChild(etq);
+    // A linha de cima: de quem e o aviso, e de que jogo.
+    var topo = document.createElement('div');
+    topo.className = 'conquista-topo';
+    var marca = document.createElement('span');
+    marca.className = 'conquista-etiqueta';
+    marca.textContent = ETIQUETA_CONQUISTA;
+    topo.appendChild(marca);
+    if (c.jogo) {
+      var qual = document.createElement('span');
+      qual.className = 'conquista-jogo';
+      qual.textContent = larguraDeTexto(c.jogo);
+      qual.title = qual.textContent;
+      topo.appendChild(qual);
+    }
+    texto.appendChild(topo);
 
     var nome = document.createElement('div');
     nome.className = 'conquista-nome';
     nome.textContent = larguraDeTexto(c.nome);
     nome.title = nome.textContent;
     texto.appendChild(nome);
-
-    if (c.jogo) {
-      var qual = document.createElement('div');
-      qual.className = 'conquista-jogo';
-      qual.textContent = larguraDeTexto(c.jogo);
-      qual.title = qual.textContent;
-      texto.appendChild(qual);
-    }
 
     var rar = raridadeNoCartao(c.percentagem, c.raridade);
     if (rar) {
@@ -294,11 +317,17 @@ function textoDoIndicadorFps(estado){
       texto.appendChild(linha);
     }
 
+    // O tempo que falta: uma linha que encolhe ate o cartao sair.
+    var tempo = document.createElement('i');
+    tempo.className = 'conquista-tempo';
+    tempo.setAttribute('aria-hidden', 'true');
+
     // Tudo por `textContent` e `createElement`: o nome da conquista e do jogo
     // vem de ficheiros de fora (os do emulador e os do cliente Steam), e
     // nunca chega a ser lido como marcacao.
     el.appendChild(icone);
     el.appendChild(texto);
+    el.appendChild(tempo);
     return el;
   }
 

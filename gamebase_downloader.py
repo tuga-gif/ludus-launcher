@@ -296,14 +296,17 @@ def _new_gid() -> str:
         return f"ROM_{_gid_counter:06d}_{int(time.time())}"
 
 
-def _make_session() -> "http_requests.Session":
+def _make_session(aquecer: bool = True) -> "http_requests.Session":
+    """Sessão HTTP. `aquecer` visita a página inicial do Romspedia para obter os
+    cookies do site; para descarregar um ficheiro já resolvido não é preciso."""
     s = http_requests.Session()
     s.headers.update(HEADERS)
     ligacao_rom.aplicar_tolerancia_de_validade(s)
-    try:
-        s.get(ROMSPEDIA_BASE, timeout=10)
-    except Exception:
-        pass
+    if aquecer:
+        try:
+            s.get(ROMSPEDIA_BASE, timeout=10)
+        except Exception:
+            pass
     return s
 
 
@@ -413,29 +416,45 @@ def _consultas_de_pesquisa(name: str) -> list:
     return [c for c in dict.fromkeys(consultas) if c]
 
 
-def _resultados_da_pesquisa(session, consulta: str, platform_slug: str) -> list:
-    """Resultados da pesquisa do site para esta consola: [(titulo, url)].
+def _pesquisar_no_site(session, consulta: str) -> list:
+    """Resultados da pesquisa do site, de todas as consolas: [(titulo, url)].
 
-    A página de pesquisa traz sempre uma barra de jogos populares (Spider-Man 3,
-    God of War, Pokémon...). Os resultados verdadeiros são os únicos links com
-    title="... ROM"; os da barra não têm título e são ignorados.
+    A página traz sempre uma barra de jogos populares; os resultados
+    verdadeiros são os únicos links com title="... ROM". Cada frase só é pedida
+    uma vez por sessão.
     """
+    cache = getattr(session, "_pesquisas", None)
+    if cache is None:
+        cache = {}
+        try:
+            session._pesquisas = cache
+        except AttributeError:
+            pass
+    if consulta in cache:
+        return cache[consulta]
     try:
         r = session.get(f"{ROMSPEDIA_BASE}/search",
                         params={"search_term_string": consulta}, timeout=15)
     except Exception as e:
         logger.warning(f"[SEARCH] Erro: {e}")
         return []
-    if r.status_code != 200:
+    if getattr(r, "status_code", None) != 200:
         return []
     resultados, vistos = [], set()
     for a in BeautifulSoup(r.text, "html.parser").find_all("a", href=True):
         titulo = (a.get("title") or "").strip()
         url = urllib.parse.urljoin(ROMSPEDIA_BASE + "/", a["href"])
-        if titulo and _pagina_e_do_jogo(url, platform_slug) and url not in vistos:
+        if titulo and url not in vistos:
             vistos.add(url)
             resultados.append((titulo, url))
+    cache[consulta] = resultados
     return resultados
+
+
+def _resultados_da_pesquisa(session, consulta: str, platform_slug: str) -> list:
+    """Resultados da pesquisa só desta consola: [(titulo, url)]."""
+    return [(t, u) for t, u in _pesquisar_no_site(session, consulta)
+            if _pagina_e_do_jogo(u, platform_slug)]
 
 
 def _search_game(session, name: str, platform_slug: str) -> str | None:
@@ -476,6 +495,146 @@ def _ficheiro_e_do_jogo(game_name: str, filename: str) -> bool:
     tem o nome do jogo pedido? Apanha um link trocado depois da pesquisa
     (outro jogo na página de download, redireccionamento para outro ficheiro)."""
     return bool(filename) and _mesma_rom(game_name, filename)
+
+
+def _consolas_com_o_jogo(session, name: str, excepto_slug: str) -> list:
+    """Consolas suportadas onde o Romspedia tem este jogo, exceto a pedida.
+
+    Reaproveita as pesquisas já feitas por _search_game (cache da sessão).
+    Se a rede falhar devolve lista vazia."""
+    slug_para_nome = {}
+    for consola, slug in PLATFORM_SLUGS.items():
+        slug_para_nome.setdefault(slug, _PLATFORM_NAMES.get(consola, consola))
+    nomes, vistos = [], set()
+    for consulta in _consultas_de_pesquisa(name):
+        for titulo, url in _pesquisar_no_site(session, consulta):
+            if not _mesma_rom(name, titulo):
+                continue
+            partes = [p for p in _caminho(url).split("/") if p]
+            if len(partes) == 3 and partes[0] == "roms":
+                slug = partes[1]
+                nome_consola = slug_para_nome.get(slug)
+                if slug != excepto_slug and nome_consola and nome_consola not in vistos:
+                    vistos.add(nome_consola)
+                    nomes.append(nome_consola)
+        if nomes:
+            break
+    return nomes
+
+
+# ── Fonte de reserva: archive.org ──────────────────────────────────────────
+# Usada quando o Romspedia não tem o jogo para a consola pedida. Um item só é
+# aceite se o título for o jogo, se o título/identificador/assuntos indicarem a
+# consola e se não for hack, mod, patch, demo ou versão de outra plataforma.
+ARCHIVE_BASE = "https://archive.org"
+
+_GAMECUBE = r"game[\s_-]*cube|\bgcn\b|\bngc\b"
+_ARCHIVE_PLATAFORMA = {consola: re.compile(padrao, re.IGNORECASE) for consola, padrao in {
+    "PS2":  r"playstation[\s_-]*2|\bps2\b",
+    "PSP":  r"playstation[\s_-]*portable|\bpsp\b",
+    "PS1":  r"playstation[\s_-]*(1|one)\b|\bps1\b|\bpsx\b|\bpsone\b",
+    "GBA":  r"game[\s_-]*boy[\s_-]*advance|\bgba\b",
+    "GBC":  r"game[\s_-]*boy[\s_-]*colou?r|\bgbc\b",
+    "GB":   r"(?:game[\s_-]*boy|gameboy)(?![\s_-]*(?:advance|colou?r))",
+    "NDS":  r"nintendo[\s_-]*ds\b|\bnds\b",
+    "N64":  r"nintendo[\s_-]*64|\bn64\b",
+    "SNES": r"super[\s_-]*nintendo|\bsnes\b|super[\s_-]*famicom|\bsfc\b",
+    "NES":  r"nintendo[\s_-]*entertainment[\s_-]*system|\bnes\b|\bfamicom\b",
+    "GCN":  _GAMECUBE,
+    "GC":   _GAMECUBE,
+    "NGC":  _GAMECUBE,
+    "WII":  r"\bwii\b(?!\s*u)",
+}.items()}
+
+_ARCHIVE_LIXO = re.compile(
+    r"\b(hack|mod|modpack|bootleg|patch|trainer|savegame|texture|cheat|demo|"
+    r"beta|proto|prototype|sample|definitive|remaster(?:ed)?|pc|android|xbox|"
+    r"repro|tool|emulator|theme|soundtrack|ost|manual|guide|dlc)\b",
+    re.IGNORECASE)
+
+# Por ordem de preferência.
+_ARCHIVE_EXT = (".iso", ".chd", ".cso", ".rvz", ".gcm", ".wbfs", ".zip", ".7z",
+                ".rar", ".bin", ".nds", ".gba", ".gbc", ".gb", ".z64", ".n64",
+                ".v64", ".smc", ".sfc", ".nes")
+_ARCHIVE_TAMANHO_MINIMO = 64 * 1024
+_ARCHIVE_IDENT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")
+_LUCENE_ESPECIAIS = re.compile(r'[+\-&|!(){}\[\]^"~*?:\\/]')
+
+
+def _archive_pesquisar(session, name: str) -> list:
+    """Itens [(identificador, titulo)] cujo título é este jogo."""
+    termos = " ".join(_LUCENE_ESPECIAIS.sub(" ", name).split())
+    if not termos:
+        return []
+    params = {"q": f"title:({termos}) AND mediatype:(software)",
+              "fl[]": ["identifier", "title"], "rows": 40, "output": "json"}
+    try:
+        r = session.get(f"{ARCHIVE_BASE}/advancedsearch.php", params=params, timeout=20)
+        docs = r.json().get("response", {}).get("docs", [])
+    except Exception as e:
+        logger.warning(f"[ARCHIVE] pesquisa falhou: {e}")
+        return []
+    itens = []
+    for d in docs:
+        titulo = str(d.get("title") or "").strip()
+        ident = str(d.get("identifier") or "")
+        if (_ARCHIVE_IDENT.match(ident) and _mesma_rom(name, titulo)
+                and not _ARCHIVE_LIXO.search(titulo)):
+            itens.append((ident, titulo))
+    return itens
+
+
+def _archive_melhor_ficheiro(meta: dict) -> str | None:
+    """O ficheiro de jogo do item: formato mais direto, versão US, maior."""
+    candidatos = []
+    for f in meta.get("files") or []:
+        nome = str(f.get("name") or "")
+        ext = next((e for e in _ARCHIVE_EXT if nome.lower().endswith(e)), None)
+        if not ext or ".." in nome or _ARCHIVE_LIXO.search(nome):
+            continue
+        try:
+            tam = int(f.get("size") or 0)
+        except (TypeError, ValueError):
+            tam = 0
+        if tam and tam < _ARCHIVE_TAMANHO_MINIMO:
+            continue
+        prefere, regiao = _preferencia_de_versao(nome, nome)
+        candidatos.append((prefere, -_ARCHIVE_EXT.index(ext), regiao, tam, nome))
+    return max(candidatos)[-1] if candidatos else None
+
+
+def _procurar_no_archive(session, name: str, consola: str) -> tuple:
+    """(url, nome_a_gravar) do jogo no archive.org, ou (None, None).
+
+    O ficheiro é gravado com o nome do jogo para a biblioteca o reconhecer."""
+    padrao = _ARCHIVE_PLATAFORMA.get(consola)
+    if not padrao:
+        return None, None
+    for ident, titulo in _archive_pesquisar(session, name)[:10]:
+        try:
+            meta = session.get(f"{ARCHIVE_BASE}/metadata/{ident}", timeout=20).json()
+        except Exception as e:
+            logger.warning(f"[ARCHIVE] metadata de '{ident}' falhou: {e}")
+            continue
+        md = meta.get("metadata") or {}
+        assuntos = md.get("subject")
+        if isinstance(assuntos, list):
+            assuntos = " ".join(map(str, assuntos))
+        texto = " ".join(str(x) for x in (titulo, ident, md.get("title"), assuntos) if x)
+        if not padrao.search(texto):
+            logger.info(f"[ARCHIVE] '{titulo}' ({ident}) não indica {consola}; ignorado.")
+            continue
+        ficheiro = _archive_melhor_ficheiro(meta)
+        if not ficheiro:
+            continue
+        ext = os.path.splitext(ficheiro)[1].lower()
+        legivel = re.sub(r"\s*[:/\\]\s*", " - ", name)
+        nome_a_gravar = _nome_de_ficheiro_seguro(legivel + ext)
+        url = f"{ARCHIVE_BASE}/download/{ident}/{urllib.parse.quote(ficheiro)}"
+        logger.info(f"[ARCHIVE] {name} ({consola}) → {url} (gravar como {nome_a_gravar})")
+        return url, nome_a_gravar
+    logger.info(f"[ARCHIVE] '{name}' ({consola}) não encontrado.")
+    return None, None
 
 
 def _extract_direct_url(session, game_url: str, speed: str = "fast") -> tuple:
@@ -603,46 +762,69 @@ def _url_to_filename(url: str, content_disp: str = "") -> str:
     return _nome_de_ficheiro_seguro(url.split("?")[0].split("/")[-1])
 
 
+def _referer(url: str) -> str | None:
+    """O Romspedia exige o referer do site; os outros anfitriões não o recebem."""
+    anfitriao = (urllib.parse.urlsplit(url).hostname or "").lower()
+    return ROMSPEDIA_BASE + "/" if anfitriao.endswith("romspedia.com") else None
+
+
 def _download_with_requests(session, url: str, save_path: str, info: dict):
+    """Download nativo. Grava em <ficheiro>.part e só renomeia no fim, para um
+    download interrompido não ficar na pasta com o nome de um jogo completo."""
+    parcial = save_path + ".part"
+    cabecalhos = dict(HEADERS)
+    referer = _referer(url)
+    if referer:
+        cabecalhos["Referer"] = referer
     try:
-        with session.get(url, stream=True, timeout=60,
-                         headers={**HEADERS, "Referer": ROMSPEDIA_BASE + "/"}) as r:
+        with session.get(url, stream=True, timeout=60, headers=cabecalhos) as r:
             r.raise_for_status()
-            total      = int(r.headers.get("Content-Length", 0))
-            downloaded = 0
-            chunk_size = 1024 * 256
-
+            total = int(r.headers.get("Content-Length", 0))
+            recebido = recebido_antes = 0
             os.makedirs(os.path.dirname(save_path), exist_ok=True)
-            with open(save_path, "wb") as f:
-                t_last = time.time(); bytes_last = 0
-                for chunk in r.iter_content(chunk_size=chunk_size):
-                    if chunk:
-                        f.write(chunk)
-                        downloaded += len(chunk)
-                        now = time.time()
-                        if now - t_last >= 1.5:
-                            spd = (downloaded - bytes_last) / (now - t_last) / 1024
-                            info["speed"]  = f"{spd:.0f}KB/s"
-                            bytes_last     = downloaded
-                            t_last         = now
-                        if total > 0:
-                            info["progress"] = int(downloaded * 100 / total)
-
+            with open(parcial, "wb") as f:
+                t_antes = time.monotonic()
+                for bloco in r.iter_content(chunk_size=1024 * 1024):
+                    if not bloco:
+                        continue
+                    f.write(bloco)
+                    recebido += len(bloco)
+                    agora = time.monotonic()
+                    if agora - t_antes >= 1.5:
+                        kbs = (recebido - recebido_antes) / (agora - t_antes) / 1024
+                        info["speed"] = f"{kbs:.0f}KB/s"
+                        recebido_antes, t_antes = recebido, agora
+                    if total > 0:
+                        info["progress"] = int(recebido * 100 / total)
+        if total and recebido < total:
+            raise IOError(f"download incompleto ({recebido} de {total} bytes)")
+        os.replace(parcial, save_path)
         info["progress"] = 100
-        info["status"]   = "complete"
+        info["status"] = "complete"
         logger.info(f"[DL] Concluído: {save_path}")
     except Exception as e:
+        try:
+            os.remove(parcial)
+        except OSError:
+            pass
+        info["error"] = str(e) or e.__class__.__name__
         info["status"] = "error"
-        info["error"]  = str(e)
         logger.error(f"[DL] Erro no download nativo: {e}")
 
 
+_ARIA2C_PERCENTAGEM = re.compile(r"\((\d+)%\)")
+_ARIA2C_VELOCIDADE = re.compile(r"DL:(\S+)")
+
+
 def _download_with_aria2c(url: str, save_dir: str, filename: str, info: dict):
+    """aria2c com 8 ligações e certificado sempre verificado. Se falhar ou não
+    existir, usa o download nativo (ver ligacao_rom)."""
+    save_path = os.path.join(save_dir, filename)
     aria2c_path = shutil.which("aria2c")
     if not aria2c_path:
-        logger.warning("[DL] aria2c não encontrado → usando requests nativo")
+        logger.warning("[DL] aria2c não encontrado → download nativo")
         info["method"] = "requests"
-        _download_with_requests(_make_session(), url, os.path.join(save_dir, filename), info)
+        _download_with_requests(_make_session(aquecer=False), url, save_path, info)
         return
 
     info["method"] = "aria2c"
@@ -652,31 +834,36 @@ def _download_with_aria2c(url: str, save_dir: str, filename: str, info: dict):
         "--max-connection-per-server=8", "--split=8",
         "--min-split-size=1M", "--continue=true",
         "--user-agent", HEADERS["User-Agent"],
-        "--referer", ROMSPEDIA_BASE + "/",
         "--console-log-level=notice", "--download-result=default",
         "--file-allocation=none",
     ]
-    cmd.extend(ligacao_rom.argumentos_aria2c(url))
+    referer = _referer(url)
+    if referer:
+        cmd += ["--referer", referer]
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                             text=True, encoding="utf-8", errors="replace")
     info["pid"] = proc.pid
-    for line in proc.stdout:
-        line = line.strip()
-        if not line: continue
-        pct_m = re.search(r"\((\d+)%\)", line)
-        if pct_m: info["progress"] = int(pct_m.group(1))
-        spd_m = re.search(r"DL:(\S+)", line)
-        if spd_m: info["speed"] = spd_m.group(1)
-        if "Download complete" in line or "Download Results" in line:
-            info["progress"] = 100
+    for linha in proc.stdout:
+        pct = _ARIA2C_PERCENTAGEM.search(linha)
+        if pct:
+            info["progress"] = int(pct.group(1))
+        vel = _ARIA2C_VELOCIDADE.search(linha)
+        if vel:
+            info["speed"] = vel.group(1)
     proc.wait()
     if proc.returncode == 0:
-        info["status"] = "complete"; info["progress"] = 100
-    else:
-        info["status"] = "error"
-        info["error"]  = f"aria2c saiu com código {proc.returncode}"
+        info["status"] = "complete"
+        info["progress"] = 100
+        return
 
-
+    logger.warning(f"[DL] aria2c saiu com código {proc.returncode} → download nativo")
+    for resto in (save_path, save_path + ".aria2"):
+        try:
+            os.remove(resto)
+        except OSError:
+            pass
+    info.update({"method": "requests", "progress": 0, "speed": None})
+    _download_with_requests(_make_session(aquecer=False), url, save_path, info)
 
 
 def _outra_ligacao(speed: str) -> str:
@@ -723,43 +910,52 @@ def start_romspedia_download(
         nome_da_consola = _PLATFORM_NAMES.get(consola, consola)
         try:
             session = _make_session()
+            direct_url = filename = rejeitado = None
+
+            # 1. Romspedia: a ligação escolhida e depois a outra; só se aceita
+            #    um ficheiro com o nome do jogo.
             info["status"] = "searching"
             game_url = _search_game(session, game_name, platform_slug)
+            if game_url:
+                info["status"] = "resolving"
+                for ligacao in (speed, _outra_ligacao(speed)):
+                    url, nome = _extract_direct_url(session, game_url, ligacao)
+                    if not url:
+                        continue
+                    if _ficheiro_e_do_jogo(game_name, nome):
+                        direct_url, filename = url, nome
+                        break
+                    rejeitado = nome
+                    logger.warning(f"[ROMS:{gid}] Ligação '{ligacao}' ofereceu '{nome}' "
+                                   f"para '{game_name}' ({consola}); recusado.")
 
-            if not game_url:
-                info["status"] = "error"
-                info["error"]  = (
-                    f"Não encontrei '{game_name}' para {nome_da_consola} na fonte "
-                    f"de download. Este jogo pode não estar disponível para esta consola."
-                )
-                return
-
-            info["status"] = "resolving"
-            # Primeiro a ligação escolhida; se essa não der um ficheiro deste
-            # jogo, a outra. Nada é gravado sem o nome do ficheiro bater certo.
-            direct_url = filename = rejeitado = None
-            for ligacao in (speed, _outra_ligacao(speed)):
-                url, nome = _extract_direct_url(session, game_url, ligacao)
-                if not url:
-                    continue
-                if _ficheiro_e_do_jogo(game_name, nome):
-                    direct_url, filename = url, nome
-                    break
-                rejeitado = nome
-                logger.warning(f"[ROMS:{gid}] Ligação '{ligacao}' ofereceu '{nome}' "
-                               f"para '{game_name}' ({consola}); recusado.")
-
+            # 2. archive.org, se o Romspedia não deu nada.
             if not direct_url:
-                info["status"] = "error"
+                info["status"] = "searching"
+                direct_url, filename = _procurar_no_archive(session, game_name, consola)
+
+            # 3. Sem fonte. O erro é preenchido antes do estado, porque o ecrã
+            #    lê os dois e não pode apanhar "error" ainda sem mensagem.
+            if not direct_url:
                 if rejeitado:
-                    info["error"] = (
+                    mensagem = (
                         f"A fonte ofereceu outro ficheiro ('{rejeitado}') em vez de "
                         f"'{game_name}' ({nome_da_consola}). Por segurança, não foi gravado nada."
                     )
                 else:
-                    info["error"] = (
-                        f"Não foi possível obter o link de download de '{game_name}'."
-                    )
+                    alternativas = _consolas_com_o_jogo(session, game_name, platform_slug)
+                    if alternativas:
+                        mensagem = (
+                            f"'{game_name}' não existe para {nome_da_consola} nas fontes de "
+                            f"download, mas está disponível para: {', '.join(alternativas)}."
+                        )
+                    else:
+                        mensagem = (
+                            f"Não encontrei '{game_name}' para {nome_da_consola} nas fontes "
+                            f"de download. Este jogo pode não estar disponível para esta consola."
+                        )
+                info["error"] = mensagem
+                info["status"] = "error"
                 return
 
             save_path = os.path.join(resolved_save_dir, filename)
@@ -770,8 +966,8 @@ def start_romspedia_download(
             _download_with_aria2c(direct_url, resolved_save_dir, filename, info)
 
         except Exception as e:
+            info["error"] = str(e) or e.__class__.__name__
             info["status"] = "error"
-            info["error"]  = str(e)
             logger.exception(f"[ROMS:{gid}] Erro inesperado: {e}")
 
     threading.Thread(target=_run, daemon=True, name=f"RomDL_{gid}").start()

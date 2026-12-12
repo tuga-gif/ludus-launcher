@@ -342,11 +342,54 @@ function pedirEmuladorExterno(chave, depois){
   }
 }
 
+// O PCSX2 não arranca sem a BIOS da PS2, que é da Sony: o Ludus não a pode
+// dar, só pô-la no sítio certo depois de a pessoa a copiar da sua consola.
+function pedirBios(guia, depois){
+  var corpo = abrirDialogo('Falta a BIOS da PlayStation 2');
+  corpo.appendChild(elemento('p', 'em-dialogo-texto',
+    'O PCSX2 precisa da BIOS da PS2 para arrancar. Por razões legais o Ludus não a pode descarregar: '
+    + 'tens de a copiar de uma PlayStation 2 que seja tua.'));
+  var passos = elemento('ol', 'em-passos');
+  ['Copia a BIOS da tua PS2. O guia oficial do PCSX2 explica como.',
+   'Carrega em «Escolher a BIOS» e indica o ficheiro (tem entre 4 e 8 MB).',
+   'O Ludus põe-no na pasta do PCSX2 e abre o jogo.'
+  ].forEach(function(t){ passos.appendChild(elemento('li', '', t)); });
+  corpo.appendChild(passos);
+  var erro = elemento('p', 'em-dialogo-erro'); erro.hidden = true; corpo.appendChild(erro);
+  var botoes = elemento('div', 'em-dialogo-botoes');
+  var escolher = botao('em-botao principal', 'Escolher a BIOS');
+  var ver = botao('em-botao', 'Ver o guia');
+  var pasta = botao('em-botao', 'Abrir a pasta da BIOS');
+  var nao = botao('em-botao fantasma', 'Cancelar');
+  [escolher, ver, pasta, nao].forEach(function(b){ botoes.appendChild(b); });
+  corpo.appendChild(botoes);
+  escolher.addEventListener('click', async function(){
+    escolher.disabled = true; erro.hidden = true;
+    try{
+      var d = await pedir('/api/emulador/externos/pcsx2/bios', {method: 'POST'});
+      if(d.cancelled) return;
+      if(!d.ok){ erro.textContent = d.error || 'Não foi possível usar esse ficheiro.'; erro.hidden = false; return; }
+      fecharDialogo();
+      avisar('BIOS instalada', 'ok');
+      if(depois) depois();
+    }finally{ escolher.disabled = false; }
+  });
+  // O Electron manda os endereços http(s) para o browser do sistema.
+  ver.addEventListener('click', function(){ if(guia) window.open(guia, '_blank'); });
+  pasta.addEventListener('click', async function(){
+    var d = await pedir('/api/emulador/externos/pcsx2/pasta-da-bios', {method: 'POST'});
+    if(!d.ok){ erro.textContent = d.error || 'Não foi possível abrir a pasta.'; erro.hidden = false; }
+  });
+  nao.addEventListener('click', fecharDialogo);
+  escolher.focus();
+}
+
 async function lancarNoExterno(j){
   var e = externoDe(j);
   if(!e.ready){ pedirEmuladorExterno(j.emulator, function(){ lancarNoExterno(j); }); return; }
   var d = await pedir('/api/emulador/lancar/' + encodeURIComponent(j.id), {method: 'POST'});
   if(!d.ok && d.needsEmulator){ pedirEmuladorExterno(d.needsEmulator, function(){ lancarNoExterno(j); }); return; }
+  if(!d.ok && d.needsBios){ pedirBios(d.biosGuide, function(){ lancarNoExterno(j); }); return; }
   if(d.ok){ fecharDialogo(); lembrar(j); desenharTudo(); avisar('A abrir ' + j.name + ' no ' + (e.name || 'emulador'), 'ok'); }
   else avisar(d.error || 'Não foi possível abrir o jogo.', 'err');
 }

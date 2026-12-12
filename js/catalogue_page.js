@@ -32,6 +32,15 @@ window.IMG_OVERRIDES = IMG_OVERRIDES;
 const AWARD_WINNERS = ['1145360','504230','367520','413150','391540','268910','753640','653530','304430','736260','646570','1794680','1868140','2231450','2379780','257850','683320','219150','239030','105600','588650','250900','460950','424840','253230','322330'];
 const NEW_RELEASES  = ['4080220','3357650','3751950','2483190','3764200','3768760','2215200','3321460','1962700','2406770','4435490','2622380','3241660','1030300','3159330','2358720'];
 const HERO_GAMES = ['1091500','1245620','1593500','1174180','271590','292030'];
+// «Em destaque»: jogos conhecidos, escolhidos à mão. O catálogo não traz
+// popularidade e começa pelas novidades da Steam, que estão cheias de jogos
+// de fanservice obscuros -- era isso que a prateleira mostrava.
+const FEATURED_GAMES = ['1091500','1245620','1086940','2358720','1903340','271590','1174180','1593500',
+  '292030','2050650','553850','1145360','413150','367520','1030300','2379780','1623730','990080',
+  '2246340','2622380','1817070','1888930','2215430','1659040','2183900','105600','1868140','1794680',
+  '504230','268910','588650','646570','391540','1313140','1966720','3164500','3527290','892970',
+  '1326470','1172620','1462040','1222140','1551360','1426210','728880','477160','2231450','1150690',
+  '1290000','837470','1135690','1455840','753640','739630','289070','1364780'];
 // Recomendações e Destaques (Estilo Steam): Call of Duty Black Ops II ao centro, Palworld antes, EA SPORTS FC 24 a seguir
 const REC_FEATURED_GAMES = ['4080220','4435490','4356430','2651280','3764200','2456740','3321460','2406770'];
 
@@ -922,9 +931,23 @@ function _sideItem(g){
   </div>`;
 }
 
+// Os separadores são os géneros mais comuns entre os jogos em destaque, para
+// cada um ter jogos que cheguem (os do catálogo inteiro deixavam «Casual»
+// quase vazio).
+function _featPool(){ return _byIds(FEATURED_GAMES); }
+const _GENEROS_FORA_DOS_SEPARADORES = new Set(['', 'Sexual Content', 'Nudity', 'Violent', 'Gore', 'Open World', 'Early Access']);
+function _featGenres(){
+  const contas = {};
+  _featPool().forEach(g => (g.genres || []).forEach(x => {
+    if (!_GENEROS_FORA_DOS_SEPARADORES.has(x)) contas[x] = (contas[x] || 0) + 1;
+  }));
+  return Object.keys(contas).filter(x => contas[x] >= 6).sort((a, b) => contas[b] - contas[a]);
+}
 function buildFeatTabs(){
   const el = document.getElementById('ls-feat-tabs'); if (!el) return;
-  const tabs = ['All'].concat(_topGenres.slice(0,4));
+  const generos = _featGenres();
+  if (featGenre !== 'All' && !generos.includes(featGenre)) featGenre = 'All';
+  const tabs = ['All'].concat(generos.slice(0,4));
   el.innerHTML = tabs.map(t => `<button class="ls-pill${t===featGenre?' active':''}" data-g="${escA(t)}" onclick="setFeatGenre(this.dataset.g)">${esc(t)}</button>`).join('');
 }
 function buildGridTabs(){
@@ -935,7 +958,9 @@ function buildGridTabs(){
 
 function renderFeatured(){
   const el = document.getElementById('ls-feat-row'); if (!el) return;
-  const list = (featGenre==='All' ? allGames : allGames.filter(g => (g.genres||[]).includes(featGenre))).slice(0, 18);
+  let pool = _featPool();
+  if (pool.length < 6) pool = allGames;   // catálogo diferente (outra origem): o comportamento antigo
+  const list = (featGenre==='All' ? pool : pool.filter(g => (g.genres||[]).includes(featGenre))).slice(0, 18);
   _mountRow(el, list, 'genre');
 }
 function _byIds(ids){

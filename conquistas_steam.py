@@ -190,6 +190,61 @@ def caminho_do_esquema(appid, pasta=None):
     return caminho if os.path.isfile(caminho) else None
 
 
+_ICONES = "https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/%s/%s"
+
+
+def _na_lingua(valores, linguas):
+    if not isinstance(valores, dict):
+        return str(valores or "")
+    for lingua in linguas:
+        if valores.get(lingua):
+            return str(valores[lingua])
+    return str(next((v for v in valores.values() if v), ""))
+
+
+def esquema(appid, pasta=None, linguas=("portuguese", "brazilian", "english")):
+    u"""O esquema completo de um jogo, tal como o cliente Steam o guardou.
+
+    Lista no formato da Web API (`name`, `displayName`, `description`,
+    `icon`, `icongray`, `hidden`), para quem já sabe ler esse. Tem o nome
+    verdadeiro de cada conquista na língua pedida, a descrição e o ícone --
+    tudo o que o esquema «sem chave» não conseguia (dava `Expl01` em vez de
+    `Scavenger`, e nenhum ícone). Vazia se o Steam não tiver este jogo.
+    """
+    if pasta is None:
+        pasta = pasta_do_steam()
+    caminho = caminho_do_esquema(appid, pasta) if pasta else None
+    if not caminho:
+        return []
+    try:
+        with open(caminho, "rb") as f:
+            arvore, _ = ler_kv(f.read())
+    except (OSError, ValueError, struct.error):
+        return []
+    saida = []
+    for raiz in arvore.values():
+        if not isinstance(raiz, dict) or not isinstance(raiz.get("stats"), dict):
+            continue
+        for corpo in raiz["stats"].values():
+            bits = corpo.get("bits") if isinstance(corpo, dict) else None
+            if not isinstance(bits, dict):
+                continue
+            for info in bits.values():
+                if not isinstance(info, dict) or not info.get("name"):
+                    continue
+                mostra = info.get("display") if isinstance(info.get("display"), dict) else {}
+                icone, cinza = str(mostra.get("icon") or ""), str(mostra.get("icon_gray") or "")
+                saida.append({
+                    "name":        str(info["name"]),
+                    "displayName": _na_lingua(mostra.get("name"), linguas) or str(info["name"]),
+                    "description": _na_lingua(mostra.get("desc"), linguas),
+                    "icon":        _ICONES % (appid, icone) if icone else "",
+                    "icongray":    _ICONES % (appid, cinza) if cinza else "",
+                    "hidden":      str(mostra.get("hidden") or "0") == "1",
+                })
+    return saida
+
+
 # O esquema de um jogo tem 15 idiomas por conquista e chega a 780 KB. Medido:
 # 7,4 ms a analisar cada um, 415 ms pelos 56 desta máquina. Numa passagem pela
 # biblioteca inteira isso repete-se por jogo, e o ficheiro nunca muda entre

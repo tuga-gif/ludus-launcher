@@ -1301,6 +1301,18 @@
           titulo: i.nome, texto: t('This console needs an external emulator. Set it up once and the game opens from here.'),
           opcoes: [{ nome: 'Set up the emulators', fazer: function () { fecharPainel(); abrir('emuladores'); } }, { nome: 'Cancel', fazer: fecharPainel }]
         });
+      } else if (d.needsBios) {
+        // A BIOS da PS2 é da Sony: copia-se da consola da pessoa, não se descarrega.
+        abrirPainel({
+          titulo: i.nome, texto: t('PCSX2 needs the PlayStation 2 BIOS, which you copy from your own PS2. Ludus cannot download it. Choose the BIOS file now?'),
+          opcoes: [{ nome: 'Choose the BIOS file', fazer: async function () {
+            fecharPainel();
+            var b = await pedir('/api/emulador/externos/pcsx2/bios', {}).catch(function () { return {}; });
+            if (b.cancelled) return;
+            if (!b.ok) { avisar(b.error || 'Could not use that file.', true); return; }
+            jogarConsola(i);
+          } }, { nome: 'Cancel', fazer: fecharPainel }]
+        });
       } else avisar(d.error || 'Could not open the game.', true);
     } catch (e) { avisar('Could not open the game.', true); }
     finally { aLancar = false; }
