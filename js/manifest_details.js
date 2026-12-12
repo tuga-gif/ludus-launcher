@@ -675,8 +675,15 @@ window.sobreNav        = sobreNav;
 window.sobreSetGallery = sobreSetGallery;
 
 window.selectSteamFolder = async function() {
-  const path = prompt('Introduz o caminho para a pasta do Steam (ex: C:\\\\Program Files (x86)\\\\Steam):\nDeixe vazio para usar deteção automática.');
-  if (path === null) return; // User cancelled
+  // No Electron o `prompt()` não existe: a pasta escolhe-se no diálogo nativo.
+  let path;
+  if (window.electronAPI && typeof window.electronAPI.escolherPasta === 'function') {
+    path = await window.electronAPI.escolherPasta('');
+    if (!path) return;
+  } else {
+    path = prompt('Introduz o caminho para a pasta do Steam (ex: C:\\\\Program Files (x86)\\\\Steam):\nDeixe vazio para usar deteção automática.');
+    if (path === null) return;
+  }
   
   try {
     const res = await api('/api/bettersteamtools/pasta-steam', {

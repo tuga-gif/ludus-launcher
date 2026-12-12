@@ -22,6 +22,10 @@
 
   <div class="nexus-topo">
     <span class="nexus-marca">LUDUS</span><span class="nexus-sep" aria-hidden="true"></span><span class="nexus-rotulo">GhostPass</span>
+    <button type="button" class="nexus-btn-links" id="btnLinks" aria-controls="painelLinks" aria-expanded="false">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>
+      <span>Catalogue links</span>
+    </button>
   </div>
 
   <div class="nexus-shell">
@@ -63,6 +67,19 @@
     </header>
 
     <main class="nexus-main">
+      <!-- O Ludus não traz o link do catálogo: cola-se aqui. Aparece sozinho
+           enquanto não houver nenhum, e pelo botão do topo para o trocar. -->
+      <section class="nexus-links" id="painelLinks" aria-labelledby="linksTitulo" hidden>
+        <h2 class="nexus-links-titulo" id="linksTitulo">Catalogue link</h2>
+        <p class="nexus-links-texto">To load the games, paste the link to a GhostPass catalogue. With more than one, the first link wins when two have the same publisher.</p>
+        <ul class="nexus-links-lista" id="listaLinks" translate="no"></ul>
+        <form class="nexus-links-form" id="formLink" novalidate>
+          <input type="url" id="inputLink" placeholder="https://…/catalogue.json" autocomplete="off" spellcheck="false" aria-label="Catalogue link" required>
+          <button type="submit" class="btn-apply-link" id="btnGuardarLink">Load catalogue</button>
+        </form>
+        <p class="nexus-links-estado" id="linksEstado" role="status" hidden></p>
+        <p class="nexus-links-erro" id="linksErro" role="alert" translate="no" hidden></p>
+      </section>
       <div class="nexus-grid" id="gamesGrid" aria-busy="true"></div>
       <div class="nexus-empty" id="emptyState" hidden>
         <p class="nexus-empty-text" id="emptyText">Nenhum jogo encontrado.</p>

@@ -146,7 +146,10 @@ def recommendation(uri):
             return "swarm", "Link BitTorrent: o Swarm está disponível nesta máquina."
         if relay._find_aria2c():
             return "batedor", "Link BitTorrent: o Batedor procura trackers antes de iniciar a descarga."
-        return None, "Instala libtorrent ou aria2 para descarregar este magnet."
+        # Nada os está a instalar: vêm com o instalador do Ludus. Se faltam, a
+        # cópia está incompleta, e dizê-lo é o que leva a resolver.
+        return None, ("Faltam o motor de torrents e o aria2 nesta cópia do Ludus, por isso "
+                      "não dá para descarregar magnets. Reinstala o Ludus para os repor.")
     host = (urlparse(uri or "").hostname or "").lower()
     matches = lambda domains: any(host == d or host.endswith("." + d) for d in domains)
     if matches(("1fichier.com", "vikingfile.com", "vik1ngfile.site", "multiup.io", "multiup.us", "datanodes.to")):

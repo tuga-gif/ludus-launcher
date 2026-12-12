@@ -48,6 +48,7 @@ DETAILS_GAME_HTML = r"""<!DOCTYPE html>
         <div class="dl-engine-panel-head">
           <div class="dl-engine-panel-titles">
             <div class="dl-engine-panel-src" id="dl-engine-src">—</div>
+            <div class="dl-engine-panel-why" id="dl-engine-why" hidden></div>
           </div>
           <button class="dl-engine-back" onclick="clearVersionChoice()">Trocar fonte</button>
         </div>
@@ -246,6 +247,7 @@ DETAILS_GAME_HTML = r"""<!DOCTYPE html>
     <div class="hero-genre" id="hero-genre" style="display:none"></div>
     <div class="hero-title" id="hero-title">—</div>
     <div class="hero-meta" id="hero-meta" style="display:none"></div>
+    <div class="estado-jogo" id="estado-jogo" hidden><span class="estado-icone" aria-hidden="true"></span><span class="estado-texto"><strong id="estado-titulo"></strong><span id="estado-detalhe"></span></span></div>
 
     <div id="content-bg">
 
@@ -271,7 +273,7 @@ DETAILS_GAME_HTML = r"""<!DOCTYPE html>
 
     <div class="layout-grid">
 
-      <div class="col-left">
+      <div class="col-left pagina-continua">
 
         <div class="widget" style="padding:0;overflow:hidden;" id="sobre-gallery-carousel-widget">
           <div class="sobre-gallery-wrap" id="sobre-gallery-carousel" style="display:none;">
@@ -286,14 +288,15 @@ DETAILS_GAME_HTML = r"""<!DOCTYPE html>
           </div>
         </div>
 
-        <div class="content-tabs">
-          <button class="content-tab active" onclick="switchTab('sobre',this)">About</button>
-          <button class="content-tab" id="tab-ach" style="display:none" onclick="switchTab('conquistas',this)">Achievements</button>
-          <button class="content-tab" id="tab-req" style="display:none" onclick="switchTab('requisitos',this)">Requisitos</button>
-          <button class="content-tab" id="tab-galeria" style="display:none" onclick="switchTab('galeria',this)" id="tab-gallery-btn">Galeria</button>
-          <button class="content-tab" id="tab-sim" style="display:none" onclick="switchTab('semelhantes',this)">Semelhantes</button>
-          <button class="content-tab" onclick="switchTab('saves',this)">Saves & Achievements</button>
-        </div>
+        <nav class="content-tabs" id="content-tabs" aria-label="Sections">
+          <button class="content-tab active" data-sec="sobre" onclick="switchTab('sobre',this)">About</button>
+          <button class="content-tab" id="tab-reviews" data-sec="reviews" onclick="switchTab('reviews',this)">Reviews</button>
+          <button class="content-tab" id="tab-req" data-sec="requisitos" style="display:none" onclick="switchTab('requisitos',this)">Requisitos</button>
+          <button class="content-tab" id="tab-ach" data-sec="conquistas" style="display:none" onclick="switchTab('conquistas',this)">Achievements</button>
+          <button class="content-tab" id="tab-sim" data-sec="semelhantes" style="display:none" onclick="switchTab('semelhantes',this)">Semelhantes</button>
+          <button class="content-tab" id="tab-galeria" data-sec="galeria" style="display:none" onclick="switchTab('galeria',this)">Galeria</button>
+          <button class="content-tab" data-sec="saves" onclick="switchTab('saves',this)">Saves & Achievements</button>
+        </nav>
 
         <div class="tab-panel active" id="panel-sobre">
 
@@ -316,17 +319,42 @@ DETAILS_GAME_HTML = r"""<!DOCTYPE html>
             <div class="steam-tags" id="steam-tags"></div>
           </div>
 
-          <div class="widget" id="sec-reviews" style="display:none" translate="no">
-            <div class="widget-title">Avaliações na Steam</div>
-            <div class="reviews-block" id="reviews-block"></div>
-          </div>
-
         </div>
 
-        <div class="tab-panel" id="panel-conquistas">
-          <div class="sec"><div class="sec-title">Achievements</div>
-          <div class="ach-grid" id="ach-grid"></div>
-          <div class="ach-more" id="ach-more"></div></div>
+        <div class="tab-panel" id="panel-reviews">
+          <div class="widget rv-widget">
+            <div class="widget-title">Reviews</div>
+            <div class="rv-resumos" id="rv-resumos">
+              <div class="rv-cartao" id="sec-reviews" style="display:none" translate="no">
+                <div class="rv-cartao-tit">Steam players</div>
+                <div class="reviews-block" id="reviews-block"></div>
+              </div>
+              <div class="rv-cartao rv-critico" id="rv-metacritic" style="display:none" translate="no"></div>
+              <div class="rv-cartao rv-critico" id="rv-opencritic" style="display:none" translate="no"></div>
+            </div>
+            <div class="rv-carregar" id="rv-carregar">Loading reviews…</div>
+            <section class="rv-critica" id="rv-critica" hidden>
+              <div class="rv-sub">What critics said</div>
+              <div class="rv-chips" id="rv-chips" translate="no"></div>
+              <div class="rv-paragrafos" id="rv-paragrafos" translate="no"></div>
+              <div class="rv-fonte" id="rv-fonte"></div>
+            </section>
+            <section class="rv-jogadores" id="rv-jogadores" hidden>
+              <div class="rv-top">
+                <div class="rv-sub">What players said</div>
+                <div class="rv-linguas" id="rv-linguas">
+                  <button class="rv-lingua active" onclick="carregarAnalises('all',this)">All languages</button>
+                  <button class="rv-lingua" onclick="carregarAnalises('portuguese',this)">Português</button>
+                  <button class="rv-lingua" onclick="carregarAnalises('english',this)">English</button>
+                </div>
+              </div>
+              <div class="rv-resumo" id="rv-resumo"></div>
+              <div class="rv-lista" id="rv-lista"></div>
+              <div class="rv-nota" id="rv-nota"></div>
+              <button class="rv-mais" id="rv-mais" style="display:none" onclick="maisAnalises()">Show more</button>
+            </section>
+            <div class="rv-links" id="rv-links"></div>
+          </div>
         </div>
 
         <div class="tab-panel" id="panel-requisitos">
@@ -339,6 +367,17 @@ DETAILS_GAME_HTML = r"""<!DOCTYPE html>
           <div class="req-panel" id="req-panel-rec"></div></div>
         </div>
 
+        <div class="tab-panel" id="panel-conquistas">
+          <div class="sec"><div class="sec-title">Achievements</div>
+          <div class="ach-grid" id="ach-grid"></div>
+          <div class="ach-more" id="ach-more"></div></div>
+        </div>
+
+        <div class="tab-panel" id="panel-semelhantes">
+          <div class="sec"><div class="sec-title">Similar Games</div>
+          <div class="similar-row" id="similar-row"></div></div>
+        </div>
+
         <div class="tab-panel" id="panel-galeria">
           <div class="sec"><div class="sec-title">Galeria</div>
           <div class="gallery-main-wrap">
@@ -348,11 +387,6 @@ DETAILS_GAME_HTML = r"""<!DOCTYPE html>
             <div class="gallery-counter" id="gallery-counter">1 / 5</div>
           </div>
           <div class="gallery-thumbs" id="gallery-thumbs"></div></div>
-        </div>
-
-        <div class="tab-panel" id="panel-semelhantes">
-          <div class="sec"><div class="sec-title">Similar Games</div>
-          <div class="similar-row" id="similar-row"></div></div>
         </div>
 
         <div class="tab-panel" id="panel-saves">

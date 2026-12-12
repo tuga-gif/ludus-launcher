@@ -50,6 +50,8 @@ SID_GRUPO = "S-1-5-32-559"
 SESSAO = "LudusFPS"
 
 JANELA_SEGUNDOS = 1.0
+# Quanto tempo o último valor fica no ecrã quando deixam de chegar frames.
+SEGURAR_SEGUNDOS = 1.5
 
 _SID_DA_CONTA = re.compile(r"^S-1-5-21-[0-9-]+$")
 _CLASSES_DO_AMBIENTE = ("progman", "workerw", "shell_traywnd")
@@ -226,6 +228,7 @@ class Medidor:
         self._encerrar_captura = encerrar_captura
         self._ultimo_fps_valido = None
         self._ultimo_fps_quando = None
+        self._ultima_origem = None
 
     def fps(self):
         return self.leitura()[0]
@@ -247,12 +250,16 @@ class Medidor:
                     if valor is not None:
                         self._ultimo_fps_valido = valor
                         self._ultimo_fps_quando = agora
+                        self._ultima_origem = origem
                         return valor, origem
-                # Se não houver frames recentes, usar o último valor válido se estiver dentro do tempo limite
-                if (self._ultimo_fps_valido is not None and 
-                    self._ultimo_fps_quando is not None and 
-                    agora - self._ultimo_fps_quando <= 5.0):
-                    return self._ultimo_fps_valido, "app"
+                # Sem frames recentes, segura-se o último valor um instante, para
+                # o contador não piscar entre frames espaçados -- e com a origem
+                # verdadeira. Mais do que isso seria mostrar FPS de um jogo que
+                # já parou.
+                if (self._ultimo_fps_valido is not None and
+                        self._ultimo_fps_quando is not None and
+                        agora - self._ultimo_fps_quando <= SEGURAR_SEGUNDOS):
+                    return self._ultimo_fps_valido, self._ultima_origem
                 return None, None
             amostras = list(self._amostras)
         valor = fps_recentes(amostras, self._relogio())
@@ -262,7 +269,7 @@ class Medidor:
                 self._ultimo_fps_quando = self._relogio()
         elif (self._ultimo_fps_valido is not None and 
               self._ultimo_fps_quando is not None and 
-              self._relogio() - self._ultimo_fps_quando <= 5.0):
+              self._relogio() - self._ultimo_fps_quando <= SEGURAR_SEGUNDOS):
             with self._trinco:
                 valor = self._ultimo_fps_valido
         return valor, "app"
@@ -574,6 +581,25 @@ def janela_da_frente():
                        "width": rect.right - rect.left,
                        "height": rect.bottom - rect.top}
     return pid.value
+
+
+def ludus_a_frente():
+    """Se a janela em primeiro plano é a do próprio Ludus.
+
+    Aí não há jogo para medir. O que sobrava era o ambiente de trabalho, que num
+    ecrã parado quase não desenha: lia-se «2 FPS» por cima do Ludus.
+    """
+    try:
+        import ctypes
+        from ctypes import wintypes
+        user32 = ctypes.windll.user32
+        user32.GetForegroundWindow.restype = wintypes.HWND
+        user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+        pid = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(user32.GetForegroundWindow(), ctypes.byref(pid))
+    except (AttributeError, OSError, ImportError):
+        return False
+    return bool(pid.value) and pid.value in _pids_do_ludus()
 
 
 _ludus_em_cache = None

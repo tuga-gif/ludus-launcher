@@ -312,7 +312,11 @@ html,body {
  * do conteudo que passa por baixo. */
 .top-nav.rolou .top-nav-fixa {
   padding:10px 48px;
-  background:linear-gradient(to bottom, color-mix(in srgb,var(--sl-bg) 82%,transparent), transparent);
+  /* Fundo opaco e desfocado: os botões já não ficam por cima do texto. */
+  background:color-mix(in srgb,var(--sl-bg) 88%,transparent);
+  backdrop-filter:blur(14px) saturate(1.2); -webkit-backdrop-filter:blur(14px) saturate(1.2);
+  border-bottom:1px solid rgba(255,255,255,.06);
+  box-shadow:0 8px 24px rgba(0,0,0,.25);
 }
 @media (prefers-reduced-motion: reduce) { .top-nav-fixa { transition:none; } }
 .back-btn {
@@ -738,6 +742,8 @@ html,body {
 .dl-engine-panel-titles{min-width:0}
 .dl-engine-panel-label{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted)}
 .dl-engine-panel-src{margin-top:3px;font-size:12.5px;font-weight:600;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dl-engine-panel-why{margin-top:6px;font-size:12px;line-height:1.45;color:var(--text-muted);white-space:normal}
+.dl-engine-panel-why.aviso{padding:8px 10px;border-radius:10px;color:#fcd34d;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.25)}
 .dl-engine-back{flex-shrink:0;padding:5px 11px;border-radius:14px;border:1px solid var(--border-2);background:transparent;color:var(--text-muted);font-family:var(--font);font-size:10.5px;font-weight:600;cursor:pointer;transition:color .15s,border-color .15s}
 .dl-engine-back:hover{color:var(--text-2);border-color:var(--sl-line-a)}
 .dl-engine-go{width:100%;margin-top:12px;height:40px;border:none;border-radius:20px;background:var(--sl-accent);color:var(--sl-on-accent);font-family:var(--font);font-size:12.5px;font-weight:700;letter-spacing:.02em;cursor:pointer;transition:background .16s var(--ease)}
@@ -1363,7 +1369,7 @@ html,body {
 
 .config-btn-save {
   background: var(--sl-accent);
-  color: white;
+  color: var(--sl-on-accent);
 }
 
 .config-btn-save:hover {
@@ -1419,3 +1425,153 @@ html,body {
   border-radius:var(--radius-sm); background:transparent; border:1px solid var(--border); color:var(--text-muted);
   font-size:11px; font-weight:500; font-family:var(--font); transition:all .18s; }
 .side-link-btn:hover{ color:var(--sl-fg); border-color:color-mix(in srgb,var(--sl-fg) 30%,transparent); background:color-mix(in srgb,var(--sl-fg) 5%,transparent); }
+
+/* ── Análises de quem jogou ──────────────────────────────────────────────── */
+.rv-top{ display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:18px; }
+.rv-resumo{ display:flex; align-items:center; gap:12px; }
+.rv-resumo:empty{ display:none; }
+.rv-pct{ font-size:30px; font-weight:800; letter-spacing:-.02em; color:var(--game-accent-2,#7bd88f); }
+.rv-resumo-txt{ display:flex; flex-direction:column; gap:2px; }
+.rv-resumo-txt strong{ font-size:13px; font-weight:700; }
+.rv-resumo-txt span{ font-size:11px; color:var(--text-muted); }
+.rv-linguas{ display:flex; gap:6px; }
+.rv-lingua{ padding:6px 12px; border-radius:8px; font-size:11px; font-weight:600; cursor:pointer;
+  background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.09); color:var(--text-muted); }
+.rv-lingua.active{ background:var(--game-accent-soft,rgba(255,255,255,.14)); color:var(--text-2); border-color:var(--game-accent-line,rgba(255,255,255,.3)); }
+
+.rv-lista{ display:flex; flex-direction:column; gap:10px; }
+.rv-item{ padding:14px 16px; border-radius:10px; background:rgba(255,255,255,.035);
+  border:1px solid rgba(255,255,255,.07); border-left:3px solid var(--rv-cor,rgba(255,255,255,.2)); }
+.rv-item.bom{ --rv-cor:#5ab552; }
+.rv-item.mau{ --rv-cor:#c0504d; }
+.rv-cab{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:8px; }
+.rv-voto{ font-size:11px; font-weight:700; color:var(--rv-cor); text-transform:uppercase; letter-spacing:.04em; }
+.rv-meta{ font-size:10px; color:var(--text-muted); }
+/* O texto é de estranhos: limita-se a altura para um só não ocupar a aba toda. */
+.rv-texto{ font-size:12.5px; line-height:1.65; color:var(--text-2); max-height:220px; overflow-y:auto; overflow-wrap:anywhere; }
+.rv-rodape{ margin-top:8px; font-size:10px; color:var(--text-muted); }
+.rv-nota{ padding:14px 2px; font-size:12px; color:var(--text-muted); }
+.rv-nota:empty{ display:none; }
+.rv-nota.aviso{ color:var(--text-2); }
+.rv-abrir, .rv-mais{ margin-left:8px; padding:7px 14px; border-radius:8px; cursor:pointer; font-size:11px; font-weight:600;
+  background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12); color:var(--text-2); }
+.rv-mais{ display:block; margin:14px auto 0; }
+.rv-estrelas{ font-size:13px; letter-spacing:1px; color:#e0b341; }
+.rv-titulo{ font-size:12.5px; font-weight:700; margin-bottom:6px; color:var(--text-1,#fff); }
+.rv-pct small{ font-size:15px; font-weight:600; opacity:.6; }
+.rv-linguas[hidden]{ display:none; }
+
+/* ── A página é uma só ─────────────────────────────────────────────────────
+ * As secções estão todas à vista; a barra dos separadores fica presa debaixo
+ * da barra de cima (que acaba aos 88px) e serve de índice. */
+.pagina-continua .tab-panel{ display:block; padding-top:0; scroll-margin-top:150px; }
+.pagina-continua .tab-panel[hidden],
+.pagina-continua #panel-galeria,
+.pagina-continua #tab-galeria{ display:none !important; }
+.pagina-continua .tab-panel > .sec{ margin-bottom:0; }
+.pagina-continua .content-tabs{
+  position:sticky; top:96px; z-index:30;
+  margin:0; padding:0 22px; border-radius:14px;
+  background:color-mix(in srgb,var(--sl-bg-raise) 92%,transparent);
+  backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+  border:1px solid rgba(255,255,255,0.06);
+  transition:background .25s, border-color .25s, box-shadow .25s;
+  overflow-x:auto; scrollbar-width:none;
+}
+.pagina-continua .content-tabs::-webkit-scrollbar{ display:none; }
+.pagina-continua .content-tabs.presa{ border-color:rgba(255,255,255,0.1); box-shadow:0 12px 30px rgba(0,0,0,0.35); }
+.pagina-continua .content-tab{ white-space:nowrap; flex-shrink:0; }
+
+/* ── Revisões ─────────────────────────────────────────────────────────────── */
+.rv-widget{ gap:22px; }
+.rv-resumos{ display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; }
+.rv-resumos #sec-reviews{ grid-column:span 2; }
+.rv-cartao{ padding:16px 18px; border-radius:14px; background:color-mix(in srgb,var(--sl-fg) 3.5%,transparent);
+  border:1px solid rgba(255,255,255,.07); display:flex; flex-direction:column; gap:12px; min-width:0; }
+.rv-cartao-tit{ font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.09em; color:var(--text-muted); }
+.rv-cartao .reviews-header{ margin-bottom:10px; flex-wrap:wrap; gap:6px 14px; }
+.rv-agregador{ display:flex; align-items:center; gap:14px; }
+.rv-agregador-nota{ min-width:58px; height:58px; padding:0 10px; border-radius:12px; display:grid; place-items:center;
+  font-size:24px; font-weight:800; letter-spacing:-.02em; color:#0b0b0b; background:#8a8a8a; }
+.rv-agregador-nota.boa{ background:#6cc04a; }
+.rv-agregador-nota.media{ background:#fc3; }
+.rv-agregador-nota.ma{ background:#f0544f; color:var(--sl-on-accent); }
+.rv-agregador-txt{ font-size:12px; line-height:1.5; color:var(--text-2); }
+.rv-cartao-link, .rv-fonte a, .rv-links a{ color:var(--game-accent-2,#7bd88f); text-decoration:none; font-weight:600; }
+.rv-cartao-link:hover, .rv-fonte a:hover, .rv-links a:hover{ text-decoration:underline; }
+
+.rv-sub{ font-size:14px; font-weight:700; color:var(--sl-fg); letter-spacing:-.1px; margin-bottom:12px; }
+.rv-top .rv-sub{ margin-bottom:0; }
+.rv-critica{ padding-top:20px; border-top:1px solid rgba(255,255,255,.06); }
+.rv-chips{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+.rv-chips:empty{ display:none; }
+.rv-chip{ display:inline-flex; align-items:center; border-radius:999px; overflow:hidden; font-size:11.5px;
+  border:1px solid rgba(255,255,255,.09); background:rgba(255,255,255,.035); }
+.rv-chip-nome{ padding:5px 10px; color:var(--text-2); }
+.rv-chip-nota{ padding:5px 10px; font-weight:700; color:var(--sl-fg); background:rgba(255,255,255,.07); }
+.rv-paragrafos p{ font-size:13.5px; line-height:1.75; color:color-mix(in srgb,var(--sl-fg) 70%,transparent); margin:0 0 12px; }
+.rv-paragrafos p:last-child{ margin-bottom:0; }
+.rv-fonte{ margin-top:14px; font-size:11px; color:var(--text-muted); }
+.rv-jogadores{ padding-top:20px; border-top:1px solid rgba(255,255,255,.06); }
+.rv-jogadores .rv-resumo{ margin-bottom:14px; }
+.rv-carregar{ font-size:12px; color:var(--text-muted); }
+.rv-carregar[hidden], .rv-critica[hidden], .rv-jogadores[hidden]{ display:none; }
+.rv-links{ font-size:11.5px; }
+.rv-links:empty{ display:none; }
+
+@media (max-width:1100px){
+  .rv-resumos #sec-reviews{ grid-column:auto; }
+}
+
+/* Numa página só, as listas compridas não podem empurrar tudo para baixo:
+ * as conquistas vão em colunas, numa caixa com scroll próprio, e as análises
+ * dos jogadores em duas colunas. */
+.pagina-continua .ach-ludus-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr));
+  max-height:480px; overflow-y:auto; padding-right:4px; overscroll-behavior:contain; }
+.pagina-continua .rv-lista{ display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); align-items:start; }
+.pagina-continua .rv-texto{ max-height:150px; }
+.rv-item.rv-a-mais{ display:none; }
+/* O `overflow-x:hidden` do body faz dele um contentor de scroll que não rola,
+ * e o `position:sticky` da barra prendia-se a ele (ou seja, a nada). O `clip`
+ * corta o que sai para o lado da mesma maneira, sem criar esse contentor. */
+body:has(.pagina-continua){ overflow-x:clip; overflow-y:visible; }
+
+/* A última fonte de onde se descarregou: vai para o topo com uma etiqueta. */
+.src-last { display:inline-flex; align-items:center; gap:5px; padding:2px 8px; border-radius:999px; font-size:10.5px; font-weight:600; letter-spacing:.2px; color:var(--sl-accent); background:color-mix(in srgb, var(--sl-accent) 14%, transparent); border:1px solid color-mix(in srgb, var(--sl-accent) 35%, transparent); }
+.src-last::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; }
+.src-block.is-last { padding:0 14px; margin:6px 0; border:1px solid color-mix(in srgb, var(--sl-accent) 28%, transparent); border-radius:14px; background: color-mix(in srgb, var(--sl-accent) 5%, transparent); }
+.src-block.is-last + .src-block { border-top:none; }
+/* A versão exacta que se descarregou: a mesma cor, uma etiqueta clara. */
+.ver-entry.is-last { border-color: color-mix(in srgb, var(--sl-accent) 55%, transparent); background: color-mix(in srgb, var(--sl-accent) 10%, transparent); }
+.ver-last { margin-bottom:6px; }
+.ver-last span { display:inline-flex; align-items:center; gap:5px; padding:2px 8px; border-radius:999px; font-size:10.5px; font-weight:700; color:var(--sl-on-accent); background:var(--sl-accent); }
+.ver-last span::before { content:"✓"; font-size:10px; }
+.src-last-note { margin:0 0 10px; padding:8px 12px; border-radius:10px; font-size:12px; color:var(--sl-fg-3); background:var(--sl-surface); border:1px solid var(--sl-line); }
+.src-last-note strong { color:var(--sl-fg-2); font-weight:600; }
+
+
+/* ── Estado do jogo ─────────────────────────────────────────────────────────
+   Uma frase por baixo do título: teu ou não, instalado ou não. A cor diz o
+   mesmo que o texto, para se ler de relance. */
+.estado-jogo{ display:flex; align-items:center; gap:12px; width:fit-content; max-width:100%; margin:10px 0 4px; padding:10px 16px 10px 12px; border-radius:14px;
+  background:color-mix(in srgb,var(--sl-bg) 55%,transparent); border:1px solid rgba(255,255,255,.08);
+  backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); }
+.estado-jogo[hidden]{ display:none; }
+.estado-icone{ flex:none; width:28px; height:28px; border-radius:50%; display:grid; place-items:center; background:rgba(255,255,255,.08); }
+.estado-icone::before{ content:''; width:10px; height:10px; border-radius:50%; background:currentColor; }
+.estado-texto{ display:flex; flex-direction:column; gap:1px; line-height:1.3; }
+.estado-texto strong{ font-size:13.5px; font-weight:700; color:var(--sl-fg); }
+.estado-texto span{ font-size:12px; color:color-mix(in srgb,var(--sl-fg) 62%,transparent); }
+.estado-jogo[data-estado="pronto"]{ color:#4ade80; border-color:rgba(74,222,128,.28); }
+.estado-jogo[data-estado="pronto"] .estado-icone{ background:rgba(74,222,128,.14); }
+.estado-jogo[data-estado="teu"]{ color:var(--game-accent-2,#60a5fa); border-color:var(--game-accent-line,rgba(96,165,250,.3)); }
+.estado-jogo[data-estado="teu"] .estado-icone{ background:var(--game-accent-soft,rgba(96,165,250,.14)); }
+.estado-jogo[data-estado="novo"]{ color:color-mix(in srgb,var(--sl-fg) 55%,transparent); }
+.estado-jogo[data-estado="sem"]{ color:#fbbf24; border-color:rgba(251,191,36,.28); }
+.estado-jogo[data-estado="sem"] .estado-icone{ background:rgba(251,191,36,.12); }
+
+/* Títulos das secções com a mesma marca do painel Detalhes, para a coluna
+   da esquerda e a da direita se lerem como uma só página. */
+.col-left .widget-title{ position:relative; padding-left:13px; }
+.col-left .widget-title::before{ content:''; position:absolute; left:0; top:50%; transform:translateY(-50%);
+  width:3px; height:15px; border-radius:2px; background:var(--game-accent); box-shadow:0 0 10px var(--game-accent-glow); }

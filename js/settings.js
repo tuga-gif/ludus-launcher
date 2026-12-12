@@ -1,4 +1,4 @@
-var STATE = {accent:'tema', sounds_enabled:true, animations_enabled:true, reduce_transparency:false, high_contrast:false, ui_scale:100};
+var STATE = {accent:'tema', sounds_enabled:true, animations_enabled:true, force_animations:false, reduce_transparency:false, high_contrast:false, ui_scale:100};
 var TABS = ['aparencia','geral','bst','otimizacao','controlos','conta','sobre'];
 
 
@@ -40,6 +40,22 @@ function applyLocal(){
   });
   document.getElementById('tg-sounds').classList.toggle('on', STATE.sounds_enabled);
   document.getElementById('tg-anim').classList.toggle('on', STATE.animations_enabled);
+  // "Manter animações" só faz sentido com as animações ligadas.
+  var forcar=document.getElementById('tg-anim-forcar');
+  if(forcar){
+    forcar.classList.toggle('on', !!STATE.force_animations);
+    var linha=document.getElementById('row-anim-forcar');
+    if(linha) linha.classList.toggle('desligada', !STATE.animations_enabled);
+  }
+  // O aviso só aparece quando o Windows está mesmo a pedir movimento
+  // reduzido e a opção ainda está desligada (com ela ligada, a página já
+  // deixa de ver o pedido do Windows).
+  var aviso=document.getElementById('anim-windows-aviso');
+  if(aviso){
+    var reduz=false;
+    try{ reduz=window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
+    aviso.hidden=!(reduz && !STATE.force_animations && STATE.animations_enabled);
+  }
   document.getElementById('tg-transp').classList.toggle('on', STATE.reduce_transparency);
   document.getElementById('tg-contrast').classList.toggle('on', STATE.high_contrast);
   var sc=parseInt(STATE.ui_scale,10)||100;
@@ -74,6 +90,11 @@ function persist(){
 function pickTheme(name){ STATE.accent=name; applyLocal(); persist(); toast(name==='tema'?'Theme colour restored':'Accent colour applied'); }
 function toggleSounds(){ STATE.sounds_enabled=!STATE.sounds_enabled; applyLocal(); persist(); toast(STATE.sounds_enabled?'Sound on':'Sound off'); }
 function toggleAnim(){ STATE.animations_enabled=!STATE.animations_enabled; applyLocal(); persist(); toast(STATE.animations_enabled?'Animations on':'Animations off'); }
+function toggleAnimForcar(){
+  if(!STATE.animations_enabled) return;
+  STATE.force_animations=!STATE.force_animations; applyLocal(); persist();
+  toast(STATE.force_animations?'Animations kept on':'Following Windows animations');
+}
 function toggleTransp(){ STATE.reduce_transparency=!STATE.reduce_transparency; applyLocal(); persist(); toast(STATE.reduce_transparency?'Reduced transparency':'Normal transparency'); }
 function toggleContrast(){ STATE.high_contrast=!STATE.high_contrast; applyLocal(); persist(); toast(STATE.high_contrast?'Alto contraste ativado':'Alto contraste desativado'); }
 
@@ -86,7 +107,7 @@ function onScale(v){
 }
 
 function resetAll(){
-  STATE={language:window.LudusI18n?.language||'en',accent:'tema', sounds_enabled:true, animations_enabled:true, reduce_transparency:false, high_contrast:false, ui_scale:100};
+  STATE={language:window.LudusI18n?.language||'en',accent:'tema', sounds_enabled:true, animations_enabled:true, force_animations:false, reduce_transparency:false, high_contrast:false, ui_scale:100};
   applyLocal(); persist(); toast('Defaults restored');
 }
 

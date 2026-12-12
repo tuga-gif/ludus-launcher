@@ -160,6 +160,17 @@ async function arrancar(){
   });
 
   palco.appendChild(quadro);
+  // A partir daqui o comando é do jogo: a navegação da app por comando
+  // (js/controller_navigation.js) põe-se de lado, e o foco fica no jogo.
+  // Um iframe de outra origem só recebe o comando com o foco nele; quem
+  // chega pelo modo TV nunca clica lá dentro com o rato.
+  window.LudusJogoAberto = true;
+  setInterval(function(){
+    if(!document.hasFocus() || document.hidden) return;
+    var foco = document.activeElement;
+    if(!foco || foco === document.body || foco === document.documentElement) quadro.focus();
+  }, 500);
+  window.addEventListener('gamepadconnected', function(){ quadro.focus(); });
 }
 
 document.addEventListener('keydown', function(e){

@@ -10,6 +10,10 @@ from nexus_service import (
     obter_jogos_instalados_steam,
     aplicar_fix_async,
     obter_progresso,
+    obter_links,
+    guardar_links,
+    SemLinks,
+    LinkInvalido,
 )
 
 logger = logging.getLogger(__name__)
@@ -24,9 +28,34 @@ def api_obter_catalogo():
         forcar = request.args.get("force") in ("1", "true", "yes")
         dados = obter_catalogo_formatado(forcar=forcar)
         return jsonify(dados)
+    except SemLinks:
+        # Não é um erro: a página mostra onde colar o link.
+        return jsonify({"ok": False, "semLinks": True})
     except Exception as e:
         logger.error(f"[Nexus API] Erro ao carregar catálogo: {e}")
         return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@nexus_bp.route("/links", methods=["GET"])
+def api_obter_links():
+    """GET /api/nexus/links - Os links de catálogo guardados."""
+    return jsonify({"ok": True, "links": obter_links()})
+
+
+@nexus_bp.route("/links", methods=["POST"])
+def api_guardar_links():
+    """POST /api/nexus/links {links: [...]} - Substitui a lista inteira.
+
+    Os links novos são experimentados antes de se guardar; se um falhar, a
+    lista antiga fica como estava."""
+    dados = request.get_json(silent=True) or {}
+    try:
+        return jsonify({"ok": True, "links": guardar_links(dados.get("links"))})
+    except LinkInvalido as e:
+        return jsonify({"ok": False, "error": str(e)}), 400
+    except Exception as e:
+        logger.error(f"[Nexus API] Erro ao guardar links: {e}")
+        return jsonify({"ok": False, "error": "Não foi possível guardar os links."}), 500
 
 
 @nexus_bp.route("/game/<appid>", methods=["GET"])

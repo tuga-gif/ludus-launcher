@@ -854,7 +854,7 @@
   "Public Assets": "Recursos da comunidade",
   "Ludus · Public Assets": "Ludus · Recursos da comunidade",
   "New version": "Nova versão",
-  "Welcome to Ludus 1.9": "Bem-vindo ao Ludus 1.9",
+  "Welcome to Ludus 2.0": "Bem-vindo ao Ludus 2.0",
   "Thanks for being here. Your games are waiting for you.": "Obrigado por estares aqui. Os teus jogos estão à tua espera.",
   "Let's play": "Bora jogar",
   "Restore Ludus sources": "Repor as fontes do Ludus",
@@ -912,5 +912,9 @@
   "Check your connection and try again.": "Verifica a ligação e tenta outra vez.",
   "Achievement unlocked": "Conquista desbloqueada",
   "You earned a new achievement.": "Ganhaste uma conquista nova.",
-  "Iniciar download": "Iniciar transferência"
+  "Iniciar download": "Iniciar transferência",
+  "Game achievements": "Conquistas em jogos",
+  "Points from achievements unlocked in your games: the rarer an achievement, the more it is worth and the faster you level up.": "Pontos das conquistas desbloqueadas nos teus jogos: quanto mais rara uma conquista, mais vale e mais depressa sobes de nível.",
+  "No game achievements recorded yet.": "Ainda não há conquistas de jogos registadas.",
+  "Game achievement ranking is not available yet.": "O ranking de conquistas em jogos ainda não está disponível."
 }

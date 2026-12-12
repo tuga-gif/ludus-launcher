@@ -14,6 +14,9 @@ DEFAULTS = {
     "accent": "tema",
     "sounds_enabled": True,
     "animations_enabled": True,
+    # Mostrar as animações mesmo quando o Windows pede movimento reduzido (o
+    # Ambiente de Trabalho Remoto desliga-as por omissão). Ver src/main/movimento.js.
+    "force_animations": False,
     "reduce_transparency": False,
     "high_contrast": False,
     "ui_scale": 100,
@@ -90,7 +93,7 @@ def _destaque_gravado(saved):
 def save_settings(patch: dict) -> dict:
     data = load_settings()
     if patch:
-        if patch.get("language") in ("pt", "en"):
+        if patch.get("language") in ("en", "pt", "br", "es", "fr", "ru"):
             data["language"] = patch["language"]
         # `theme` e o nome antigo: uma pagina ainda em cache de uma versao
         # anterior continua a conseguir mudar a cor.
@@ -101,6 +104,8 @@ def save_settings(patch: dict) -> dict:
             data["sounds_enabled"] = bool(patch["sounds_enabled"])
         if "animations_enabled" in patch:
             data["animations_enabled"] = bool(patch["animations_enabled"])
+        if "force_animations" in patch:
+            data["force_animations"] = bool(patch["force_animations"])
         if "reduce_transparency" in patch:
             data["reduce_transparency"] = bool(patch["reduce_transparency"])
         if "high_contrast" in patch:
@@ -216,6 +221,13 @@ THEME_JS = r"""
       '*,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important;}');
   }
 
+  // "Manter animações": quem decide é o Electron (src/main/movimento.js), o
+  // único que consegue fazer a página ignorar o movimento reduzido do Windows.
+  // Num browser normal não há `window.ludus` e isto não faz nada.
+  function applyForcedMotion(on){
+    try{ if(window.ludus && window.ludus.app && window.ludus.app.setForcedMotion) window.ludus.app.setForcedMotion(!!on); }catch(e){}
+  }
+
   function applyTransparency(reduce){
     setStyle('sl-transp-style', reduce ?
       '*{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;}' : '');
@@ -276,6 +288,7 @@ THEME_JS = r"""
     applyTheme(s.accent);
     applySounds(s.sounds_enabled !== false);
     applyMotion(s.animations_enabled !== false);
+    applyForcedMotion(s.animations_enabled !== false && s.force_animations === true);
     applyTransparency(s.reduce_transparency === true);
     applyContrast(s.high_contrast === true);
     applyScale(s.ui_scale || 100);
@@ -423,7 +436,7 @@ SETTINGS_HTML = r'''<!DOCTYPE html>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
       About
     </button>
-    <div class="side-foot">Ludus · v1.9<br>Changes apply across the whole app.</div>
+    <div class="side-foot">Ludus · v2.0<br>Changes apply across the whole app.</div>
   </div>
 
   <div id="main">
@@ -443,8 +456,12 @@ SETTINGS_HTML = r'''<!DOCTYPE html>
           <div class="row-desc">Choose the language used throughout Ludus.</div>
         </div>
         <select class="settings-language" id="app-language" onchange="changeLanguage(this.value)">
-          <option value="pt" translate="no">Português</option>
+          <option value="pt" translate="no">Português (Portugal)</option>
+          <option value="br" translate="no">Português (Brasil)</option>
           <option value="en" translate="no">English</option>
+          <option value="es" translate="no">Español</option>
+          <option value="fr" translate="no">Français</option>
+          <option value="ru" translate="no">Русский</option>
         </select>
       </div>
     </div>
@@ -535,6 +552,14 @@ SETTINGS_HTML = r'''<!DOCTYPE html>
           <div class="row-desc">Disable animations and transitions for a lighter, faster experience.</div>
         </div>
         <div class="toggle" id="tg-anim" onclick="toggleAnim()"></div>
+      </div>
+      <div class="row" id="row-anim-forcar">
+        <div class="row-info">
+          <div class="row-name"><span class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>Keep animations in Remote Desktop</div>
+          <div class="row-desc">Windows turns animations off in Remote Desktop and in some power-saving modes. Turn this on to keep Ludus animated anyway.</div>
+          <div class="row-desc" id="anim-windows-aviso" hidden>Windows has animations turned off right now.</div>
+        </div>
+        <div class="toggle" id="tg-anim-forcar" onclick="toggleAnimForcar()"></div>
       </div>
     </div>
 
@@ -812,7 +837,7 @@ SETTINGS_HTML = r'''<!DOCTYPE html>
     <div class="card">
       <div class="row">
         <div class="row-info"><div class="row-name">Version</div><div class="row-desc">The currently installed version of the app.</div></div>
-        <span id="pv-versao" class="pv-chip"><span class="d"></span>v1.9.0</span>
+        <span id="pv-versao" class="pv-chip"><span class="d"></span>v2.0.0</span>
       </div>
       <!-- O registo do backend. So aparece dentro do Electron: no browser
            nao ha ficheiro nenhum para abrir, e um botao que nao faz nada e

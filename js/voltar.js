@@ -146,5 +146,12 @@
     if (voltar()) e.preventDefault();
   });
 
-  window.LudusVoltar = { voltar: voltar, anterior: anterior, camadaAberta: camadaAberta };
+  /* Tira uma página da pilha: sair do modo TV não é um sítio para onde o Esc
+   * deva voltar a seguir. */
+  function esquecer(p) {
+    gravar(ler().filter(function (x) { return x.split('?')[0] !== p; }));
+  }
+
+  window.LudusVoltar = { voltar: voltar, anterior: anterior, camadaAberta: camadaAberta,
+                         esquecer: esquecer, naPilha: conta };
 })();

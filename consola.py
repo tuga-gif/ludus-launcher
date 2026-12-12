@@ -10,7 +10,7 @@ import sys
 # Os logs podem ser partilhados com o suporte. Aplicar as máscaras antes da escrita.
 _EMAIL = re.compile(r"\b([\w.+-]+)@([\w-]+\.[\w.-]+)\b")
 _BEARER = re.compile(r'(?i)\bBearer\s+[^\s,;\"\'<>]+')
-_SECRET = re.compile(r'''(?ix)(\b(?:access_token|refresh_token|password|client_secret|api_key|apikey|tk)\b["']?\s*[:=]\s*["']?)[^\s&,"'<>}]+''')
+_SECRET = re.compile(r'''(?ix)(\b(?:access_token|refresh_token|password|client_secret|api_key|apikey|tk|x-ludus-token|x-adm-token)\b["']?\s*[:=]\s*["']?)[^\s&,"'<>}]+''')
 
 
 def redact_secrets(text):

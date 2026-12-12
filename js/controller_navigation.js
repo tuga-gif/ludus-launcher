@@ -8,6 +8,10 @@
   window.LudusControllerStatus = { state:'waiting', message:'Liga o comando e prime um botão com o Ludus em foco.' };
   const SELECTOR = 'a[href],button,input,select,textarea,summary,[tabindex],[onclick],[role="button"],[role="tab"],[role="menuitem"],[data-href]';
   let previous = {}, activePad = null, repeatAt = {}, editor = null, returnFocus = null;
+  function jogoNaPagina() {
+    const el = document.activeElement;
+    return !!window.LudusJogoAberto || !!(el && el.tagName === 'IFRAME');
+  }
   function visible(el) {
     const r = el.getBoundingClientRect(), s = getComputedStyle(el);
     return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'
@@ -158,7 +162,10 @@
       : pads.length
         ? { state:'unsupported', message:'Comando detetado: ' + pads[0].id + '. Ativa um perfil de gamepad no Steam Input para o usar.' }
         : { state:'waiting', message:'Liga o comando e prime um botão com o Ludus em foco.' };
-    if (!pad || document.hidden) { previous = {}; repeatAt = {}; activePad = null; requestAnimationFrame(loop); return; }
+    // Sem foco (um jogo aberto por cima) o comando é do jogo, não do Ludus.
+    // O mesmo com um jogo a correr dentro da página (o emulador, num iframe):
+    // aqui o ✕ tirava-lhe o foco e o ◯ saía do jogo a meio.
+    if (!pad || document.hidden || !document.hasFocus() || jogoNaPagina()) { previous = {}; repeatAt = {}; activePad = null; requestAnimationFrame(loop); return; }
     if (activePad !== pad.index) { previous = {}; repeatAt = {}; activePad = pad.index; }
     const pressed = i => !!(pad.buttons[i] && pad.buttons[i].pressed);
     const state = {up:pressed(12) || pad.axes[1] < -.55, down:pressed(13) || pad.axes[1] > .55,

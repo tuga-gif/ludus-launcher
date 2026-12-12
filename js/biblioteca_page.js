@@ -101,46 +101,11 @@ window.setCoverSize = function(size){
 
 
 // ── Novidades da versão ───────────────────────────────────────────────────
-//
-// A marca de "já vi" vive no localStorage, e não na conta. E de propósito:
-// pediu-se que aparecesse a toda a gente, incluindo as contas que já
-// existiam -- e uma marca guardada no servidor obrigava a mexer no perfil de
-// cada uma. Assim, quem abrir a biblioteca ve isto uma vez, seja quem for.
-//
-// A chave leva a versão no nome. Quando houver versão nova, muda-se a constante e o
-// aviso volta a aparecer uma vez, sem apagar nada nem confundir com este.
-const CHAVE_NOVIDADES = 'ludus_novidades_1_9';
-
-function jaViuAsNovidades(){
-  // Uma janela privada ou o armazenamento desligado atiram aqui. Nesse caso
-  // mostra-se: repetir um aviso e menos mau do que esconde-lo para sempre.
-  try { return localStorage.getItem(CHAVE_NOVIDADES) === '1'; }
-  catch(e){ return false; }
-}
-
+// O tour das novidades vive no js/novidades.js (carregado antes deste
+// ficheiro). Aqui só se pede para o abrir; ele próprio sabe se já foi visto.
 function mostrarNovidades(){
-  if(jaViuAsNovidades()) return;
-  const fundo = document.getElementById('upd-back');
-  if(!fundo) return;
-  fundo.hidden = false;
-  document.addEventListener('keydown', _novidadesTeclado);
-  // O foco vai para o botao de fechar: quem navega por teclado tem logo uma
-  // saída, e o leitor de ecra anuncia o dialogo.
-  const x = document.getElementById('upd-x');
-  if(x && typeof x.focus === 'function') x.focus();
+  if(window.LudusNovidades) window.LudusNovidades.mostrar();
 }
-
-function _novidadesTeclado(e){
-  if(e.key === 'Escape') fecharNovidades();
-}
-
-function fecharNovidades(){
-  const fundo = document.getElementById('upd-back');
-  if(fundo) fundo.hidden = true;
-  document.removeEventListener('keydown', _novidadesTeclado);
-  try { localStorage.setItem(CHAVE_NOVIDADES, '1'); } catch(e){}
-}
-window.fecharNovidades = fecharNovidades;
 
 async function boot(){
   mostrarNovidades();
@@ -590,14 +555,14 @@ window.applyFilters = function(){
 window.importSteamLibrary = function(btn){
   const old = btn ? btn.innerHTML : '';
   if(btn){ btn.disabled = true; btn.textContent = 'Importing…'; }
-  fetch('/api/biblioteca/import-steam', { method:'POST' })
+  fetch('/api/biblioteca/import-pc', { method:'POST' })
     .then(r => r.json())
     .then(d => {
       if(d.ok){
         if(btn) btn.textContent = '+ ' + d.added + ' games';
         setTimeout(() => location.reload(), d.added ? 700 : 1400);
       } else if(btn){
-        btn.textContent = d.error || 'Steam not found';
+        btn.textContent = d.error || 'Neither Steam nor Epic Games was found.';
         setTimeout(() => { btn.innerHTML = old; btn.disabled = false; }, 2600);
       }
     })
@@ -1549,7 +1514,7 @@ document.addEventListener('keydown', e=>{
   // Tratado aqui: o Esc global (js/voltar.js) não volta a agir.
   e.preventDefault();
   // Com as novidades abertas, o Esc é só para as fechar (fá-lo o
-  // _novidadesTeclado). Antes fechava-as e saía da biblioteca ao mesmo tempo.
+  // js/novidades.js). Antes fechava-as e saía da biblioteca ao mesmo tempo.
   const novidades = document.getElementById('upd-back');
   if(novidades && !novidades.hidden) return;
   if(_currentGame) closeDetail();
