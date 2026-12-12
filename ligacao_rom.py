@@ -2,21 +2,11 @@
 """
 Ligações HTTPS às fontes de ROMs.
 
-O anfitrião que serve os ficheiros do Romspedia (``downloads.romspedia.com``)
-deixou o certificado expirar a 14/10/2026. O site em si (``www.romspedia.com``)
-continua com um certificado válido, por isso a procura do jogo funciona e só o
-download é que rebenta, com:
-
-    [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed:
-    certificate has expired
-
-Quem tem o certificado expirado é a fonte, não o Ludus, e não há nada do nosso
-lado que o renove. Para o download voltar a andar, este módulo abre uma excepção
-só para os anfitriões listados em ``ANFITRIOES_COM_VALIDADE_TOLERADA`` e só
-quanto à data: a cadeia de certificação e o nome do anfitrião continuam a ser
-verificados como em qualquer outra ligação. Se a fonte renovar o certificado,
-nada aqui precisa de mudar — deixar de verificar a data não impede que um
-certificado válido passe.
+O ``downloads.romspedia.com`` já teve o certificado expirado (outubro de 2026).
+Para esses anfitriões, a sessão ``requests`` ignora só a data do certificado; a
+cadeia e o nome do anfitrião continuam a ser verificados. O aria2c não tem esta
+opção (ou verifica tudo ou nada), por isso verifica sempre tudo e, se falhar, o
+download passa para o ``requests``.
 """
 
 import ssl
@@ -75,17 +65,3 @@ def aplicar_tolerancia_de_validade(sessao) -> None:
     adaptador = _AdaptadorValidadeTolerada()
     for anfitriao in ANFITRIOES_COM_VALIDADE_TOLERADA:
         sessao.mount(f"https://{anfitriao}", adaptador)
-
-
-def argumentos_aria2c(url: str) -> list:
-    """
-    Argumentos extra para o aria2c quando o destino tem o certificado expirado.
-
-    O aria2c não sabe ignorar só a data — ou verifica o certificado todo, ou não
-    verifica nada. Como o link vem de uma página que já foi lida por HTTPS
-    verificado e isto está limitado aos anfitriões conhecidos, desligar a
-    verificação neste caso é preferível a não haver download nenhum.
-    """
-    if anfitriao_tolerado(url):
-        return ["--check-certificate=false"]
-    return []

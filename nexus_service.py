@@ -20,7 +20,7 @@ import subprocess
 import urllib.request
 import urllib.error
 import hashlib
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlencode
 from caminhos import CACHE_FOLDER as PASTA_CACHE, LUDUS_FOLDER
 
 # Os links do catálogo não vêm no Ludus: quem usa a página cola-os. Cada link
@@ -248,14 +248,19 @@ def _buscar_catalogo(url, caminho_disco, forcar, agora):
 def obter_caminho_7z():
     """Encontra o binário do 7-Zip disponível no sistema ou na pasta da aplicação."""
     base_dir = os.path.dirname(os.path.abspath(__file__))
+    # Só caminhos absolutos. Havia aqui um "7z.exe" solto, resolvido contra a
+    # pasta actual do processo: um 7z.exe deixado nessa pasta corria em vez
+    # do verdadeiro, com o arquivo descarregado como argumento.
     candidatos = [
         os.path.join(base_dir, "node_modules", "electron-winstaller", "vendor", "7z.exe"),
-        os.path.join(os.environ.get("APPDATA", ""), "ProjectLightningV5", "resources", "binaries", "win", "7z.exe"),
         os.path.join(base_dir, "ferramentas", "7z.exe"),
-        "7z.exe",
+        os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "7-Zip", "7z.exe"),
+        os.path.join(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"), "7-Zip", "7z.exe"),
+        os.path.join(os.environ.get("APPDATA", ""), "ProjectLightningV5", "resources", "binaries", "win", "7z.exe"),
     ]
     for c in candidatos:
-        if os.path.isfile(c):
+        # Sem APPDATA o último ficava relativo outra vez.
+        if os.path.isabs(c) and os.path.isfile(c):
             return c
     # Verificar no PATH
     caminho_path = shutil.which("7z") or shutil.which("7za")
@@ -471,13 +476,66 @@ def obter_detalhes_jogo(appid):
     return {"ok": False, "error": f"Jogo com AppID {appid_str} não encontrado no catálogo."}
 
 
+# O appid vem do pedido e acaba num caminho (a pasta temporária, que no fim
+# se apaga com `rmtree`) e num endereço. Um `..\..\` aqui apagava uma pasta
+# qualquer do disco; um `&` acrescentava parâmetros ao pedido ao Worker.
+_APPID_VALIDO = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
+_NOME_RESERVADO_WINDOWS = re.compile(r"^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\.|$)", re.I)
+
+
+def _appid_seguro(appid):
+    """O appid se for só letras, dígitos, `_` ou `-`; senão ''."""
+    texto = str(appid if appid is not None else "").strip()
+    return texto if _APPID_VALIDO.match(texto) else ""
+
+
+def _nome_de_ficheiro_seguro(nome, indice):
+    """O nome com que o ficheiro do Worker se grava na pasta temporária.
+
+    O nome vem do JSON do Worker -- um servidor de fora. Sem isto, um
+    `..\\..\\AppData\\...\\Startup\\x.exe` gravava onde quisesse.
+    """
+    if not nome:
+        return f"nexus_{indice}.zip"
+    texto = str(nome).replace("\\", "/")
+    base = texto.rsplit("/", 1)[-1].strip()
+    if (base != texto.strip() or not base or base in (".", "..")
+            or base.rstrip(". ") != base
+            or _NOME_RESERVADO_WINDOWS.match(base)
+            or any(c in base for c in '<>:"|?*')
+            or any(ord(c) < 32 for c in base)
+            or len(base) > 180):
+        raise RuntimeError(f"O servidor mandou um nome de ficheiro inválido: {str(nome)[:80]!r}")
+    return base
+
+
+def _url_de_download_valida(url):
+    """Só http(s), com servidor e sem credenciais no endereço."""
+    try:
+        partes = urlsplit(str(url or ""))
+    except ValueError:
+        return False
+    return (partes.scheme in ("http", "https") and bool(partes.hostname)
+            and not partes.username and not partes.password)
+
+
+_VOLUME_SEGUINTE = re.compile(r"(\.(?!001$)\d{3}|\.part(?!0*1\.rar$)\d+\.rar|\.r\d{2})$", re.I)
+
+
+def _e_volume_seguinte(caminho):
+    """Se é a segunda (ou seguinte) parte de um arquivo dividido."""
+    return bool(_VOLUME_SEGUINTE.search(os.path.basename(caminho)))
+
+
 def obter_ficheiros_download(appid):
     """Consulta os servidores do Nexus API Worker para obter os links directos do fix."""
-    appid_str = str(appid).strip()
+    appid_str = _appid_seguro(appid)
+    if not appid_str:
+        return {"ok": False, "error": "AppID inválido."}
     ultimo_erro = None
 
     for base_url in NEXUS_WORKER_URLS:
-        url = f"{base_url}?appid={appid_str}&type=fix"
+        url = f"{base_url}?{urlencode({'appid': appid_str, 'type': 'fix'})}"
         try:
             req = urllib.request.Request(
                 url,
@@ -522,23 +580,39 @@ def _trabalho_aplicar_fix(appid, destino):
         return
 
     arquivos = res_arquivos["files"]
-    if not arquivos:
+    if not arquivos or not isinstance(arquivos, list):
         atualizar_progresso("error", 0, "Nenhum arquivo disponível para este jogo.")
         return
 
     pasta_temp = os.path.join(PASTA_CACHE, "nexus_temp", appid_str)
-    os.makedirs(pasta_temp, exist_ok=True)
-    os.makedirs(destino, exist_ok=True)
+    try:
+        os.makedirs(pasta_temp, exist_ok=True)
+        os.makedirs(destino, exist_ok=True)
+    except OSError as e:
+        # Fora disto a thread morria e o estado ficava em "fetching" para sempre.
+        atualizar_progresso("error", 0, "Não foi possível preparar as pastas", erro=str(e))
+        return
 
     arquivos_descarregados = []
-    total_bytes = sum(int(f.get("size") or 0) for f in arquivos)
+    total_bytes = 0
+    for f in arquivos:
+        # Um `size` que não é número (ou nem há dict) rebentava aqui, fora do
+        # `try`: a thread morria e a página ficava em "fetching" para sempre.
+        try:
+            total_bytes += max(0, int((f or {}).get("size") or 0))
+        except (TypeError, ValueError, AttributeError):
+            pass
     bytes_baixados = 0
 
     try:
         # 2. Descarregar cada arquivo
         for i, f_info in enumerate(arquivos):
-            nome_arq = f_info.get("name") or f"nexus_{i}.zip"
+            if not isinstance(f_info, dict):
+                raise RuntimeError("Resposta do servidor de download inválida.")
+            nome_arq = _nome_de_ficheiro_seguro(f_info.get("name"), i)
             url_dl = f_info.get("download_url")
+            if not _url_de_download_valida(url_dl):
+                raise RuntimeError(f"Link de download recusado para {nome_arq}.")
             caminho_local = os.path.join(pasta_temp, nome_arq)
 
             atualizar_progresso("downloading", 10 + int(bytes_baixados / (total_bytes or 1) * 70), f"A descarregar {nome_arq}…")
@@ -564,16 +638,27 @@ def _trabalho_aplicar_fix(appid, destino):
 
         for arq in arquivos_descarregados:
             ext = os.path.splitext(arq)[1].lower()
+            if _e_volume_seguinte(arq):
+                # O 7-Zip lê as partes seguintes sozinho ao abrir a primeira.
+                # Antes, uma `.002` caía no "arquivo simples" e era copiada
+                # tal e qual para a pasta do jogo; uma `.part2.rar` era
+                # extraída outra vez e dava erro.
+                continue
             if ext in [".zip", ".rar", ".7z", ".001", ".tar", ".gz"]:
                 if binario_7z:
                     cmd = [binario_7z, "x", arq, f"-o{destino}", "-y", "-aoa"]
-                    proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                    proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                          timeout=1800)
                     if proc.returncode not in (0, 1):
                         raise RuntimeError(f"Erro ao extrair com 7-Zip (código {proc.returncode}): {proc.stderr.decode('utf-8', errors='ignore')}")
                 elif ext == ".zip":
+                    # O extractall não verifica bombas de compressão nem
+                    # ligações simbólicas; o safe_files valida tudo antes de
+                    # escrever o primeiro byte.
                     import zipfile
+                    from safe_files import extract_zip
                     with zipfile.ZipFile(arq, "r") as zf:
-                        zf.extractall(destino)
+                        extract_zip(zf, destino)
                 else:
                     raise RuntimeError("Binário 7-Zip não encontrado para descompactar arquivo .rar/.7z.")
             else:
@@ -598,12 +683,12 @@ def _trabalho_aplicar_fix(appid, destino):
 
 def aplicar_fix_async(appid, destino):
     """Inicia o processo de descarregar e aplicar o fix numa thread separada."""
-    appid_str = str(appid).strip()
+    appid_str = _appid_seguro(appid)
     destino_str = str(destino).strip()
 
     if not appid_str:
         return {"ok": False, "error": "AppID inválido."}
-    if not destino_str or not os.path.isdir(destino_str):
+    if not destino_str or not os.path.isabs(destino_str) or not os.path.isdir(destino_str):
         return {"ok": False, "error": "A pasta de destino não existe ou não foi selecionada."}
 
     with _jobs_lock:
@@ -611,6 +696,12 @@ def aplicar_fix_async(appid, destino):
             job_atual = _jobs[appid_str]
             if job_atual.get("status") in ("fetching", "downloading", "extracting"):
                 return {"ok": False, "error": "Já existe uma instalação em curso para este jogo."}
+        # Marca-se já, dentro do trinco. Antes só a thread o marcava: dois
+        # cliques seguidos passavam ambos a verificação acima e corriam dois
+        # downloads para a mesma pasta temporária, um a apagar a do outro.
+        _jobs[appid_str] = {"status": "fetching", "percent": 0,
+                            "mensagem": "A preparar…", "erro": None,
+                            "timestamp": time.time()}
 
     t = threading.Thread(target=_trabalho_aplicar_fix, args=(appid_str, destino_str), daemon=True)
     t.start()

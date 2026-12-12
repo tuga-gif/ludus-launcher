@@ -220,144 +220,154 @@ html, body {
   pointer-events: none;
 }
 
+/* Preto e branco, como o Ludus: o cartão é preto, a letra é branca, e a única
+ * coisa que brilha é a moldura branca do ícone -- a mesma que marca o que
+ * está escolhido no resto da app. Raio de 3px, como tudo o resto. */
 .conquista {
+  position: relative;
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 13px;
-  width: 356px;
+  gap: 14px;
+  width: 372px;
   max-width: calc(100vw - 36px);
-  padding: 12px 16px 12px 12px;
-  border-radius: 8px;
-  /* O dourado é o que diz "troféu" sem uma palavra, e é a cor que a Steam, a
-   * PlayStation e a Xbox usam todas para o mesmo. Aqui é uma borda e um
-   * brilho, não um fundo: um cartão dourado inteiro por cima de um jogo é
-   * uma mancha, e o que tem de saltar à vista é o ícone. */
-  border: 1px solid rgba(240, 193, 75, .42);
-  background:
-    linear-gradient(135deg, rgba(240, 193, 75, .14) 0%, transparent 46%),
-    rgba(24, 28, 34, .97);
-  box-shadow:
-    0 10px 34px rgba(0, 0, 0, .6),
-    0 0 0 1px rgba(0, 0, 0, .5),
-    inset 0 1px 0 rgba(255, 255, 255, .06);
+  padding: 13px 18px 15px 13px;
+  border-radius: 3px;
+  overflow: hidden;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, .16);
+  background: rgba(6, 6, 6, .96);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .65), 0 0 0 1px rgba(0, 0, 0, .6);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  animation: conquista-entra .46s cubic-bezier(.16, 1, .3, 1) both;
+  animation: conquista-entra .5s cubic-bezier(.16, 1, .3, 1) both;
 }
 .conquista.a-sair {
   animation: conquista-sai .34s cubic-bezier(.4, 0, 1, 1) both;
 }
+/* Um clarão branco que atravessa o cartão uma vez, ao entrar. */
+.conquista::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .16) 50%, transparent 70%);
+  transform: translateX(-110%);
+  animation: conquista-clarao .9s ease-out .18s 1 both;
+  pointer-events: none;
+}
+@keyframes conquista-clarao { to { transform: translateX(110%); } }
 
-/* Entra pela direita e assenta. O `scale` pequeno no fim é o que a faz
- * parecer que aterrou em vez de ter parado. */
+/* Entra pela direita e assenta. */
 @keyframes conquista-entra {
-  0%   { opacity: 0; transform: translateX(34px) scale(.96); }
-  70%  { opacity: 1; transform: translateX(0) scale(1.012); }
-  100% { opacity: 1; transform: translateX(0) scale(1); }
+  0%   { opacity: 0; transform: translateX(40px); }
+  70%  { opacity: 1; transform: translateX(-3px); }
+  100% { opacity: 1; transform: translateX(0); }
 }
 @keyframes conquista-sai {
-  to { opacity: 0; transform: translateX(24px) scale(.97); }
+  to { opacity: 0; transform: translateX(28px); }
 }
 
 .conquista-icone {
   position: relative;
   flex: none;
-  width: 56px;
-  height: 56px;
-  border-radius: 11px;
+  width: 58px;
+  height: 58px;
+  border-radius: 3px;
   overflow: hidden;
-  background: rgba(240, 193, 75, .1);
-  border: 1px solid rgba(240, 193, 75, .3);
+  background: #141414;
+  box-shadow: 0 0 0 1px #fff;
+  animation: conquista-icone .6s cubic-bezier(.2, 1.4, .4, 1) .08s both;
+}
+@keyframes conquista-icone {
+  from { transform: scale(.7); box-shadow: 0 0 0 1px #fff, 0 0 0 10px rgba(255, 255, 255, .25); }
+  to   { transform: scale(1);  box-shadow: 0 0 0 1px #fff, 0 0 0 0 rgba(255, 255, 255, 0); }
 }
 .conquista-icone img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+  filter: grayscale(1) contrast(1.08);
 }
-/* Sem ícone, o troféu. Uma caixa vazia lê-se como uma imagem que não
- * carregou, o que é uma avaria — e isto não é uma avaria. */
 .conquista-icone .sem-arte {
   width: 100%;
   height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 26px;
-}
-
-/* O brilho que passa por cima do ícone, uma vez. É o que dá o instante: sem
- * ele o cartão entra e fica parado, e o que aconteceu foi uma coisa a
- * acontecer. Passa uma vez e não volta — repetir em ciclo transformava-o num
- * anúncio a piscar por cima de um jogo. */
-.conquista-icone::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(105deg,
-    transparent 32%,
-    rgba(255, 255, 255, .5) 50%,
-    transparent 68%);
-  transform: translateX(-130%);
-  animation: conquista-brilho .9s ease-out .22s 1 both;
-}
-@keyframes conquista-brilho {
-  to { transform: translateX(130%); }
+  padding: 14px;
+  box-sizing: border-box;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .conquista-texto {
   min-width: 0;
   flex: 1;
 }
-.conquista-etiqueta {
+.conquista-topo {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  color: rgba(240, 193, 75, .95);
+  gap: 8px;
+  min-width: 0;
+  font-size: 11px;
+  line-height: 1.2;
 }
-.conquista-etiqueta::before {
-  content: '';
-  width: 7px;
-  height: 1px;
-  background: rgba(240, 193, 75, .75);
-}
-.conquista-nome {
-  margin-top: 4px;
-  font-size: 14px;
+.conquista-etiqueta {
+  flex: none;
   font-weight: 700;
-  letter-spacing: -.2px;
-  color: color-mix(in srgb, var(--sl-on-media) 96%, transparent);
+  letter-spacing: .02em;
+  color: #fff;
+}
+.conquista-jogo {
+  min-width: 0;
+  padding-left: 8px;
+  border-left: 1px solid rgba(255, 255, 255, .28);
+  color: rgba(255, 255, 255, .58);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.conquista-jogo {
-  margin-top: 2px;
-  font-size: 11.5px;
-  color: #9a9aa4;
+.conquista-nome {
+  margin-top: 6px;
+  font-family: var(--sl-type-display, inherit);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -.02em;
+  color: #fff;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 /* A raridade, quando se sabe. É a única linha deste cartão que diz uma coisa
- * que a pessoa não sabia já — «ganhaste isto» ela sabe, foi ela que ganhou;
- * «só 2.3% tem» é novo. */
+ * que a pessoa não sabia já. */
 .conquista-raridade {
   margin-top: 3px;
   font-size: 11px;
-  font-weight: 600;
-  color: rgba(240, 193, 75, .82);
+  color: rgba(255, 255, 255, .55);
+}
+/* O tempo que falta, em baixo: uma linha branca que encolhe até o cartão
+ * sair. Quem está a jogar vê de canto de olho quanto tempo tem para ler. */
+.conquista-tempo {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: #fff;
+  transform-origin: 0 50%;
+  animation: conquista-tempo var(--tempo, 6500ms) linear both;
+}
+@keyframes conquista-tempo {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .conquista { animation: none; }
+  .conquista, .conquista-icone { animation: none; }
   .conquista.a-sair { animation: none; opacity: 0; }
-  .conquista-icone::after { animation: none; display: none; }
+  .conquista::before { animation: none; display: none; }
+  .conquista-tempo { animation: none; }
 }
 
 /* ── Os FPS ──────────────────────────────────────────────────────────────

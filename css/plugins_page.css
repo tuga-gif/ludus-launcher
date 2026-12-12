@@ -1,0 +1,241 @@
+/* A página dos plugins. Só variáveis do tema: funciona com todas as cores de
+ * destaque e com o tema claro. Cantos de 3px e a moldura clara no que está
+ * escolhido, como a Biblioteca e as Definições. */
+
+html, body {
+  min-height: 100%;
+  background:
+    radial-gradient(ellipse at 75% 0%, color-mix(in srgb, var(--sl-fg) 5%, transparent), transparent 60%),
+    var(--sl-bg);
+  background-attachment: fixed;
+}
+
+#root { max-width: 980px; margin: 0 auto; padding: clamp(28px, 5vh, 56px) 24px 110px; }
+
+/* Os botões do tema são em pílula; aqui ficam rectos como no resto do Ludus. */
+#root .sl-btn, .modal .sl-btn { border-radius: 3px; height: 32px; font-weight: 500; }
+#root .sl-btn.primary, .modal .sl-btn.primary { font-weight: 600; }
+
+/* ── cabeçalho ───────────────────────────────────────────────────────── */
+.cabecalho { margin-bottom: 28px; }
+.cabecalho .eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  font: 500 11px var(--sl-type-mono); letter-spacing: .2em;
+  text-transform: uppercase; color: var(--sl-accent-2); margin-bottom: 12px;
+}
+.cabecalho .eyebrow::before { content: ""; width: 14px; height: 1px; background: currentColor; }
+.cabecalho h1 {
+  margin: 0 0 10px; font: 300 clamp(36px, 5vw, 52px)/1 var(--sl-type-display);
+  letter-spacing: -1.5px; color: var(--sl-fg);
+}
+.subtitulo { margin: 0; color: var(--sl-fg-2); font-size: 14px; line-height: 1.6; max-width: 60ch; }
+
+/* ── abas: sublinhadas, sem pílulas ─────────────────────────────────── */
+.abas {
+  display: flex; gap: 24px; margin-bottom: 22px;
+  border-bottom: 1px solid var(--sl-line-h);
+}
+.abas button {
+  position: relative; display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 0 12px; border: 0; background: transparent;
+  color: var(--sl-fg-3); font: 500 13px var(--sl-type-body); cursor: pointer;
+  transition: color .15s var(--sl-curve);
+}
+.abas button::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
+  background: var(--sl-fg); transform: scaleX(0); transform-origin: left;
+  transition: transform .2s var(--sl-curve);
+}
+.abas button:hover { color: var(--sl-fg-2); }
+.abas button[aria-selected="true"] { color: var(--sl-fg); }
+.abas button[aria-selected="true"]::after { transform: scaleX(1); }
+.aba-conta {
+  min-width: 18px; padding: 1px 6px; border-radius: 2px;
+  font: 500 10.5px var(--sl-type-mono); text-align: center;
+  color: var(--sl-fg-3); background: var(--sl-surface); border: 1px solid var(--sl-line-h);
+}
+.aba-conta:empty { display: none; }
+.abas button[aria-selected="true"] .aba-conta { color: var(--sl-fg); border-color: var(--sl-line-a); }
+
+.painel[hidden] { display: none; }
+
+/* ── instalar / carregar pasta ───────────────────────────────────────── */
+.linha-form {
+  display: flex; gap: 0; padding: 4px;
+  border: 1px solid var(--sl-line-h); border-radius: 3px;
+  background: var(--sl-surface);
+  transition: border-color .15s var(--sl-curve), background .15s var(--sl-curve);
+}
+.linha-form:focus-within { border-color: var(--sl-fg-2); background: var(--sl-surface-h); }
+.linha-form input {
+  flex: 1; min-width: 0; height: 34px; padding: 0 12px;
+  border: 0; border-radius: 2px; background: transparent;
+  color: var(--sl-fg); font: 13px var(--sl-type-mono);
+}
+.linha-form input::placeholder { color: var(--sl-fg-4); }
+.linha-form input:focus { outline: none; }
+#root .linha-form .sl-btn { height: 34px; padding: 0 20px; }
+.nota { margin: 10px 2px 26px; font-size: 12px; line-height: 1.55; color: var(--sl-fg-3); }
+
+/* ── lista ───────────────────────────────────────────────────────────── */
+.lista { display: flex; flex-direction: column; gap: 8px; }
+
+.vazio {
+  margin: 0; padding: 40px 20px; text-align: center;
+  font-size: 13px; color: var(--sl-fg-3);
+  border: 1px dashed var(--sl-line-h); border-radius: 3px;
+}
+.vazio[hidden] { display: none; }
+
+.plugin {
+  position: relative;
+  display: grid; grid-template-columns: 44px 1fr auto; gap: 10px 16px;
+  padding: 16px 18px; border-radius: 3px;
+  border: 1px solid var(--sl-line-h);
+  background: var(--sl-bg-raise);
+  transition: border-color .15s var(--sl-curve);
+}
+.plugin:hover { border-color: var(--sl-line-a); }
+.plugin::before {
+  content: ""; position: absolute; left: -1px; top: -1px; bottom: -1px; width: 2px;
+  border-radius: 3px 0 0 3px; background: transparent;
+}
+.plugin.ligado::before { background: var(--sl-ok); }
+.plugin.com-erros::before { background: var(--sl-danger); }
+.plugin.desligado .plugin-marca,
+.plugin.desligado .plugin-info,
+.plugin.desligado .plugin-desc { opacity: .6; }
+
+.plugin-marca {
+  grid-row: span 2; align-self: start;
+  width: 44px; height: 44px; border-radius: 3px;
+  display: grid; place-items: center;
+  font: 600 18px var(--sl-type-display); color: var(--sl-fg-2);
+  background: var(--sl-surface-h); border: 1px solid var(--sl-line-h);
+  text-transform: uppercase;
+}
+.plugin.ligado .plugin-marca {
+  color: var(--sl-accent-2);
+  background: var(--sl-accent-soft); border-color: var(--sl-accent-line);
+}
+
+.plugin-info { min-width: 0; align-self: center; }
+.plugin-topo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.plugin-nome { font-size: 15px; font-weight: 600; color: var(--sl-fg); }
+.plugin-versao { font: 500 11px var(--sl-type-mono); color: var(--sl-fg-3); }
+.plugin-autor { display: block; margin-top: 3px; font-size: 12px; color: var(--sl-fg-3); }
+.plugin-estado {
+  display: inline-flex; align-items: center; gap: 6px;
+  font: 500 10.5px var(--sl-type-mono); letter-spacing: .08em; text-transform: uppercase;
+  color: var(--sl-fg-3);
+}
+.plugin-estado::before { content: ""; width: 6px; height: 6px; border-radius: 1px; background: var(--sl-fg-4); }
+.plugin-estado.ligado { color: var(--sl-ok); }
+.plugin-estado.ligado::before { background: var(--sl-ok); box-shadow: 0 0 8px var(--sl-ok); }
+
+.plugin-accoes { display: flex; gap: 6px; align-items: center; align-self: start; flex-wrap: wrap; justify-content: flex-end; }
+
+.plugin-desc { grid-column: 2 / -1; margin: 0; font-size: 13px; line-height: 1.55; color: var(--sl-fg-2); }
+.plugin-perms { grid-column: 2 / -1; display: flex; gap: 6px; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
+.plugin-perms + .plugin-perms { margin-top: -4px; }
+.plugin-perms li {
+  font-size: 11.5px; padding: 3px 8px; border-radius: 2px;
+  color: var(--sl-fg-2);
+  background: var(--sl-surface); border: 1px solid var(--sl-line-h);
+}
+.plugin-perms.paineis li { color: var(--sl-accent-2); background: var(--sl-accent-soft); border-color: var(--sl-accent-line); }
+.plugin-perms.sites li {
+  color: var(--sl-warn);
+  background: color-mix(in srgb, var(--sl-warn) 10%, transparent);
+  border-color: color-mix(in srgb, var(--sl-warn) 30%, transparent);
+}
+.plugin-caminho {
+  grid-column: 2 / -1; padding: 6px 10px; border-radius: 2px;
+  font: 11.5px var(--sl-type-mono); color: var(--sl-fg-3); word-break: break-all;
+  background: var(--sl-bg-sunken); border: 1px solid var(--sl-line);
+}
+.plugin-erros {
+  grid-column: 2 / -1; margin: 0; padding: 8px 10px 8px 28px; border-radius: 2px;
+  font-size: 12.5px; line-height: 1.55; color: var(--sl-danger);
+  background: color-mix(in srgb, var(--sl-danger) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sl-danger) 28%, transparent);
+}
+
+/* ── plugin aberto ───────────────────────────────────────────────────── */
+.palco { margin-top: 28px; }
+.palco[hidden] { display: none; }
+.palco-topo {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 8px 8px 14px; border: 1px solid var(--sl-line-h); border-bottom: 0;
+  border-radius: 3px 3px 0 0; background: var(--sl-bg-raise);
+}
+.palco-topo strong { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.palco-topo strong::before {
+  content: ""; width: 6px; height: 6px; border-radius: 1px;
+  background: var(--sl-ok); box-shadow: 0 0 8px var(--sl-ok);
+}
+.palco-quadro iframe {
+  display: block; width: 100%; height: min(70vh, 720px);
+  border: 1px solid var(--sl-line-h); border-radius: 0 0 3px 3px; background: var(--sl-bg);
+}
+
+/* ── registo da aba de dev ───────────────────────────────────────────── */
+.registo-topo { display: flex; align-items: center; justify-content: space-between; margin: 30px 0 10px; }
+.registo-topo h2 {
+  margin: 0; font: 500 11px var(--sl-type-mono); letter-spacing: .2em;
+  text-transform: uppercase; color: var(--sl-fg-3);
+}
+.registo {
+  margin: 0; padding: 12px 14px 12px 36px; max-height: 240px; overflow: auto;
+  border-radius: 3px; background: var(--sl-bg-sunken); border: 1px solid var(--sl-line-h);
+  font: 12px/1.7 var(--sl-type-mono); color: var(--sl-fg-2);
+}
+.registo li::marker { color: var(--sl-fg-4); }
+.registo li.mau { color: var(--sl-danger); }
+.registo:empty::before { content: "Messages between Ludus and the open plugin appear here."; margin-left: -22px; color: var(--sl-fg-4); }
+
+/* ── aviso ───────────────────────────────────────────────────────────── */
+.aviso {
+  margin: 18px 0 0; padding: 10px 14px; border-radius: 3px;
+  font-size: 13px; color: var(--sl-fg);
+  background: var(--sl-accent-soft); border: 1px solid var(--sl-accent-line);
+  border-left: 2px solid var(--sl-accent);
+}
+.aviso[hidden] { display: none; }
+.aviso.mau {
+  background: color-mix(in srgb, var(--sl-danger) 10%, transparent);
+  border-color: color-mix(in srgb, var(--sl-danger) 30%, transparent);
+  border-left-color: var(--sl-danger);
+}
+
+/* ── confirmação ─────────────────────────────────────────────────────── */
+.modal {
+  position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px;
+  background: color-mix(in srgb, #000 65%, transparent);
+  backdrop-filter: blur(4px);
+}
+.modal[hidden] { display: none; }
+.modal-caixa {
+  width: 100%; max-width: 460px; padding: 24px; border-radius: 3px;
+  border: 1px solid var(--sl-line-a); background: var(--sl-bg-raise);
+  box-shadow: 0 24px 60px rgba(0,0,0,.5);
+  animation: plugins-entrar .18s var(--sl-curve);
+}
+@keyframes plugins-entrar { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .modal-caixa { animation: none; } }
+.modal-caixa h3 { margin: 0 0 10px; font: 600 17px var(--sl-type-display); }
+.conf-texto { margin: 0 0 14px; font-size: 13px; line-height: 1.55; color: var(--sl-fg-2); }
+.conf-lista {
+  margin: 0 0 20px; padding: 10px 12px 10px 30px; border-radius: 2px;
+  font-size: 13px; line-height: 1.7;
+  background: var(--sl-surface); border: 1px solid var(--sl-line-h);
+}
+.conf-lista:empty { display: none; }
+.conf-accoes { display: flex; justify-content: flex-end; gap: 8px; }
+
+@media (max-width: 640px) {
+  .plugin { grid-template-columns: 36px 1fr; }
+  .plugin-marca { width: 36px; height: 36px; font-size: 15px; grid-row: auto; }
+  .plugin-accoes { grid-column: 1 / -1; justify-content: flex-start; }
+  .plugin-desc, .plugin-perms, .plugin-caminho, .plugin-erros { grid-column: 1 / -1; }
+}

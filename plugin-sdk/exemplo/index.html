@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Most played</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>Most played</h1>
+  <p id="estado" class="estado">Loading...</p>
+  <ol id="lista" class="lista"></ol>
+
+  <form id="meta" class="meta">
+    <label for="horas">Weekly goal (hours)</label>
+    <input id="horas" type="number" min="1" max="168" step="1" required>
+    <button type="submit">Save</button>
+  </form>
+
+  <script src="ludus-plugin.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
