@@ -519,11 +519,22 @@ def processo_vivo(pid):
         import ctypes
         k32 = ctypes.windll.kernel32
         PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
-        handle = k32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
-        if handle:
+        from ctypes import wintypes
+        STILL_ACTIVE = 259
+        k32.OpenProcess.restype = wintypes.HANDLE
+        handle = k32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, int(pid))
+        if not handle:
+            return False
+        try:
+            # Um processo que já saiu continua a abrir enquanto alguém (o
+            # nosso próprio Popen) lhe segurar o handle: só o código de saída
+            # diz se ainda está a correr.
+            codigo = ctypes.c_ulong(0)
+            if not k32.GetExitCodeProcess(handle, ctypes.byref(codigo)):
+                return True
+            return codigo.value == STILL_ACTIVE
+        finally:
             k32.CloseHandle(handle)
-            return True
-        return False
     else:
         try:
             os.kill(pid, 0)
@@ -719,7 +730,19 @@ class GestorOnlineFix:
                 if caminho_exe.endswith(".py") or sys.executable in caminho_exe:
                     cmd = [sys.executable] + args
 
-                cflags = (subprocess.CREATE_NEW_CONSOLE | subprocess.CREATE_NEW_PROCESS_GROUP) if platform.system() == "Windows" else 0
+                # Consola própria, para o Ctrl+C do `parar_servidor` lhe chegar sem
+                # apanhar o Ludus. Sem CREATE_NEW_PROCESS_GROUP: nesse modo o
+                # Windows desliga o Ctrl+C no processo novo, e o servidor nunca
+                # gravava o mundo antes de ser morto.
+                cflags = subprocess.CREATE_NEW_CONSOLE if platform.system() == "Windows" else 0
+                if platform.system() == "Windows":
+                    # O processo novo herda se o Ctrl+C está desligado; tem de
+                    # nascer com ele ligado para o conseguir receber.
+                    try:
+                        import ctypes
+                        ctypes.windll.kernel32.SetConsoleCtrlHandler(None, False)
+                    except Exception:
+                        pass
                 proc = subprocess.Popen(
                     cmd,
                     cwd=pasta_jogo,
@@ -768,10 +791,15 @@ class GestorOnlineFix:
                         k32 = ctypes.windll.kernel32
                         k32.FreeConsole()
                         if k32.AttachConsole(int(pid)):
+                            # O Ludus ignora o Ctrl+C só enquanto está ligado
+                            # à consola do servidor. Ficar a ignorá-lo para
+                            # sempre passava esse estado aos servidores
+                            # lançados depois, que nunca mais gravavam ao parar.
                             k32.SetConsoleCtrlHandler(None, True)
                             k32.GenerateConsoleCtrlEvent(0, 0)
                             time.sleep(0.25)
                             k32.FreeConsole()
+                            k32.SetConsoleCtrlHandler(None, False)
                         else:
                             k32.GenerateConsoleCtrlEvent(0, int(pid))
                     except Exception:

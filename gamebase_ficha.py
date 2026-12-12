@@ -33,7 +33,7 @@ _VALIDADE_SEM_FICHA = 3 * 86400
 _cadeado = threading.Lock()
 _memoria = None
 
-_CABECALHOS = {"User-Agent": "Ludus/1.9 (game details; https://luduslauncher.store/)",
+_CABECALHOS = {"User-Agent": "Ludus/2.0 (game details; https://luduslauncher.store/)",
                "Accept": "application/json"}
 
 # O nome da consola em inglês, para afinar a pesquisa.

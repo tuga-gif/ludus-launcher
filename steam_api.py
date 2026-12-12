@@ -257,3 +257,113 @@ def _pedir_appdetails(appid, params):
     if last_err:
         safe_print(f'[game_details] erro steam {appid}: {last_err}')
     return {}
+
+
+# ── As análises de quem jogou ───────────────────────────────────────────────
+#
+# A Steam publica as análises dos jogadores num endereço próprio, o
+# `appreviews`: aberto, sem chave e documentado. É de propósito que a fonte é
+# esta — os sites de jogos não deixam copiar o que lá está, e isto é a Steam a
+# servir o que é dela e de quem escreveu.
+#
+# Guarda-se uma hora, e não as doze das fichas: a ficha de um jogo não muda,
+# as análises mudam todos os dias.
+
+_ANALISES_TTL    = 3600
+_LIMITE_DO_TEXTO = 4000
+_analises_cache  = {}
+_analises_lock   = threading.Lock()
+
+# O que a Steam deixa escrever à volta do texto. Tira-se, que a página não
+# desenha marcação nenhuma e `[b]isto[/b]` lido em voz alta não é texto.
+_BBCODE = re.compile(
+    r'\[/?(?:b|i|u|strike|spoiler|h[1-3]|url(?:=[^\]]*)?|quote(?:=[^\]]*)?'
+    r'|code|list|olist|\*|table|tr|th|td|img|noparse|hr'
+    r'|previewyoutube[^\]]*)\]', re.I)
+
+
+def _texto_da_analise(bruto):
+    texto = _BBCODE.sub('', str(bruto or ''))
+    # Três linhas vazias seguidas são de quem carregou no Enter, não parágrafos.
+    texto = re.sub(r'\n{3,}', '\n\n', texto).strip()
+    return texto[:_LIMITE_DO_TEXTO]
+
+
+def _limpar_analises(bruto):
+    """Só os campos que a página mostra.
+
+    De quem escreveu não sai nada: nem o `steamid`, nem o perfil. A aba diz o
+    que a pessoa achou do jogo e há quanto tempo o jogou, e isso não precisa de
+    saber quem ela é.
+    """
+    vazio = {'ok': False, 'fonte': 'steam', 'analises': [], 'resumo': {}, 'proxima': ''}
+    if not isinstance(bruto, dict) or not bruto.get('success'):
+        return vazio
+    resumo = bruto.get('query_summary') or {}
+    saem = []
+    for a in (bruto.get('reviews') or [])[:20]:
+        if not isinstance(a, dict):
+            continue
+        texto = _texto_da_analise(a.get('review'))
+        if not texto:
+            continue
+        autor = a.get('author') or {}
+        saem.append({
+            'id':        str(a.get('recommendationid') or ''),
+            'texto':     texto,
+            'gostou':    bool(a.get('voted_up')),
+            'quando':    int(a.get('timestamp_created') or 0),
+            'horas':     round((autor.get('playtime_at_review') or 0) / 60.0, 1),
+            'uteis':     int(a.get('votes_up') or 0),
+            'lingua':    str(a.get('language') or ''),
+            'ofertado':  bool(a.get('received_for_free')),
+        })
+    return {
+        'ok': True,
+        'fonte': 'steam',
+        'analises': saem,
+        'proxima': str(bruto.get('cursor') or ''),
+        'resumo': {
+            'total':     int(resumo.get('total_reviews') or 0),
+            'positivas': int(resumo.get('total_positive') or 0),
+            'negativas': int(resumo.get('total_negative') or 0),
+            'texto':     str(resumo.get('review_score_desc') or ''),
+        },
+    }
+
+
+def _pedir_analises(appid, lingua, cursor):
+    from urllib.parse import quote
+    url = ('https://store.steampowered.com/appreviews/%s?json=1'
+           '&filter=all&purchase_type=all&num_per_page=20&language=%s&cursor=%s'
+           % (int(appid), quote(lingua, safe=''), quote(cursor, safe='')))
+    for tentativa in range(3):
+        try:
+            resposta = http_requests.get(url, timeout=8,
+                                         headers={'User-Agent': 'Mozilla/5.0'})
+            if resposta.status_code == 429:
+                time.sleep(1.2 * (tentativa + 1))
+                continue
+            if resposta.status_code != 200:
+                return {}
+            return resposta.json() or {}
+        except Exception as erro:
+            if tentativa == 2:
+                safe_print('[analises] erro steam %s: %s' % (appid, erro))
+            time.sleep(0.6 * (tentativa + 1))
+    return {}
+
+
+def analises(appid, lingua='all', cursor='*'):
+    """As análises de um jogo na Steam, prontas para a aba de comentários."""
+    chave = (str(appid), str(lingua), str(cursor))
+    agora = time.time()
+    with _analises_lock:
+        guardada = _analises_cache.get(chave)
+        if guardada and agora - guardada[0] < _ANALISES_TTL:
+            return guardada[1]
+    saida = _limpar_analises(_pedir_analises(appid, lingua, cursor))
+    if saida.get('ok'):
+        with _analises_lock:
+            _analises_cache[chave] = (agora, saida)
+    return saida

@@ -2,10 +2,10 @@
 """Serviço de Nexus para o Ludus.
 
 Obtém o catálogo e arquivos de jogos com nexus (Ubisoft, EA, Rockstar, Denuvo,
-PlayStation, etc.), seguindo a mesma fonte e arquitetura do Project Lightning:
-- Catálogo: https://raw.githubusercontent.com/tuga-gif/ludus-sources/main/nexus.json
-  (e o do Project Lightning para as secções que esse ainda não tem)
-- Nexus API Worker: https://nexus-images-2.pages.dev/api?appid={appid}&type=fix
+PlayStation, etc.), no formato do Project Lightning:
+- Catálogo: o Ludus não traz nenhum. Quem usa a página cola os links (um ou
+  mais) e eles ficam guardados em ~/.subludus/ghostpass_links.json.
+- Nexus API Worker: NEXUS_WORKER_URLS, com ?appid={appid}&type=fix
 - Extração automática via 7-Zip na pasta do jogo.
 """
 
@@ -19,15 +19,18 @@ import threading
 import subprocess
 import urllib.request
 import urllib.error
-from caminhos import CACHE_FOLDER as PASTA_CACHE
+import hashlib
+from urllib.parse import urlsplit
+from caminhos import CACHE_FOLDER as PASTA_CACHE, LUDUS_FOLDER
 
-# O catálogo do Ludus (repositório tuga-gif/ludus-sources), no formato do
-# Project Lightning: secções UBISOFT, EA, ROCKSTAR, DENUVO, OTHERS. Manda nas
-# secções que tiver: cada uma substitui por inteiro a do catálogo de reserva.
-CATALOG_URL = "https://raw.githubusercontent.com/tuga-gif/ludus-sources/main/nexus.json"
-# O catálogo do Project Lightning, de onde vêm as secções que o do Ludus ainda
-# não tem (a 2026-11-22 só trazia a UBISOFT). O nome do ficheiro é o deles.
-CATALOG_URL_RESERVA = "https://raw.githubusercontent.com/LightnigFast/Project-Lightning/main/bypass.json"
+# Os links do catálogo não vêm no Ludus: quem usa a página cola-os. Cada link
+# serve um JSON no formato do Project Lightning (secções UBISOFT, EA, ROCKSTAR,
+# DENUVO, OTHERS). Com mais de um, manda o primeiro: cada secção que ele traga
+# substitui por inteiro a mesma secção dos seguintes.
+FICHEIRO_DOS_LINKS = os.path.join(LUDUS_FOLDER, "ghostpass_links.json")
+MAXIMO_DE_LINKS = 5
+SECOES_DO_CATALOGO = {"UBISOFT", "EA", "ROCKSTAR", "DENUVO", "OTHERS", "PlayStation"}
+
 NEXUS_WORKER_URLS = [
     "https://nexus-images-2.pages.dev/api",
     "https://nexus-images.pages.dev/api",
@@ -123,14 +126,91 @@ _jobs_lock = threading.Lock()
 _jobs = {}
 
 
-def _caminho_cache_local():
-    # Uma cache por catálogo: o nome diz de onde vem, para uma nunca ser
-    # servida no lugar da outra.
-    return os.path.join(PASTA_CACHE, "nexus_catalog_ludus_sources.json")
+class SemLinks(Exception):
+    """Ainda ninguém colou um link de catálogo."""
 
 
-def _caminho_cache_reserva():
-    return os.path.join(PASTA_CACHE, "nexus_catalog.json")
+class LinkInvalido(ValueError):
+    """Um link que não é endereço web, ou que não serve um catálogo."""
+
+
+def _caminho_cache_do_link(url):
+    # Uma cache por link: o nome vem do próprio endereço, para a cópia de um
+    # catálogo nunca ser servida no lugar da de outro.
+    marca = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
+    return os.path.join(PASTA_CACHE, f"ghostpass_catalogo_{marca}.json")
+
+
+def _limpar_link(texto):
+    """O link como se guarda, ou LinkInvalido. Só http(s), sem espaços."""
+    url = str(texto or "").strip()
+    partes = urlsplit(url)
+    if partes.scheme not in ("http", "https") or not partes.netloc or any(c.isspace() for c in url):
+        raise LinkInvalido("Isto não é um link web (tem de começar por https://).")
+    return url
+
+
+def obter_links():
+    """Os links guardados, pela ordem em que mandam."""
+    try:
+        with open(FICHEIRO_DOS_LINKS, "r", encoding="utf-8") as f:
+            dados = json.load(f)
+    except (OSError, ValueError):
+        return []
+    links = []
+    for texto in (dados.get("links") if isinstance(dados, dict) else None) or []:
+        try:
+            url = _limpar_link(texto)
+        except LinkInvalido:
+            continue
+        if url not in links:
+            links.append(url)
+    return links[:MAXIMO_DE_LINKS]
+
+
+def _e_um_catalogo(dados):
+    return isinstance(dados, dict) and any(
+        isinstance(dados.get(secao), dict) for secao in SECOES_DO_CATALOGO)
+
+
+def guardar_links(textos):
+    """Guarda os links e devolve-os limpos.
+
+    Um link que ainda não estava guardado é experimentado antes: se não
+    responder com um catálogo, nada se guarda e o erro diz qual foi.
+    """
+    global _catalogo_em_memoria, _catalogo_timestamp
+    if not isinstance(textos, list):
+        raise LinkInvalido("Lista de links inválida.")
+    links = []
+    for texto in textos:
+        url = _limpar_link(texto)
+        if url not in links:
+            links.append(url)
+    if len(links) > MAXIMO_DE_LINKS:
+        raise LinkInvalido(f"No máximo {MAXIMO_DE_LINKS} links.")
+
+    ja_guardados = set(obter_links())
+    agora = time.time()
+    for url in links:
+        if url in ja_guardados:
+            continue
+        try:
+            dados = _buscar_catalogo(url, _caminho_cache_do_link(url), True, agora)
+        except Exception:
+            raise LinkInvalido(f"Este link não respondeu: {url}")
+        if not _e_um_catalogo(dados):
+            raise LinkInvalido(f"Este link não tem um catálogo GhostPass: {url}")
+
+    os.makedirs(os.path.dirname(FICHEIRO_DOS_LINKS), exist_ok=True)
+    temporario = FICHEIRO_DOS_LINKS + ".tmp"
+    with open(temporario, "w", encoding="utf-8") as f:
+        json.dump({"links": links}, f, ensure_ascii=False, indent=2)
+    os.replace(temporario, FICHEIRO_DOS_LINKS)
+    with _cache_lock:
+        _catalogo_em_memoria = None
+        _catalogo_timestamp = 0
+    return links
 
 
 def _buscar_catalogo(url, caminho_disco, forcar, agora):
@@ -145,7 +225,7 @@ def _buscar_catalogo(url, caminho_disco, forcar, agora):
             pass
     try:
         req = urllib.request.Request(
-            url + f"?v={int(agora)}",
+            url + ("&" if "?" in url else "?") + f"v={int(agora)}",
             headers={"User-Agent": "Ludus-App/1.8 (Windows)"}
         )
         with urllib.request.urlopen(req, timeout=15) as resp:
@@ -185,13 +265,17 @@ def obter_caminho_7z():
 
 
 def obter_catalogo_bruto(forcar=False):
-    """O catálogo, juntando o do Ludus (CATALOG_URL) ao de reserva.
+    """O catálogo, juntando o de cada link guardado.
 
-    Cada secção que o do Ludus traga (UBISOFT, EA…) fica como ele a tem; as
-    que não traga vêm do de reserva. Se um dos dois não estiver disponível,
-    serve-se o outro.
+    Cada secção (UBISOFT, EA…) vem do primeiro link que a traga; as que esse
+    não traga vêm dos seguintes. Um link que não responda é saltado, desde
+    que outro responda. Sem link nenhum levanta SemLinks.
     """
     global _catalogo_em_memoria, _catalogo_timestamp
+
+    links = obter_links()
+    if not links:
+        raise SemLinks("Ainda não há nenhum link de catálogo.")
 
     with _cache_lock:
         agora = time.time()
@@ -199,21 +283,20 @@ def obter_catalogo_bruto(forcar=False):
             return _catalogo_em_memoria
 
         erros = []
-        ludus = reserva = None
-        try:
-            ludus = _buscar_catalogo(CATALOG_URL, _caminho_cache_local(), forcar, agora)
-        except Exception as e:
-            erros.append(e)
-        try:
-            reserva = _buscar_catalogo(CATALOG_URL_RESERVA, _caminho_cache_reserva(), forcar, agora)
-        except Exception as e:
-            erros.append(e)
-        if not isinstance(ludus, dict) and not isinstance(reserva, dict):
+        catalogos = []
+        for url in links:
+            try:
+                catalogos.append(_buscar_catalogo(url, _caminho_cache_do_link(url), forcar, agora))
+            except Exception as e:
+                erros.append(e)
+        catalogos = [c for c in catalogos if isinstance(c, dict)]
+        if not catalogos:
             raise RuntimeError(f"Não foi possível obter o catálogo nexus: {erros[0] if erros else 'vazio'}")
 
-        dados = dict(reserva) if isinstance(reserva, dict) else {}
-        if isinstance(ludus, dict):
-            for secao, jogos in ludus.items():
+        # Do último para o primeiro: o primeiro escreve por cima de todos.
+        dados = {}
+        for catalogo in reversed(catalogos):
+            for secao, jogos in catalogo.items():
                 if isinstance(jogos, dict) and jogos:
                     dados[secao] = jogos
 

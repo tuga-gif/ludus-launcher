@@ -107,6 +107,7 @@ async function init(){
   _gameData=gameRes;
   _sourcesData=Array.isArray(sourcesRes)?sourcesRes:[];
   checkLibraryStatus();
+  carregarUltimaFonteDoServidor();
 
   if(typeof window.svInit==='function'){
     try{ window.svInit(String(_gameId), _gameData.name||''); }catch(e){}
@@ -217,8 +218,8 @@ function _updateHeroMeta(){
     if(dev)parts.push('<span class="hero-pill">'+esc(String(dev))+'</span>');
     if(g.release_date)parts.push('<span class="hero-pill">'+esc(String(g.release_date))+'</span>');
     let html=parts.join('');
-    const srcTxt=(document.getElementById('badge-sources')||{}).textContent||'';
-    if(srcTxt&&/\d/.test(srcTxt)&&!/carregar|sem fontes/i.test(srcTxt)){html+='<span class="hero-pill src-live">'+esc(srcTxt)+' available</span>';}
+    // O número fica à parte do texto, para a frase se traduzir inteira.
+    if(_fontesComOJogo){html+='<span class="hero-pill src-live"><b translate="no">'+esc(String(_fontesComOJogo))+'</b> <span>'+(_fontesComOJogo===1?'source has this game':'sources have this game')+'</span></span>';}
     metaEl.innerHTML=html;
     metaEl.style.display=html?'flex':'none';
   }
@@ -440,8 +441,9 @@ function renderDetailsWidget(){
   const w=document.getElementById('quick-info-widget');if(!w)return;
   const x=_extra||{};
   let html='';
-  const srcCount=_sourcesData.length,hasSrc=srcCount>0;
-  html+=_linhaInfo('Fontes',hasSrc?srcCount+' disponíveis':'Nenhuma',{classe:hasSrc?'green':''});
+  // As fontes que têm ESTE jogo, o mesmo número do botão Download. Antes
+  // contava as fontes ligadas, e a página dizia "1" em cima e "5" aqui.
+  if(_fontesComOJogo!=null)html+=_linhaInfo('Sources with this game',_fontesComOJogo?String(_fontesComOJogo):'None',{classe:_fontesComOJogo?'green':''});
   html+=_linhaInfo('Lançamento',g.release_date);
   html+=_linhaInfo('Produtora',g.developer||(g.developers||[]).slice(0,2));
   const editora=g.publisher||(g.publishers||[]).slice(0,2).join(', ');
@@ -492,8 +494,27 @@ async function checkLibraryStatus(){
   try{
     const d=await api('/api/biblioteca/status/'+_gameId);
     _inLibrary=!!d.in_library;
-  }catch(e){_inLibrary=false;}
+    _instalado=!!(d.game&&d.game.installed);
+  }catch(e){_inLibrary=false;_instalado=false;}
+  _bibliotecaLida=true;
   renderLibraryButton();
+}
+
+// Uma frase que diz onde o jogo está: teu ou não, instalado ou não, e quantas
+// fontes o têm. Antes isto estava espalhado por três sítios da página.
+let _instalado=false,_fontesComOJogo=null,_bibliotecaLida=false;
+function renderEstadoDoJogo(){
+  const el=document.getElementById('estado-jogo');if(!el||!_bibliotecaLida)return;
+  const titulo=document.getElementById('estado-titulo'),detalhe=document.getElementById('estado-detalhe');
+  let tipo,t,d;
+  if(_inLibrary&&_instalado){tipo='pronto';t='Installed';d='Ready to play from your library.';}
+  else if(_inLibrary){tipo='teu';t='In your library';d='Not installed yet. Use Download to get it.';}
+  else{tipo='novo';t='Not in your library';d='Download it, or add it to your library to keep track of it.';}
+  if(_fontesComOJogo===0&&!_instalado){tipo=_inLibrary?'teu':'sem';d='No source has this game yet. Try Refresh sources later.';}
+  el.dataset.estado=tipo;
+  titulo.textContent=t;
+  detalhe.textContent=d;
+  el.hidden=false;
 }
 
 function renderLibraryButton(){
@@ -510,6 +531,7 @@ function renderLibraryButton(){
     icon.innerHTML='<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>';
     label.textContent='Add to Library';
   }
+  renderEstadoDoJogo();
 }
 
 window.toggleLibrary=async function(){
@@ -606,6 +628,8 @@ function renderInfo(info){
     document.getElementById('sec-reviews').style.display='';
     document.getElementById('reviews-block').innerHTML=`<div class="reviews-header"><span class="reviews-pct" style="color:${col}">${pct}%</span><span class="reviews-sentiment">${esc(desc2)}</span><span class="reviews-count">${totalF} avaliações</span></div><div class="reviews-bar"><div class="reviews-bar-pos" style="width:${pct}%;background:${col}"></div></div><div class="reviews-detail"><span>${pos>=1000?Math.round(pos/1000)+'K':pos} positivas</span><span>${neg>=1000?Math.round(neg/1000)+'K':neg} negativas</span></div>${info.recent_review_score_desc?`<div class="reviews-recent">Recentes: <strong style="color:${col}">${esc(info.recent_review_score_desc)}</strong></div>`:''}`;
   }
+  if(mcScore!=null&&Number(mcScore)>0) _rvCartaoCritico('rv-metacritic','Metacritic',String(Number(mcScore)),Number(mcScore),info&&info.metacritic_url);
+  _rvAutomatico();
   _galleryImgs=[];
   if(info&&info.screenshots&&info.screenshots.length)_galleryImgs=info.screenshots.slice(0,5);
   _galleryIdx=0;
@@ -696,17 +720,75 @@ function hostOf(v){return(v.host||detectHost(v.magnet||'')).toLowerCase();}
 function hostInfo(h){return HOST_META[h]||{label:(h||'Host').toUpperCase(),icon:(h||'??').slice(0,2).toUpperCase(),free:true};}
 function getChips(title,sourceId){if(!title)return[];const t=title.toLowerCase(),chips=[];if(/dlc|all dlc|\d+ dlc/i.test(title)){const m=title.match(/(\d+)\s*dlc/i);chips.push({cls:'dlc',label:m?m[1]+' DLCs':'DLCs'});}if(t.includes('denuvoless')||t.includes('no drm'))chips.push({cls:'nodrm',label:'Sem DRM'});if(t.includes('multi')||/multi\d+/i.test(title))chips.push({cls:'multi',label:'Multi'});if(t.includes('gamelibrary'))chips.push({cls:'',label:'GameLibrary'});return chips;}
 
+// A última fonte de onde se descarregou ESTE jogo. Fica guardada por jogo
+// neste PC no momento do download; para downloads de antes disto, o backend
+// diz qual foi (/api/download/last-source, a partir do registo de downloads).
+// Na lista de fontes vai para o topo com uma etiqueta; se já não tiver o jogo,
+// diz-se qual foi numa linha por cima da lista.
+const ULTIMAS_FONTES='ludus_last_download_source_by_game';
+let _ultimaFonteDoServidor=null;
+function _fontesPorJogo(){
+  try{const v=JSON.parse(localStorage.getItem(ULTIMAS_FONTES)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{};}catch(_){return {};}
+}
+function lerUltimaFonte(){
+  const v=_fontesPorJogo()[String(_gameId)];
+  if(v&&typeof v.id==='string'&&v.id)return v;
+  return _ultimaFonteDoServidor;
+}
+// O que identifica uma versão: o hash do torrent num magnet (o mesmo torrent
+// pode vir com trackers diferentes), ou o próprio link nos outros casos.
+function chaveDaVersao(link){
+  const l=String(link||'').trim();if(!l)return '';
+  const m=l.match(/xt=urn:btih:([a-z0-9]+)/i);
+  return m?'btih:'+m[1].toLowerCase():l.slice(0,300);
+}
+function gravarUltimaFonte(id,name,link){
+  try{
+    const todas=_fontesPorJogo();
+    todas[String(_gameId)]={id:String(id).slice(0,120),name:String(name||id).slice(0,120),versao:chaveDaVersao(link),at:Date.now()};
+    // Só os 300 jogos mais recentes, para a chave não crescer sem fim.
+    const chaves=Object.keys(todas).sort((a,b)=>(todas[b].at||0)-(todas[a].at||0));
+    chaves.slice(300).forEach(k=>delete todas[k]);
+    localStorage.setItem(ULTIMAS_FONTES,JSON.stringify(todas));
+  }catch(_){}
+}
+async function carregarUltimaFonteDoServidor(){
+  const local=lerUltimaFonte();
+  if(local&&local.versao)return;
+  try{
+    const d=await api('/api/download/last-source/'+encodeURIComponent(_gameId));
+    if(!d||!d.source)return;
+    // Guardado antes de se saber a versão: completa-se com o link do registo.
+    if(local){
+      if(String(d.source)!==local.id||!d.link)return;
+      const todas=_fontesPorJogo(),e=todas[String(_gameId)];
+      if(e){e.versao=chaveDaVersao(d.link);try{localStorage.setItem(ULTIMAS_FONTES,JSON.stringify(todas));}catch(_){}}
+      if(_versions&&_versions.length)renderDownloadSources(_versions,true);
+      return;
+    }
+    const nome=(_sourcesData.find(s=>s.id===d.source)||{}).name||d.source;
+    _ultimaFonteDoServidor={id:String(d.source),name:String(nome),versao:chaveDaVersao(d.link)};
+    if(_versions&&_versions.length)renderDownloadSources(_versions,true);
+  }catch(_){}
+}
 function renderDownloadSources(versions,preserveChoice=false){
   const loading=document.getElementById('dl-loading'),list=document.getElementById('dl-sources-list'),empty=document.getElementById('dl-empty'),countEl=document.getElementById('dl-count'),badgeEl=document.getElementById('dl-count-badge');
   loading.style.display='none';
-  if(!versions||!versions.length){list.style.display='none';empty.style.display='';countEl.textContent='0';countEl.className='dl-count-pill zero';document.getElementById('badge-sources').textContent='Sem fontes';document.getElementById('badge-sources').className='badge-sources-nav';if(badgeEl){badgeEl.textContent='0';badgeEl.className='dl-count-badge zero';}_updateHeroMeta();return;}
+  if(!versions||!versions.length){list.style.display='none';empty.style.display='';countEl.textContent='0';countEl.className='dl-count-pill zero';document.getElementById('badge-sources').textContent='Sem fontes';_fontesComOJogo=0;renderEstadoDoJogo();renderDetailsWidget();document.getElementById('badge-sources').className='badge-sources-nav';if(badgeEl){badgeEl.textContent='0';badgeEl.className='dl-count-badge zero';}_updateHeroMeta();return;}
   const bySource={},order=[];
   versions.forEach(v=>{const key=v.sourceId||v.source;if(!bySource[key]){bySource[key]={name:v.source,key,versions:[]};order.push(key);}bySource[key].versions.push(v);});
-  const count=order.length;countEl.textContent=String(count);countEl.className='dl-count-pill';document.getElementById('badge-sources').textContent=count+(count===1?' fonte':' fontes');document.getElementById('badge-sources').className='badge-sources-nav has';if(badgeEl){badgeEl.textContent=String(count);badgeEl.className='dl-count-badge';}_updateHeroMeta();
+  const ultima=lerUltimaFonte();
+  const ultimaKey=ultima?order.find(k=>k===ultima.id||bySource[k].name===ultima.name):null;
+  if(ultimaKey){order.splice(order.indexOf(ultimaKey),1);order.unshift(ultimaKey);}
+  const count=order.length;_fontesComOJogo=count;renderEstadoDoJogo();renderDetailsWidget();countEl.textContent=String(count);countEl.className='dl-count-pill';document.getElementById('badge-sources').textContent=count+(count===1?' fonte':' fontes');document.getElementById('badge-sources').className='badge-sources-nav has';if(badgeEl){badgeEl.textContent=String(count);badgeEl.className='dl-count-badge';}_updateHeroMeta();
   {let _best=0;versions.forEach(v=>{const n=Number(v.fileSize);if(isFinite(n)&&n>_best)_best=n;});const _sz=fmtSize(_best||'');if(_sz){_dlSizeText=_sz;renderActionStats();}}
-  list.innerHTML=order.map(key=>{
+  const notaUltima=ultima&&!ultimaKey
+    ?`<div class="src-last-note"><span>You last downloaded this game from:</span> <strong translate="no">${esc(ultima.name)}</strong> <span>(it no longer has it)</span></div>`:'';
+  list.innerHTML=notaUltima+order.map(key=>{
     const src=bySource[key],icon=SRC_ICONS[key]||key.slice(0,2).toUpperCase();
+    const daUltima=key===ultimaKey&&ultima.versao;
     const versHtml=src.versions.map((v,i)=>{
+      const estaFoi=daUltima&&chaveDaVersao(v.magnet)===ultima.versao;
       const isPrimary=i===0,unsup=v.linkSupported===false,chips=getChips(v.title||'',key);
       const host=hostOf(v),hi=hostInfo(host),free=(v.hostFree!==undefined?v.hostFree:hi.free);
       const chipsHtml=chips.map(c=>`<span class="ver-chip ${esc(c.cls)}">${esc(c.label)}</span>`).join('');
@@ -714,8 +796,9 @@ function renderDownloadSources(versions,preserveChoice=false){
       const extraMeta=v.title&&!isPrimary?v.title.slice(0,40):'';
       const chips2=[];if(extraMeta)chips2.push(extraMeta);if(chipsHtml)chips2.push(chipsHtml);
       const btnLabel=unsup?'Open':(free?'I DOWNLOAD':`Premium`);
-      return`<div class="ver-entry${unsup?' unsupported':''}">
+      return`<div class="ver-entry${unsup?' unsupported':''}${estaFoi?' is-last':''}">
         <div class="ver-left">
+          ${estaFoi?'<div class="ver-last" title="The exact version you downloaded last time"><span>You downloaded this one</span></div>':''}
           <div class="ver-size-label">Download</div>
           <div class="ver-size-value">${size||'—'}</div>
           ${date?`<div class="ver-date" title="Data de publicação na fonte">${esc(date)}</div>`:''}
@@ -725,7 +808,7 @@ function renderDownloadSources(versions,preserveChoice=false){
         <button class="btn-dl ${isPrimary?'primary':'secondary'}${unsup?' external':''}${!free?' premium':''}" data-magnet="${esc(v.magnet||'')}" data-source="${esc(v.source||'')}" data-source-id="${esc(v.sourceId||v.source||'')}" data-unsup="${unsup}" data-host="${esc(host)}" data-free="${free}" data-size="${esc(size||'')}" onclick="chooseVersion(this)">${btnLabel}</button>
       </div>`;
     }).join('');
-    return`<div class="src-block" id="src-${esc(key)}"><div class="src-header" onclick="toggleSrc(this.parentElement)"><span class="src-ico">${esc(icon)}</span><div style="flex:1;min-width:0"><div class="src-name-row"><span class="src-name">${esc(src.name)}</span></div><div class="src-meta">${src.versions.length} vers${src.versions.length===1?'ão':'ões'}</div></div><div class="src-arrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div></div><div class="src-versions">${versHtml}</div></div>`;
+    return`<div class="src-block${key===ultimaKey?' is-last':''}" id="src-${esc(key)}"><div class="src-header" onclick="toggleSrc(this.parentElement)"><span class="src-ico">${esc(icon)}</span><div style="flex:1;min-width:0"><div class="src-name-row"><span class="src-name">${esc(src.name)}</span>${key===ultimaKey?'<span class="src-last" title="The source you last downloaded this game from">Last used</span>':''}</div><div class="src-meta">${src.versions.length} vers${src.versions.length===1?'ão':'ões'}</div></div><div class="src-arrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div></div><div class="src-versions">${versHtml}</div></div>`;
   }).join('');
   list.style.display='';empty.style.display='none';
   if(!preserveChoice)clearVersionChoice();
@@ -818,6 +901,8 @@ async function chooseVersion(btn){
 
   const srcEl=document.getElementById('dl-engine-src');
   if(srcEl)srcEl.textContent=[source,_pendingVersion.size].filter(Boolean).join(' · ')||'Fonte escolhida';
+  const whyEl=document.getElementById('dl-engine-why');
+  if(whyEl){whyEl.hidden=true;whyEl.textContent='';}
 
   const selection=_pendingVersion;
   _dlEngine='';
@@ -827,7 +912,10 @@ async function chooseVersion(btn){
   let list=[],explanation='Não foi possível analisar o link. Volta a selecionar a fonte.';
   try{const d=await api('/api/download/engines?uri='+encodeURIComponent(magnet));list=(d&&d.engines)||[];explanation=d.recommendationReason||'';}catch(e){}
   if(_pendingVersion!==selection)return;
-  if(srcEl)srcEl.textContent=[source,selection.size,explanation].filter(Boolean).join(' · ');
+  // A explicação vai numa linha própria, que quebra: na mesma linha do nome
+  // da fonte ficava cortada a meio ("O libtorrent e o aria2 estão a ser i…").
+  if(srcEl)srcEl.textContent=[source,selection.size].filter(Boolean).join(' · ');
+  if(whyEl){whyEl.textContent=explanation||'';whyEl.hidden=!explanation;whyEl.classList.toggle('aviso',!list.some(e=>e.available!==false&&(!e.kind||e.kind===kind)));}
   // Mostram-se todos os que servem para este tipo de link, incluindo os que
   // nao dao -- esses apagados e com o motivo. Filtra-los para fora era o que
   // deixava os magnets com um botao so: o Swarm precisa do libtorrent, e sem
@@ -911,7 +999,7 @@ async function confirmDownload(){
     const payload={magnet,gameName:_gameData.name,steamId:_gameId,downloadDir:dir,source:sourceId||source,method:engine};
     const data=await api('/api/download',{method:'POST',body:JSON.stringify(payload)});
     if(data&&data.ok===false){alert('Erro ao iniciar download:\n\n'+(data.error||'Erro desconhecido'));}
-    else{clearVersionChoice();if(_drawerOpen)toggleDrawer();startDlPolling();await pollDownloads();await adicionarDownloadABiblioteca();}
+    else{gravarUltimaFonte(sourceId||source,source,magnet);clearVersionChoice();if(_drawerOpen)toggleDrawer();startDlPolling();await pollDownloads();await adicionarDownloadABiblioteca();}
   }catch(e){alert('Erro ao iniciar download:\n'+(e.message||String(e)));}
   finally{_dlStarting=false;if(go){go.disabled=false;go.textContent='Start download';}}
 }
@@ -1403,6 +1491,18 @@ function trailerUseMp4(v,url){
   if(v.getAttribute('src')!==url)v.setAttribute('src',url);
 }
 
+function trailerAudioAoInteragir(v){
+  if(!v||v._audioEspera)return;
+  v._audioEspera=true;
+  const ligar=function(){
+    if(v.muted&&v.paused)return;
+    v.removeEventListener('play',ligar);v.removeEventListener('volumechange',ligar);
+    trailerLigarAudio(v);
+  };
+  v.addEventListener('play',ligar);
+  v.addEventListener('volumechange',ligar);
+}
+
 function trailerUseHls(v,url){
   if(!url)return false;
   if(window.Hls&&window.Hls.isSupported()){
@@ -1411,8 +1511,10 @@ function trailerUseHls(v,url){
     h.on(window.Hls.Events.ERROR,function(_ev,d){if(d&&d.fatal)sobreTrailerFailed();});
     h.loadSource(url);h.attachMedia(v);
     v._hls=h;v._usingHls=true;
-    // Nao ligar audio automaticamente - so quando usuario clicar no trailer
-    // O audio sera ligado na funcao sobrePlayTrailer quando usuario interagir
+    // O áudio não se descarrega antes de alguém querer ver o trailer, mas
+    // liga-se seja qual for o play: o da capa ou o dos controlos do próprio
+    // vídeo. Só com o da capa, quem usasse os controlos ficava sem som.
+    trailerAudioAoInteragir(v);
     return true;
   }
   // Safari e outros com HLS nativo
@@ -1514,16 +1616,72 @@ function _updateHeroCtrlBtn(list){
   }
 }
 
-function switchTab(name,btn){
-  document.querySelectorAll('.content-tab').forEach(t=>t.classList.remove('active'));
-  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
-  if(btn)btn.classList.add('active');
-  const panel=document.getElementById('panel-'+name);if(panel)panel.classList.add('active');
-  // Um painel fechado esta em `display:none`, e um `IntersectionObserver`
-  // nunca dispara para ai -- nem com scroll. E aqui, ao abrir, que os
-  // icones que estavam a espera passam a poder ser vistos.
-  if(panel && window._observarIcones) window._observarIcones(panel);
+// ── A página é uma só ───────────────────────────────────────────────────────
+//
+// As secções (Sobre, Revisões, Requisitos...) estão todas à vista, umas por
+// baixo das outras; a barra de cima fica presa ao topo e serve de índice: um
+// clique leva lá, e o scroll diz em qual se está. Uma secção sem nada (um jogo
+// sem conquistas) esconde-se com o separador dela.
+
+function _secaoDe(name){
+  // A galeria grande já está no topo da página; o «Ver tudo» leva até ela.
+  if(name==='galeria') return document.getElementById('sobre-gallery-carousel-widget')||document.getElementById('panel-galeria');
+  return document.getElementById('panel-'+name);
 }
+function _margemDoTopo(){
+  const nav=document.getElementById('content-tabs');
+  if(!nav) return 0;
+  return (parseFloat(getComputedStyle(nav).top)||0)+nav.offsetHeight+14;
+}
+function _marcarSeparador(name){
+  document.querySelectorAll('.content-tab').forEach(t=>t.classList.toggle('active',t.dataset.sec===name));
+}
+let _rolarPara='', _rolarAte=0;
+function switchTab(name,btn){
+  const alvo=_secaoDe(name);
+  if(!alvo) return;
+  _marcarSeparador(name);
+  // Enquanto o scroll suave corre, o separador marcado é o que se escolheu.
+  _rolarPara=name; _rolarAte=Date.now()+900;
+  const topo=alvo.getBoundingClientRect().top+window.scrollY-_margemDoTopo();
+  window.scrollTo({top:Math.max(0,topo),behavior:'smooth'});
+  // Os ícones que esperavam por ser vistos passam a poder sê-lo.
+  if(window._observarIcones) window._observarIcones(alvo);
+  if(name==='reviews') carregarAnalisesUmaVez();
+}
+function _seccoesSincronizar(){
+  document.querySelectorAll('.content-tab[data-sec]').forEach(t=>{
+    const painel=document.getElementById('panel-'+t.dataset.sec);
+    if(painel&&t.dataset.sec!=='galeria') painel.hidden=t.style.display==='none';
+  });
+}
+function _seccaoActual(){
+  if(Date.now()<_rolarAte){ _marcarSeparador(_rolarPara); return; }
+  const limite=_margemDoTopo()+40;
+  let actual='sobre';
+  const visiveis=[...document.querySelectorAll('.content-tab[data-sec]')].filter(t=>t.dataset.sec!=='galeria'&&t.style.display!=='none');
+  for(const t of visiveis){
+    const el=_secaoDe(t.dataset.sec);
+    if(el&&!el.hidden&&el.getBoundingClientRect().top<=limite) actual=t.dataset.sec;
+  }
+  // No fim da página, a última secção conta mesmo que seja curta.
+  if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-4&&visiveis.length) actual=visiveis[visiveis.length-1].dataset.sec;
+  _marcarSeparador(actual);
+}
+(function _paginaContinua(){
+  const nav=document.getElementById('content-tabs');
+  if(!nav) return;
+  _seccoesSincronizar();
+  // Os separadores aparecem quando os dados chegam (`style.display=''`).
+  new MutationObserver(_seccoesSincronizar).observe(nav,{attributes:true,subtree:true,attributeFilter:['style']});
+  // No máximo uma vez a cada 80 ms; o último scroll conta sempre.
+  let espera=0, ultima=0;
+  const rever=()=>{ ultima=Date.now(); _seccaoActual(); nav.classList.toggle('presa',nav.getBoundingClientRect().top<=(parseFloat(getComputedStyle(nav).top)||0)+1); };
+  window.addEventListener('scroll',()=>{
+    clearTimeout(espera);
+    if(Date.now()-ultima>80) rever(); else espera=setTimeout(rever,90);
+  },{passive:true});
+})();
 function switchReq(name,btn){
   document.querySelectorAll('.req-tab').forEach(t=>t.classList.remove('active'));
   document.querySelectorAll('.req-panel').forEach(p=>p.classList.remove('active'));
@@ -2584,3 +2742,234 @@ init = async function(){
   await originalInit();
   await loadDownloadConfig();
 };
+
+// ── Revisões ────────────────────────────────────────────────────────────────
+//
+// Tudo à vista, sem botões para abrir: carrega sozinha quando a secção se
+// aproxima do ecrã. Juntam-se as fontes que respondem:
+//   - o resumo dos jogadores da Steam (vem na ficha do jogo, do SteamSpy);
+//   - o Metacritic da ficha, e o OpenCritic da Wikipédia;
+//   - «o que a crítica disse»: a secção «Reception» da Wikipédia, com as notas
+//     das revistas (CC BY-SA, com a origem e o link do artigo);
+//   - as análises escritas dos jogadores, da Steam ou da GOG, quando há.
+//
+// A Steam recusa as análises escritas a algumas redes (responde com um desvio
+// para a loja); não se contorna. Fica um link de texto para as ler lá. Todo o
+// texto que vem de fora é escapado antes de entrar na página.
+
+let _rvLang = 'all', _rvCursor = '', _rvBusy = false, _rvCarregou = false, _rvFonte = '';
+let _rvPendentes = 0, _rvAlgumaCoisa = false, _rvVigia = null;
+
+/* As frases vão em inglês no código e em português no catálogo, como no resto
+ * da app. Escrevê-las já em português dava meias-traduções: o `js/idioma.js`
+ * compara por prefixo, e «Não foi possível...» ficava «No foi possível...»,
+ * porque «Não» é uma chave do catálogo. */
+const _t = (s) => { try { return (window.LudusI18n && window.LudusI18n.t(s)) || s; } catch(e){ return s; } };
+
+/* Carrega quando a secção fica a menos de um ecrã de distância. */
+function _rvAutomatico(){
+  if(_rvCarregou || _rvVigia) return;
+  const painel = document.getElementById('panel-reviews');
+  if(!painel) return;
+  if(!('IntersectionObserver' in window)){ carregarAnalisesUmaVez(); return; }
+  _rvVigia = new IntersectionObserver((entradas) => {
+    if(entradas.some(e => e.isIntersecting)){
+      _rvVigia.disconnect();
+      carregarAnalisesUmaVez();
+    }
+  }, { rootMargin: '0px 0px 900px 0px' });
+  _rvVigia.observe(painel);
+}
+
+function carregarAnalisesUmaVez(){
+  if(_rvCarregou || !_gameId) return;
+  _rvCarregou = true;
+  if(_rvVigia){ _rvVigia.disconnect(); }
+  _rvAlgumaCoisa = !!document.querySelector('#rv-resumos .rv-cartao:not([style*="none"])');
+  _rvPendentes = 2;
+  _rvLinks();
+  _rvCritica().finally(_rvTerminou);
+  carregarAnalises('all').finally(_rvTerminou);
+}
+
+function _rvTerminou(){
+  if(--_rvPendentes > 0) return;
+  const aviso = document.getElementById('rv-carregar');
+  if(!aviso) return;
+  const algo = _rvAlgumaCoisa || !!document.querySelector('#rv-resumos .rv-cartao:not([style*="none"])');
+  aviso.textContent = algo ? '' : _t('No reviews found for this game yet.');
+  aviso.hidden = algo;
+}
+
+/* Um cartão com a nota de um agregador (Metacritic, OpenCritic). */
+function _rvCartaoCritico(id, nome, nota, valor, url){
+  const el = document.getElementById(id);
+  if(!el || !nota) return;
+  const n = Number(valor);
+  const cor = !isFinite(n) || n <= 0 ? 'neutra' : n >= 75 ? 'boa' : n >= 50 ? 'media' : 'ma';
+  const ligacao = /^https:\/\//i.test(url || '')
+    ? `<a class="rv-cartao-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(_t('See the reviews'))} ↗</a>` : '';
+  el.innerHTML = `<div class="rv-cartao-tit">${esc(nome)}</div>
+    <div class="rv-agregador"><span class="rv-agregador-nota ${cor}">${esc(nota)}</span>
+    <span class="rv-agregador-txt">${esc(_t('Critics score'))}${ligacao ? '<br>' + ligacao : ''}</span></div>`;
+  el.style.display = '';
+}
+
+/* «O que a crítica disse», da Wikipédia. */
+async function _rvCritica(){
+  const nome = (_gameData && _gameData.name) || '';
+  if(!nome) return;
+  const lingua = ['pt', 'br'].includes(window.LudusI18n && window.LudusI18n.language) ? 'pt' : 'en';
+  let d = null;
+  try{
+    d = await api('/api/game/' + _gameId + '/critica?name=' + encodeURIComponent(nome) + '&lang=' + lingua);
+  }catch(e){}
+  if(!d || !d.ok || !d.encontrado) return;
+  for(const a of d.agregadores || []){
+    const numero = parseFloat(String(a.nota).replace(',', '.'));
+    if(/metacritic/i.test(a.nome) && document.getElementById('rv-metacritic').style.display === 'none'){
+      const sobre100 = /\/\s*100/.test(a.nota) ? numero : NaN;
+      if(isFinite(sobre100)) _rvCartaoCritico('rv-metacritic', 'Metacritic', String(sobre100), sobre100, '');
+    }else if(/opencritic/i.test(a.nome)){
+      _rvCartaoCritico('rv-opencritic', 'OpenCritic', a.nota.replace(/\s*recommend(ed)?\b/i, ''), numero, '');
+      const txt = document.querySelector('#rv-opencritic .rv-agregador-txt');
+      if(txt && /%/.test(a.nota)) txt.textContent = _t('of critics recommend it');
+    }
+  }
+  const chips = (d.notas || []).map(n =>
+    `<span class="rv-chip"><span class="rv-chip-nome">${esc(n.nome)}</span><span class="rv-chip-nota">${esc(n.nota)}</span></span>`).join('');
+  const paragrafos = (d.paragrafos || []).map(p => `<p>${esc(p)}</p>`).join('');
+  if(!chips && !paragrafos) return;
+  document.getElementById('rv-chips').innerHTML = chips;
+  document.getElementById('rv-paragrafos').innerHTML = paragrafos;
+  const url = /^https:\/\/[a-z]{2}\.wikipedia\.org\//.test(d.url || '') ? d.url : '';
+  document.getElementById('rv-fonte').innerHTML = esc(_t('Source:')) + ' '
+    + (url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Wikipedia — ${esc(d.titulo || '')}</a>` : 'Wikipedia')
+    + ' · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>';
+  document.getElementById('rv-critica').hidden = false;
+  _rvAlgumaCoisa = true;
+}
+
+/* O caminho para as análises na loja, em texto pequeno, sem ser um beco. */
+function _rvLinks(){
+  const el = document.getElementById('rv-links');
+  if(!el || !_gameId || !/^\d+$/.test(String(_gameId))) return;
+  el.innerHTML = `<a href="https://steamcommunity.com/app/${esc(_gameId)}/reviews/" target="_blank" rel="noopener noreferrer">${esc(_t('All player reviews on Steam'))} ↗</a>`;
+}
+
+function _rvData(ts){
+  if(!ts) return '';
+  const d = new Date(ts * 1000);
+  const local = (window.LudusI18n && window.LudusI18n.locale) || 'pt-PT';
+  return isNaN(d.getTime()) ? '' : d.toLocaleDateString(local,{day:'2-digit',month:'short',year:'numeric'});
+}
+
+function _rvEstrelas(n){
+  const cheias = Math.max(0, Math.min(5, Math.round(n || 0)));
+  return '★'.repeat(cheias) + '☆'.repeat(5 - cheias);
+}
+
+function _rvCartao(a){
+  const texto  = esc(a.texto || '').replace(/\n/g, '<br>');
+  const extras = [
+    a.horas > 0 ? a.horas + ' ' + _t('h in game') : '',
+    a.uteis > 0 ? a.uteis + ' ' + _t('found this helpful') : '',
+    a.ofertado ? _t('Free copy') : '',
+    a.verificado ? _t('Verified owner') : '',
+  ].filter(Boolean).join(' · ');
+  // As estrelas são da GOG; a Steam só diz se recomenda ou não.
+  const voto = a.estrelas
+    ? `<span class="rv-estrelas" title="${a.estrelas}/5">${_rvEstrelas(a.estrelas)}</span>`
+    : `<span class="rv-voto">${esc(a.gostou ? _t('Recommends') : _t('Does not recommend'))}</span>`;
+  return `<div class="rv-item ${a.gostou ? 'bom' : 'mau'}">
+    <div class="rv-cab">
+      ${voto}
+      <span class="rv-meta">${esc([a.autor, _rvData(a.quando)].filter(Boolean).join(' · '))}</span>
+    </div>
+    ${a.titulo ? `<div class="rv-titulo">${esc(a.titulo)}</div>` : ''}
+    <div class="rv-texto">${texto}</div>
+    ${extras ? `<div class="rv-rodape">${esc(extras)}</div>` : ''}
+  </div>`;
+}
+
+function _rvResumo(r, fonte){
+  if(!r || !r.total) return '';
+  const loja = fonte === 'gog' ? 'GOG' : 'Steam';
+  const grande = r.media
+    ? r.media.toFixed(1) + '<small>/5</small>'
+    : Math.round((r.positivas / Math.max(r.total, 1)) * 100) + '%';
+  const legenda = r.texto || (_t('Player reviews from') + ' ' + loja);
+  return `<div class="rv-pct">${grande}</div>
+    <div class="rv-resumo-txt"><strong>${esc(legenda)}</strong>
+    <span>${r.total.toLocaleString('pt-PT')} ${esc(_t('reviews on') + ' ' + loja)}</span></div>`;
+}
+
+async function carregarAnalises(lang, btn){
+  if(_rvBusy) return;
+  if(btn){
+    document.querySelectorAll('.rv-lingua').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  _rvLang = lang || 'all';
+  _rvCursor = '';
+  _rvFonte = '';
+  document.getElementById('rv-lista').innerHTML = '';
+  await _rvBuscar(true);
+}
+
+async function maisAnalises(){
+  // Primeiro as que já cá estão; só depois se pede outra página à loja.
+  const escondidas = [...document.querySelectorAll('#rv-lista .rv-a-mais')];
+  if(escondidas.length){
+    escondidas.slice(0, _RV_DE_CADA_VEZ).forEach(el => el.classList.remove('rv-a-mais'));
+    _rvMostrarBotao();
+    return;
+  }
+  await _rvBuscar(false);
+}
+
+async function _rvBuscar(primeira){
+  if(_rvBusy || !_gameId) return;
+  _rvBusy = true;
+  const nota = document.getElementById('rv-nota');
+  const mais = document.getElementById('rv-mais');
+  nota.className = 'rv-nota';
+  nota.textContent = primeira ? '' : _t('Loading reviews…');
+  mais.style.display = 'none';
+  let d = null;
+  try{
+    // O nome vai junto porque a GOG não conhece o AppID da Steam.
+    const nome = (_gameData && _gameData.name) || '';
+    d = await api('/api/game/' + _gameId + '/reviews?lang=' + encodeURIComponent(_rvLang)
+                  + '&cursor=' + encodeURIComponent(_rvCursor)
+                  + '&src=' + encodeURIComponent(_rvFonte)
+                  + '&name=' + encodeURIComponent(nome));
+  }catch(e){}
+  _rvBusy = false;
+  if(!d || !d.ok || !(d.analises || []).length){
+    nota.textContent = '';
+    // Numa língua só pode não haver nenhuma; as outras continuam lá.
+    if(primeira && _rvLang !== 'all') nota.textContent = _t('No reviews in this language.');
+    // Sem texto de lado nenhum, a parte dos jogadores não aparece: ficam o
+    // resumo da Steam, as notas da crítica e o link para a loja.
+    return;
+  }
+  document.getElementById('rv-jogadores').hidden = false;
+  _rvAlgumaCoisa = true;
+  _rvFonte = d.fonte || '';
+  if(primeira) document.getElementById('rv-resumo').innerHTML = _rvResumo(d.resumo, _rvFonte);
+  // Ficam à vista as primeiras; as outras esperam pelo «Mostrar mais», para
+  // a lista não empurrar o resto da página para longe.
+  const lista = document.getElementById('rv-lista');
+  lista.insertAdjacentHTML('beforeend', d.analises.map((a, k) =>
+    _rvCartao(a).replace('class="rv-item ', 'class="rv-item ' + (primeira && k >= _RV_DE_CADA_VEZ ? 'rv-a-mais ' : ''))).join(''));
+  nota.textContent = '';
+  _rvCursor = d.proxima || '';
+  _rvMostrarBotao();
+}
+
+const _RV_DE_CADA_VEZ = 6;
+function _rvMostrarBotao(){
+  const escondidas = document.querySelectorAll('#rv-lista .rv-a-mais').length;
+  document.getElementById('rv-mais').style.display = (escondidas || _rvCursor) ? '' : 'none';
+}

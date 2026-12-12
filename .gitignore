@@ -60,3 +60,6 @@ temp/
 .pytest_cache/
 sl_config.json
 sl_app_settings.json
+
+# Rascunhos locais; não incluir no repositório.
+.notas-locais/

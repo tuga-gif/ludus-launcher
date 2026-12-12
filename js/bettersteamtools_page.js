@@ -179,10 +179,18 @@
     });
   });
 
-  el('bst-steam-alterar').addEventListener('click', function(){
-    var caminho = prompt('Introduz o caminho para a pasta do Steam (ex: C:\\Program Files (x86)\\Steam):');
+  // No Electron o `prompt()` não existe: a pasta escolhe-se no diálogo nativo.
+  function escolherPastaDoSteam(){
+    if (window.electronAPI && typeof window.electronAPI.escolherPasta === 'function') {
+      return window.electronAPI.escolherPasta('');
+    }
+    return Promise.resolve(prompt('Introduz o caminho para a pasta do Steam (ex: C:\\Program Files (x86)\\Steam):'));
+  }
+
+  el('bst-steam-alterar').addEventListener('click', async function(){
+    var caminho = await escolherPastaDoSteam();
     if (!caminho) return;
-    
+
     pedir('/api/bettersteamtools/pasta-steam', { caminho: caminho }).then(function(res){
       if (res.ok) {
         mostrarAlerta('Pasta do Steam alterada com sucesso!', true);

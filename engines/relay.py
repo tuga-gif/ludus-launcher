@@ -14,6 +14,14 @@ _UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
        "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")
 
 
+def _pastas_extra():
+    pastas = [os.path.join(os.path.expanduser("~"), ".subludus")]
+    local = os.environ.get("LOCALAPPDATA")
+    if local:
+        pastas.append(os.path.join(local, "Programs", "LudusLauncher", "resources"))
+    return pastas
+
+
 def _find_aria2c():
     is_win = platform.system() == "Windows"
     name = "aria2c.exe" if is_win else "aria2c"
@@ -34,6 +42,13 @@ def _find_aria2c():
     found = shutil.which(name)
     if found:
         return found
+
+    # O que o backend descarrega sozinho quando falta, e a cópia que vem com o
+    # Ludus instalado -- é a que a versão de desenvolvimento acaba por usar.
+    for pasta in _pastas_extra():
+        cand = os.path.join(pasta, name)
+        if os.path.isfile(cand):
+            return cand
 
     if is_win:
         for p in (r"C:\Program Files\aria2\aria2c.exe", r"C:\aria2\aria2c.exe"):

@@ -38,6 +38,11 @@ If you just want to use the launcher, get the installer from the
   sources.
 - `achievement_watcher.py`, `conquistas_*.py` — achievements.
 - `temas*.py` — themes.
+- `tv_page.py`, `js/tv_*.js` — TV mode, made for a controller and the big
+  screen.
+- `js/idioma*.js`, `config/idiomas.json` — the translations (English,
+  Portuguese, Brazilian Portuguese, Spanish, French and Russian).
+- `gog_api.py`, `criticas_wikipedia.py` — GOG prices and game reviews.
 - `js/`, `css/`, `img/`, `sons/` — the interface.
 
 ## What is not included

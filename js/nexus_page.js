@@ -100,9 +100,15 @@ async function carregarCatalogo(forcar = false) {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     catalogData = await res.json();
 
+    if (catalogData && catalogData.semLinks) {
+      catalogData = null;
+      pedirLink();
+      return;
+    }
     if (!catalogData || !catalogData.ok) {
       throw new Error(catalogData?.error || 'Erro ao obter dados');
     }
+    document.body.classList.remove('sem-links');
 
     preencherContagens();
     selecionarCategoria(currentCategory);
@@ -135,6 +141,118 @@ function mostrarErroCatalogo(err) {
   emptyState.hidden = false;
   showToast(`Catálogo indisponível: ${err.message}`, true);
 }
+
+// ── LINKS DO CATÁLOGO ────────────────────────────────────────────────────────
+// O Ludus não traz o link do catálogo: quem usa a página cola-o, e o backend
+// experimenta-o antes de o guardar (em ~/.subludus/ghostpass_links.json).
+const btnLinks = document.getElementById('btnLinks');
+const painelLinks = document.getElementById('painelLinks');
+const listaLinks = document.getElementById('listaLinks');
+const formLink = document.getElementById('formLink');
+const inputLink = document.getElementById('inputLink');
+const btnGuardarLink = document.getElementById('btnGuardarLink');
+const linksEstado = document.getElementById('linksEstado');
+const linksErro = document.getElementById('linksErro');
+let linksGuardados = [];
+
+function mostrarPainelLinks(aberto) {
+  painelLinks.hidden = !aberto;
+  btnLinks.setAttribute('aria-expanded', aberto ? 'true' : 'false');
+  if (aberto) {
+    lerLinks();
+    inputLink.focus();
+  }
+}
+
+// Sem link nenhum a página não tem nada para mostrar além do sítio onde o pôr.
+function pedirLink() {
+  document.body.classList.add('sem-links');
+  gamesGrid.innerHTML = '';
+  gamesGrid.setAttribute('aria-busy', 'false');
+  countBadge.textContent = '';
+  categoriaTitulo.textContent = 'GhostPass';
+  categoriaResumo.textContent = 'Paste a catalogue link to see the games.';
+  mostrarArteDaCategoria('');
+  mostrarPainelLinks(true);
+}
+
+async function lerLinks() {
+  try {
+    const res = await fetch('/api/nexus/links');
+    const dados = await res.json();
+    linksGuardados = Array.isArray(dados.links) ? dados.links : [];
+  } catch (e) {
+    linksGuardados = [];
+  }
+  desenharLinks();
+}
+
+function desenharLinks() {
+  listaLinks.innerHTML = '';
+  listaLinks.hidden = linksGuardados.length === 0;
+  linksGuardados.forEach((url, i) => {
+    const li = document.createElement('li');
+    li.className = 'nexus-link-item';
+    const texto = document.createElement('span');
+    texto.className = 'nexus-link-url';
+    texto.textContent = url;
+    texto.title = url;
+    const remover = document.createElement('button');
+    remover.type = 'button';
+    remover.className = 'nexus-link-remover';
+    remover.setAttribute('aria-label', 'Remove this link');
+    remover.title = 'Remove this link';
+    remover.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    remover.addEventListener('click', () => {
+      guardarLinks(linksGuardados.filter((_, j) => j !== i));
+    });
+    li.append(texto, remover);
+    listaLinks.appendChild(li);
+  });
+}
+
+async function guardarLinks(links) {
+  linksErro.hidden = true;
+  linksEstado.hidden = false;
+  linksEstado.textContent = 'Checking the link…';
+  btnGuardarLink.disabled = true;
+  try {
+    const res = await fetch('/api/nexus/links', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ links }),
+    });
+    const dados = await res.json();
+    if (!dados.ok) throw new Error(dados.error || 'HTTP ' + res.status);
+    linksGuardados = dados.links || [];
+    desenharLinks();
+    inputLink.value = '';
+    linksEstado.hidden = true;
+    if (linksGuardados.length) {
+      document.body.classList.remove('sem-links');
+      mostrarPainelLinks(false);
+      showToast('Link saved. Loading the games…');
+    }
+    carregarCatalogo(true);
+  } catch (err) {
+    linksEstado.hidden = true;
+    linksErro.textContent = err.message;
+    linksErro.hidden = false;
+  } finally {
+    btnGuardarLink.disabled = false;
+  }
+}
+
+formLink.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const url = inputLink.value.trim();
+  if (!url) { inputLink.focus(); return; }
+  guardarLinks([...linksGuardados.filter(l => l !== url), url]);
+});
+
+btnLinks.addEventListener('click', () => {
+  mostrarPainelLinks(painelLinks.hidden);
+});
 
 function preencherContagens() {
   appsContainer.querySelectorAll('.nexus-app').forEach(btn => {

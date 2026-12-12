@@ -10,6 +10,7 @@ BIBLIOTECA_HTML = r"""<!DOCTYPE html>
 <link rel="stylesheet" href="/css/biblioteca_page.css">
 <link rel="stylesheet" href="/css/biblioteca_consolas.css">
 <link rel="stylesheet" href="/css/store-ui.css"><link rel="stylesheet" href="/css/consola.css">
+<link rel="stylesheet" href="/css/novidades.css">
 </head>
 <body>
 <div id="root">
@@ -60,9 +61,9 @@ BIBLIOTECA_HTML = r"""<!DOCTYPE html>
       </div>
       <div id="sb-lists"></div>
       <div id="sb-list"></div>
-      <button id="sb-import-steam" onclick="importSteamLibrary(this)" title="Import games installed through Steam">
+      <button id="sb-import-steam" onclick="importSteamLibrary(this)" title="Import games installed through Steam and Epic Games">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>
-        Import from Steam
+        Import from Steam and Epic
       </button>
     </aside>
 
@@ -362,36 +363,235 @@ BIBLIOTECA_HTML = r"""<!DOCTYPE html>
 </div>
 
 
-<!-- ── Boas-vindas à 1.9 ─────────────────────────────────────────────────
-     Aparece uma vez por computador, a toda a gente, contas antigas
-     incluidas: a marca de "ja vi" vive no localStorage e nao na conta.
-     Fechar no X, no botao ou com Esc guarda a marca. -->
+<!-- ── Novidades da 2.0 ────────────────────────────────────────────────────
+     Um tour pelas novidades, um capítulo por ecrã: à esquerda um palco com
+     uma demonstração em que se pode mexer, à direita o texto. Aparece uma vez
+     por computador (a marca vive no localStorage, não na conta). Quem o
+     conduz é o js/novidades.js; os textos são traduzidos pelo catálogo, como
+     o resto da página, por isso cada frase tem de existir lá tal e qual. -->
 <div id="upd-back" hidden>
   <div id="upd-card" role="dialog" aria-modal="true" aria-labelledby="upd-title">
-    <button id="upd-x" onclick="fecharNovidades()" aria-label="Fechar">&times;</button>
+    <button type="button" id="upd-x" onclick="fecharNovidades()" aria-label="Close">&times;</button>
 
-    <div id="upd-hero" aria-hidden="true">
-      <div class="upd-halo"></div>
-      <img class="upd-logo" src="/img/logo_ludus.png" alt="">
-      <div class="upd-versao">1.9</div>
+    <div class="rc-slides" aria-live="polite">
+
+      <!-- 0 · Entrada: o 1.9 roda até ao 2.0 -->
+      <section class="rc-slide rc-slide-hero is-on" data-capitulo="Ludus 2.0">
+        <div class="rc-palco rc-palco-hero" aria-hidden="true">
+          <div class="rc-halo"></div>
+          <img class="rc-logo" src="/img/logo_ludus.png" alt="">
+          <div class="rc-odo" translate="no">
+            <span class="rc-roda"><span>1</span><span>2</span></span><span class="rc-ponto">.</span><span class="rc-roda"><span>9</span><span>0</span></span>
+          </div>
+          <div class="rc-faiscas"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="rc-texto">
+          <h1 id="upd-title" class="rc-titulo">Welcome to Ludus 2.0</h1>
+          <p class="rc-lead">Ludus now brings your friends along: voice calls, rankings with levels, notifications and a Community you can open on the TV.</p>
+          <div class="rc-acoes">
+            <button type="button" class="rc-btn rc-btn-forte" data-rc="seguinte">Show me what's new</button>
+            <button type="button" class="rc-btn rc-btn-leve" onclick="fecharNovidades()">Skip</button>
+          </div>
+          <p class="rc-dica">Use the arrow keys to move between chapters.</p>
+        </div>
+      </section>
+
+      <!-- 1 · Chamadas de voz -->
+      <section class="rc-slide" data-capitulo="Voice calls" hidden>
+        <div class="rc-palco rc-palco-voz">
+          <div class="rc-voz-grelha">
+            <button type="button" class="rc-voz-pessoa" data-nome="Rita" style="--cor:#e0607e"><span class="rc-av" translate="no">R</span><span class="rc-voz-nome" translate="no">Rita</span></button>
+            <button type="button" class="rc-voz-pessoa" data-nome="Tiago" style="--cor:#4f8df5"><span class="rc-av" translate="no">T</span><span class="rc-voz-nome" translate="no">Tiago</span></button>
+            <button type="button" class="rc-voz-pessoa" data-nome="Inês" style="--cor:#f2a93b"><span class="rc-av" translate="no">I</span><span class="rc-voz-nome" translate="no">Inês</span></button>
+            <button type="button" class="rc-voz-pessoa rc-voz-eu" data-nome="eu" style="--cor:#37d67a"><span class="rc-av" data-i18n-html="recap.you">You</span><span class="rc-voz-nome" data-i18n-html="recap.you">You</span><span class="rc-voz-mudo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3l18 18M9 9v3a3 3 0 0 0 5.1 2.1M15 9.3V5a3 3 0 0 0-5.9-.7M19 11a7 7 0 0 1-1.1 3.7M5 11a7 7 0 0 0 11.3 5.5M12 18v3"/></svg></span></button>
+            <div class="rc-voz-ecra" aria-hidden="true"><span>Your screen</span></div>
+          </div>
+          <div class="rc-voz-barra">
+            <button type="button" class="rc-voz-ctl" data-rc="mic" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Mute</span></button>
+            <button type="button" class="rc-voz-ctl" data-rc="ecra" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span>Share screen</span></button>
+          </div>
+          <p class="rc-palco-dica">Click someone to hear them talk</p>
+        </div>
+        <div class="rc-texto">
+          <h2 class="rc-titulo">Voice calls</h2>
+          <p class="rc-lead">Talk while you play, right inside the Community.</p>
+          <ul class="rc-lista">
+            <li>Public calls anyone can join, or private ones with an 8-character code</li>
+            <li>Share a screen or a window, with your PC's sound</li>
+            <li>Up to 8 people, with voice going straight from player to player</li>
+          </ul>
+          <a class="rc-link" href="/comunidade">Open the Community</a>
+        </div>
+      </section>
+
+      <!-- 2 · Amigos e notificações -->
+      <section class="rc-slide" data-capitulo="Friends and notifications" hidden>
+        <div class="rc-palco rc-palco-amigos">
+          <div class="rc-sino-linha">
+            <div class="rc-amigo">
+              <span class="rc-av" style="--cor:#e0607e" translate="no">R</span>
+              <span class="rc-amigo-txt"><b translate="no">Rita</b><small><i class="rc-online"></i><span>Playing now</span></small></span>
+              <button type="button" class="rc-btn-mini" data-rc="pedido">Add friend</button>
+            </div>
+            <div class="rc-sino" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg>
+              <span class="rc-sino-n" hidden translate="no">0</span>
+            </div>
+          </div>
+          <ol class="rc-notifs" aria-live="polite"></ol>
+          <p class="rc-palco-dica">Send Rita a friend request</p>
+        </div>
+        <div class="rc-texto">
+          <h2 class="rc-titulo">Friends and notifications</h2>
+          <p class="rc-lead">See who is online and what they are playing, and never miss a reply.</p>
+          <ul class="rc-lista">
+            <li>Send, accept or decline friend requests</li>
+            <li>A Friends tab in the feed, with only your friends' posts</li>
+            <li>Comment on any post and get told about likes, comments and call invites</li>
+          </ul>
+          <a class="rc-link" href="/comunidade">Open the Community</a>
+        </div>
+      </section>
+
+      <!-- 3 · Rankings com níveis -->
+      <section class="rc-slide" data-capitulo="Rankings with levels" hidden>
+        <div class="rc-palco rc-palco-rank">
+          <div class="rc-podio" aria-hidden="true">
+            <div class="rc-degrau rc-prata"><span class="rc-av" translate="no">T</span><i translate="no">2</i></div>
+            <div class="rc-degrau rc-ouro"><span class="rc-av" translate="no">R</span><i translate="no">1</i></div>
+            <div class="rc-degrau rc-bronze"><span class="rc-av" translate="no">I</span><i translate="no">3</i></div>
+          </div>
+          <div class="rc-nivel">
+            <div class="rc-nivel-topo"><span class="rc-nivel-n"><span>Level</span> <b translate="no">1</b></span><span class="rc-nivel-falta"><b translate="no">100</b> <span>points to the next level</span></span></div>
+            <div class="rc-nivel-barra"><i></i></div>
+            <div class="rc-subiu" aria-live="polite"></div>
+          </div>
+          <div class="rc-raras">
+            <button type="button" class="rc-rara" data-pontos="50" style="--cor:#f0c14b"><span>Legendary</span><b translate="no">+50</b></button>
+            <button type="button" class="rc-rara" data-pontos="25" style="--cor:#b57bff"><span>Very rare</span><b translate="no">+25</b></button>
+            <button type="button" class="rc-rara" data-pontos="12" style="--cor:#4f8df5"><span>Rare</span><b translate="no">+12</b></button>
+            <button type="button" class="rc-rara" data-pontos="5" style="--cor:#37d67a"><span>Uncommon</span><b translate="no">+5</b></button>
+            <button type="button" class="rc-rara" data-pontos="2" style="--cor:#9aa0aa"><span>Common</span><b translate="no">+2</b></button>
+          </div>
+          <p class="rc-palco-dica">Unlock achievements to level up</p>
+        </div>
+        <div class="rc-texto">
+          <h2 class="rc-titulo">Rankings with levels</h2>
+          <p class="rc-lead">Every achievement now counts. The rarer it is, the faster you level up.</p>
+          <ul class="rc-lista">
+            <li>A podium for the top three, in gold, silver and bronze</li>
+            <li>Your own position is always shown, even outside the top 20</li>
+            <li>Rankings for play time, time in Ludus and achievements</li>
+          </ul>
+          <a class="rc-link" href="/comunidade">See the rankings</a>
+        </div>
+      </section>
+
+      <!-- 4 · Modo TV -->
+      <section class="rc-slide" data-capitulo="TV mode" hidden>
+        <div class="rc-palco rc-palco-tv">
+          <div class="rc-tv">
+            <div class="rc-tv-ecra" data-modo="comunidade">
+              <div class="rc-tv-comunidade">
+                <div class="rc-tv-cab"><span translate="no">LUDUS</span><span>Community</span></div>
+                <div class="rc-tv-tiles">
+                  <div class="rc-tv-tile is-foco"><b>Feed</b></div>
+                  <div class="rc-tv-tile"><b>Rankings</b></div>
+                  <div class="rc-tv-tile"><b>Playing now</b></div>
+                </div>
+              </div>
+              <div class="rc-tv-descanso">
+                <div class="rc-tv-arte"></div>
+                <div class="rc-tv-hora"><b translate="no">--:--</b><span translate="no"></span></div>
+              </div>
+            </div>
+          </div>
+          <div class="rc-tv-modos" role="group" aria-label="TV mode">
+            <button type="button" class="rc-btn-mini is-on" data-tv="comunidade" aria-pressed="true">Community</button>
+            <button type="button" class="rc-btn-mini" data-tv="descanso" aria-pressed="false">Screen saver</button>
+          </div>
+        </div>
+        <div class="rc-texto">
+          <h2 class="rc-titulo">TV mode goes social</h2>
+          <p class="rc-lead">The Community comes to the TV, and the screen saver shows off your games.</p>
+          <ul class="rc-lista">
+            <li>Feed, likes, rankings and Playing now, all with the controller</li>
+            <li>After 30 seconds idle, your games fill the screen, with the time</li>
+            <li>A new backlight on the TV start screen, lighter on the processor</li>
+          </ul>
+          <a class="rc-link" href="/tv">Open TV mode</a>
+        </div>
+      </section>
+
+      <!-- 5 · Biblioteca e downloads -->
+      <section class="rc-slide" data-capitulo="Library and downloads" hidden>
+        <div class="rc-palco rc-palco-lib">
+          <button type="button" class="rc-btn-mini rc-importar" data-rc="importar">Import from Steam and Epic</button>
+          <ul class="rc-lib-lista" aria-live="polite"></ul>
+          <div class="rc-motores">
+            <span class="rc-motor"><i></i><b translate="no">libtorrent</b><span>Ready</span></span>
+            <span class="rc-motor"><i></i><b translate="no">aria2</b><span>Ready</span></span>
+          </div>
+        </div>
+        <div class="rc-texto">
+          <h2 class="rc-titulo">Library and downloads</h2>
+          <p class="rc-lead">Your Epic games join the library, and downloads remember where you got them.</p>
+          <ul class="rc-lista">
+            <li>Importing from Steam and Epic now brings your installed Epic games, covers included</li>
+            <li>The source you used last time comes first, marked Last one you used</li>
+            <li>libtorrent and aria2 now come installed with Ludus</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 6 · Línguas -->
+      <section class="rc-slide" data-capitulo="Six languages" hidden>
+        <div class="rc-palco rc-palco-lingua">
+          <div class="rc-ola" translate="no" aria-live="polite">Olá!</div>
+          <div class="rc-linguas" translate="no">
+            <button type="button" class="rc-btn-mini is-on" data-ola="Olá!">Português</button>
+            <button type="button" class="rc-btn-mini" data-ola="Hello!">English</button>
+            <button type="button" class="rc-btn-mini" data-ola="Oi, tudo bem?">Português (Brasil)</button>
+            <button type="button" class="rc-btn-mini" data-ola="¡Hola!">Español</button>
+            <button type="button" class="rc-btn-mini" data-ola="Bonjour !">Français</button>
+            <button type="button" class="rc-btn-mini" data-ola="Привет!">Русский</button>
+          </div>
+        </div>
+        <div class="rc-texto">
+          <h2 class="rc-titulo">Six languages</h2>
+          <p class="rc-lead">Ludus now also speaks Brazilian Portuguese, Spanish, French and Russian.</p>
+          <ul class="rc-lista">
+            <li>Choose yours in Settings or in the TV mode settings</li>
+            <li>Each language only loads for whoever picks it, so Ludus stays light</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 7 · Fim -->
+      <section class="rc-slide rc-slide-fim" data-capitulo="All set" hidden>
+        <div class="rc-palco rc-palco-fim">
+          <ul class="rc-checklist"></ul>
+        </div>
+        <div class="rc-texto">
+          <h2 class="rc-titulo">You're all set</h2>
+          <p class="rc-lead">That's Ludus 2.0. Thanks for playing with us.</p>
+          <div class="rc-acoes">
+            <button type="button" class="rc-btn rc-btn-forte" onclick="fecharNovidades()">Let's play</button>
+          </div>
+          <p class="rc-assin">— Equipa Ludus</p>
+        </div>
+      </section>
     </div>
 
-    <div id="upd-corpo">
-      <div class="upd-kicker">New version</div>
-      <h1 id="upd-title">Welcome to Ludus 1.9</h1>
-      <p class="upd-lead">Thanks for being here. This is what's new:</p>
-      <ul class="upd-lista">
-        <li><strong>Consoles</strong> GameBase games play inside Ludus, with a Consoles tab in the library</li>
-        <li><strong>Search</strong> the store and the GameBase show results with filters and sorting</li>
-        <li><strong>GhostPass</strong> redesigned, with a tile for each publisher</li>
-        <li><strong>GameBase</strong> every cover is back, and search is much faster</li>
-        <li><strong>Esc</strong> goes back to the page you were on, from anywhere</li>
-      </ul>
-      <button class="upd-ok" onclick="fecharNovidades()">Let's play</button>
-      <div class="upd-assin">— Equipa Ludus</div>
-    </div>
+    <nav class="rc-rodape" aria-label="Chapters">
+      <button type="button" class="rc-nav" data-rc="anterior" aria-label="Previous chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <div class="rc-segmentos"></div>
+      <button type="button" class="rc-nav" data-rc="seguinte" aria-label="Next chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    </nav>
   </div>
 </div>
+
+<script src="/js/novidades.js" defer></script>
 
 <script src="/js/ludus_img.js" defer></script>
 <script src="/js/biblioteca_page.js" defer></script>

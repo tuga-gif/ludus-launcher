@@ -712,6 +712,10 @@ def start_romspedia_download(
         "error":    None,
         "method":   None,
         "save_dir": resolved_save_dir,
+        # Quem é: o modo TV mostra os que estão a descer junto dos jogos de consola.
+        "game_name": game_name,
+        "platform": consola,
+        "started": time.time(),
     }
 
     def _run():
@@ -773,6 +777,21 @@ def start_romspedia_download(
     threading.Thread(target=_run, daemon=True, name=f"RomDL_{gid}").start()
     return {"status": "started", "gid": gid, "url": None, "file": None,
             "save_path": None, "save_dir": resolved_save_dir}
+
+
+def list_downloads() -> list:
+    """Os que ainda estão a descer, e os que falharam há pouco (10 min)."""
+    agora, saem = time.time(), []
+    for gid, info in list(_active_downloads.items()):
+        estado = info.get("status")
+        if estado == "complete" or not info.get("game_name"):
+            continue
+        if estado == "error" and agora - (info.get("started") or 0) > 600:
+            continue
+        saem.append({"gid": gid, "name": info.get("game_name"), "platform": info.get("platform"),
+                     "status": estado, "progress": info.get("progress") or 0,
+                     "speed": info.get("speed"), "error": info.get("error")})
+    return saem
 
 
 def get_download_status(gid: str) -> dict:
@@ -1835,6 +1854,10 @@ def register_gamebase_routes(app):
         )
         return jsonify(result), (400 if result.get("status") == "error" else 200)
 
+
+    @app.route("/api/gamebase/downloads")
+    def api_gamebase_downloads():
+        return jsonify({"ok": True, "downloads": list_downloads()})
 
     @app.route("/api/gamebase/status")
     def api_gamebase_status():

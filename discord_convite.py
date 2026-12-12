@@ -17,6 +17,10 @@ quando o módulo carrega.
 
 CONVITE_DISCORD = "https://discord.gg/NMEhFmRnYy"
 
+# O servidor a que o convite leva. Um convite novo para o mesmo servidor não
+# muda isto; mudar de servidor, sim -- e então mudam os dois.
+SERVIDOR_DISCORD = "1322334240561430641"
+
 # O que as cadeias em bruto escrevem no lugar do endereço.
 MARCADOR_CONVITE = "__CONVITE_DISCORD__"
 

@@ -86,10 +86,17 @@ def config(jogo_id):
         if not s:
             return jsonify({"ok": False, "error": "Jogo desconhecido"}), 404
         
-        dados = request.get_json() or {}
-        # Para jogos instalados, apenas validar campos básicos
+        dados = request.get_json(silent=True)
+        if not isinstance(dados, dict):
+            return jsonify({"ok": False, "error": "Pedido inválido"}), 400
+        # Jogos instalados não têm esquema de campos: guarda-se só o que é
+        # simples e pequeno, para o ficheiro de configuração não crescer sem
+        # fim com o que um pedido qualquer lá mandar.
         if jogo_id not in JOGOS:
-            return jsonify(gestor.guardar_config(jogo_id, dados))
+            limpo = {str(k)[:40]: (v[:500] if isinstance(v, str) else v)
+                     for k, v in list(dados.items())[:30]
+                     if isinstance(v, (str, int, float, bool)) or v is None}
+            return jsonify(gestor.guardar_config(jogo_id, limpo))
         
         c_limpo, erros = validar(jogo_id, dados)
         if erros:

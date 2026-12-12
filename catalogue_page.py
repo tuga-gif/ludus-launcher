@@ -19,7 +19,7 @@ CATALOGUE_HTML = r'''<!DOCTYPE html>
 
 <link rel="stylesheet" href="/css/theme.css">
 <link rel="stylesheet" href="/css/catalogue_page.css">
-<link rel="stylesheet" href="/css/loja_store.css"><link rel="stylesheet" href="/css/consola.css">
+<link rel="stylesheet" href="/css/loja_store.css"><link rel="stylesheet" href="/css/gta6_page.css"><link rel="stylesheet" href="/css/consola.css">
 </head>
 <body class="ls-root">
 
@@ -48,6 +48,16 @@ CATALOGUE_HTML = r'''<!DOCTYPE html>
     <button class="ls-jump" onclick="jumpTo('ls-cat-section')">Categories</button>
     <button class="ls-jump" onclick="jumpTo('ls-grid-anchor')">All games</button>
   </div>
+
+  <!-- GTA VI: não está no catálogo, tem página própria (gta6_page.py) -->
+  <a class="ls-gta6-banner" id="ls-gta6-banner" href="/gta-vi" aria-label="Grand Theft Auto VI">
+    <img src="/img/gta6_destaque.jpg" alt="" loading="lazy">
+    <span class="ls-gta6-copia">
+      <span class="g6-banner-titulo" translate="no"><small>Grand Theft Auto</small><strong>VI</strong></span>
+      <span class="ls-gta6-linha">Out on PS5 and Xbox Series X|S. Not on PC yet.</span>
+    </span>
+    <svg class="ls-gta6-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+  </a>
 
   <!-- HERO -->
   <div class="ls-hero" id="ls-main-hero" onclick="mainHeroAction('detail')">

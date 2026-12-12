@@ -192,3 +192,9 @@ html,body{width:100%;height:100%;overflow:hidden;
   #main{padding:28px 20px 60px;}
 }
 
+
+/* "Manter animações": apagada enquanto as animações estiverem desligadas,
+   e o aviso de que o Windows as cortou em cor de alerta. */
+.row.desligada{opacity:.45;}
+.row.desligada .toggle{pointer-events:none;}
+#anim-windows-aviso{color:var(--sl-warn);}

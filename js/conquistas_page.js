@@ -251,7 +251,7 @@ function renderVitrina(games){
     return;
   }
   secao.hidden = false;
-  nota.textContent = window.LudusI18n?.language === 'pt'
+  nota.textContent = ['pt', 'br'].includes(window.LudusI18n?.language)
     ? `${trofeus.length} troféus · ${games.length} ${games.length === 1 ? 'jogo' : 'jogos'}`
     : 'The rarest ' + trofeus.length + ' you own, of '
       + games.length + (games.length === 1 ? ' game' : ' games');

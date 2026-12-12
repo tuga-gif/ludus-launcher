@@ -1018,3 +1018,178 @@
     transition: none !important;
   }
 }
+
+/* ── LINKS DO CATÁLOGO ─────────────────────────────────────────────────── */
+/* O Ludus não traz o link do catálogo: cola-se aqui. */
+.nexus-btn-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  margin-left: auto;
+  padding: 0 12px;
+  border: 1px solid var(--sl-line-h);
+  border-radius: var(--sl-r-sm);
+  background: color-mix(in srgb, var(--sl-bg) 72%, transparent);
+  color: var(--sl-fg-2);
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+}
+
+.nexus-btn-links:hover,
+.nexus-btn-links[aria-expanded="true"] {
+  border-color: var(--sl-line-a);
+  background: var(--sl-surface-h);
+  color: var(--sl-fg);
+}
+
+.nexus-links {
+  max-width: 640px;
+  margin: 8px 0 32px;
+  padding: 24px;
+  border: 1px solid var(--sl-line-h);
+  border-radius: var(--sl-r-md, 12px);
+  background: color-mix(in srgb, var(--sl-bg-raise, #151518) 88%, transparent);
+  animation: linksEntra 0.25s var(--sl-curve, ease);
+}
+
+@keyframes linksEntra {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.nexus-links-titulo {
+  margin: 0 0 6px;
+  font-family: var(--bp-display);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--sl-fg);
+}
+
+.nexus-links-texto {
+  margin: 0 0 16px;
+  max-width: 60ch;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--sl-fg-2);
+}
+
+.nexus-links-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.nexus-link-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 38px;
+  padding: 0 6px 0 12px;
+  border: 1px solid var(--sl-line-h);
+  border-radius: var(--sl-r-sm);
+  background: var(--sl-surface-h);
+}
+
+.nexus-link-url {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--sl-type-mono);
+  font-size: 12px;
+  color: var(--sl-fg-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nexus-link-remover {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--sl-r-sm);
+  background: transparent;
+  color: var(--sl-fg-3);
+  cursor: pointer;
+}
+
+.nexus-link-remover:hover {
+  background: var(--sl-surface-a);
+  color: var(--sl-fg);
+}
+
+.nexus-links-form {
+  display: flex;
+  gap: 10px;
+}
+
+.nexus-links-form input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--sl-line-h);
+  border-radius: var(--sl-r-sm);
+  background: color-mix(in srgb, var(--sl-bg) 72%, transparent);
+  color: var(--sl-fg);
+  font-family: var(--sl-type-mono);
+  font-size: 13px;
+}
+
+.nexus-links-form input:focus {
+  outline: none;
+  border-color: var(--sl-fg-2);
+  background: var(--sl-bg-raise);
+}
+
+.nexus-links-form input::placeholder {
+  color: var(--sl-fg-3);
+}
+
+.btn-apply-link {
+  height: 42px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--sl-r-sm);
+  background: var(--sl-fg);
+  color: var(--sl-bg);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.btn-apply-link:hover { opacity: 0.88; }
+.btn-apply-link:disabled { opacity: 0.5; cursor: progress; }
+
+.nexus-links-estado,
+.nexus-links-erro {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.nexus-links-estado { color: var(--sl-fg-3); }
+.nexus-links-erro { color: #ff8a8a; word-break: break-word; }
+
+/* Sem link nenhum não há editoras nem pesquisa: só o sítio onde o colar. */
+.sem-links .nexus-apps,
+.sem-links .nexus-search-box,
+.sem-links .nexus-empty {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nexus-links { animation: none; }
+}
+
+@media (max-width: 560px) {
+  .nexus-links-form { flex-direction: column; }
+  .nexus-btn-links span { display: none; }
+}

@@ -36,8 +36,14 @@ def _pastas_candidatas():
     raiz = os.path.dirname(aqui)
     # Na app instalada, o backend.exe e o motor_torrent.exe ficam lado a lado
     # na pasta resources do Electron — é a primeira pasta da lista.
-    return [os.path.dirname(os.path.abspath(sys.executable)), raiz,
-            os.path.join(raiz, "resources"), aqui]
+    pastas = [os.path.dirname(os.path.abspath(sys.executable)), raiz,
+              os.path.join(raiz, "resources"), aqui]
+    # Em desenvolvimento não há motor compilado na pasta: serve o do Ludus
+    # instalado, que é o mesmo programa.
+    local = os.environ.get("LOCALAPPDATA")
+    if local:
+        pastas.append(os.path.join(local, "Programs", "LudusLauncher", "resources"))
+    return pastas
 
 
 def comando():

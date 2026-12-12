@@ -35,6 +35,8 @@ const HERO_GAMES = ['1091500','1245620','1593500','1174180','271590','292030'];
 // Recomendações e Destaques (Estilo Steam): Call of Duty Black Ops II ao centro, Palworld antes, EA SPORTS FC 24 a seguir
 const REC_FEATURED_GAMES = ['4080220','4435490','4356430','2651280','3764200','2456740','3321460','2406770'];
 
+// O jogo da caixa grande do Spotlight, escolhido à mão (ver tests/test_jogo_do_spotlight.py).
+const SPOTLIGHT = '1145360';
 let allGames = [], filteredGames = [], sourcesData = [];
 let currentGame = null;
 let heroGames = [], heroIdx = 0, heroTimer = null;
@@ -42,6 +44,55 @@ let mainHeroGames = [], mainHeroIdx = 0, mainHeroTimer = null, currentMainHeroGa
 let recGames = [], recIdx = 0, recTimer = null, currentRecGame = null;
 let currentLayout = 'grid', currentFilter = 'all';
 let featGenre = 'All', gridGenre = 'All', _topGenres = [], _rndIdx = 0;
+
+/* ── Voltar ao sítio de onde se saiu ──────────────────────────────────────
+ *
+ * Espreitar um jogo recarrega a loja inteira (o `openDetail` faz
+ * `location.replace`), e ela voltava sempre ao cimo. Quem tinha descido até ao
+ * «Surpreende-me» tinha de descer tudo outra vez a cada jogo que abria -- e o
+ * sorteio mudava pelo caminho, portanto nem era o mesmo jogo que lá estava.
+ *
+ * Guarda-se a altura e o sorteio ao sair, e repõem-se à chegada. O sítio é
+ * lido uma vez só: entrar na loja de propósito começa no cimo, como deve. */
+const _SITIO_DA_LOJA = 'sl_loja_sitio';
+let _sitioDeVolta = null;
+try {
+  _sitioDeVolta = JSON.parse(sessionStorage.getItem(_SITIO_DA_LOJA) || 'null');
+  sessionStorage.removeItem(_SITIO_DA_LOJA);
+} catch (e) {}
+if (_sitioDeVolta && Number.isInteger(_sitioDeVolta.rnd)) _rndIdx = _sitioDeVolta.rnd;
+
+/* Quem rola não é a janela: é o `#ls-page`. Guardar o `window.scrollY` dava
+ * sempre zero. */
+function _rolo() { return document.getElementById('ls-page'); }
+
+window.addEventListener('pagehide', function () {
+  const rolo = _rolo();
+  if (!rolo) return;
+  try {
+    sessionStorage.setItem(_SITIO_DA_LOJA, JSON.stringify({
+      y: Math.round(rolo.scrollTop || 0), rnd: _rndIdx,
+    }));
+  } catch (e) {}
+});
+
+/* As capas chegam depois da grelha e a página vai crescendo: insiste-se até lá
+ * chegar, em vez de saltar uma vez para um sítio que ainda não existe. Se a
+ * pessoa mexer na roda pelo meio, o sítio passa a ser dela. */
+function _voltarAoSitio() {
+  const alvo = _sitioDeVolta && _sitioDeVolta.y, rolo = _rolo();
+  _sitioDeVolta = null;
+  if (!alvo || !rolo) return;
+  let tentativas = 0, desistir = false;
+  const mexeu = () => { desistir = true; };
+  window.addEventListener('wheel', mexeu, { passive: true, once: true });
+  (function por() {
+    if (desistir || tentativas++ > 20) { window.removeEventListener('wheel', mexeu); return; }
+    rolo.scrollTop = alvo;
+    if (Math.abs((rolo.scrollTop || 0) - alvo) > 2) { setTimeout(por, 100); return; }
+    window.removeEventListener('wheel', mexeu);
+  })();
+}
 let activeSourceFilter = null;
 let _renderGen = 0;
 let _onRenderDone = null;
@@ -267,9 +318,10 @@ async function loadGames() {
     setStatus('✅ ' + games.length + ' games loaded');
     initHero(games);
     renderStore();
+    _voltarAoSitio();
   } catch(e) {
     setStatus('⚠ Erro ao carregar catálogo — ' + (e.message || e));
-    safe_print && safe_print('[loadGames] erro:', e);
+    console.error('[loadGames] erro:', e);
   }
 }
 
@@ -602,7 +654,6 @@ window.showHeroSlide = showHeroSlide;
 function syncSearch() {}
 // A pesquisa já não filtra a grelha "All games": tem a vista dela, ao estilo
 // da Steam (js/pesquisa_steam.js), e a grelha fica como estava por baixo.
-let _searchQ = '';
 let _pesquisa = null;
 let _nomesMin = null;
 let _nomesMinDe = null;
@@ -616,6 +667,7 @@ function onSearch(val) {
 
 // Procura pelo nome, com todas as palavras. Os nomes em minúsculas fazem-se
 // uma vez por catálogo: são dezenas de milhares, e a cada tecla.
+// ---- inicio da procura da loja ----
 function _procurarNaLoja(q) {
   if (_nomesMinDe !== allGames) {
     _nomesMin = allGames.map(g => String(g.name || '').toLowerCase());
@@ -629,6 +681,7 @@ function _procurarNaLoja(q) {
   }
   return out;
 }
+// ---- fim da procura da loja ----
 
 function _capaDaPesquisa(el, g) {
   const id = String(g.id || '');
@@ -707,20 +760,8 @@ function jumpTo(id) {
 }
 
 function gridFilteredList() {
-  return allGames.filter(g => {
-    const genreMatch = gridGenre === 'All' || (g.genres||[]).includes(gridGenre);
-    if (!genreMatch) return false;
-    if (!_searchQ) return true;
-    
-    const searchWords = _searchQ.split(/\s+/).filter(w => w.length > 0);
-    const gameName = (g.name||'').toLowerCase();
-    const gameGenres = (g.genres||[]).join(' ').toLowerCase();
-    
-    // Verifica se todas as palavras de pesquisa aparecem no nome ou nos gêneros
-    return searchWords.every(word => {
-      return gameName.includes(word) || gameGenres.includes(word);
-    });
-  });
+  if (gridGenre === 'All') return allGames.slice();
+  return allGames.filter(g => (g.genres || []).includes(gridGenre));
 }
 
 function applyGrid() {
@@ -934,7 +975,10 @@ function renderShowcase(){
   const el = document.getElementById('ls-showcase'); if (!el) return;
   const pool = allGames.slice(0, 24);
   if (!pool.length) { el.innerHTML=''; return; }
-  const big = pool[0], side = pool.slice(1, 6);
+  // Se o escolhido sair do catálogo, cai no primeiro em vez de deixar a caixa vazia.
+  const big = _byIds([SPOTLIGHT])[0] || pool[0];
+  // O grande não pode repetir-se na coluna do lado.
+  const side = pool.filter(g => String(g.id) !== String(big.id)).slice(0, 5);
   el.innerHTML = `
     <div class="ls-show-big" ${_dataAttrs(big,'land')} data-arg0="${esc(big.id)}" onclick="openDetail(this.dataset.arg0)">
       <div class="cover-wrap" data-initial="${_initial(big)}"></div>
@@ -1105,7 +1149,9 @@ function _applyCoverUrl(coverWrap, url, portraitCard) {
 
 const _coverQueue = [];
 let _coverActive = 0;
-const _COVER_MAX = 16;
+// Seis por origem em HTTP/1.1: acima disso o browser enfileira e a ordem
+// (de cima para baixo) deixa de valer.
+const _COVER_MAX = 6;
 function _coverPump() {
   while (_coverActive < _COVER_MAX && _coverQueue.length) {
     const job = _coverQueue.shift();
@@ -1160,16 +1206,22 @@ function _ouvirCapasAtrasadas() {
   });
 }
 
+// A raiz tem de ser o `#ls-page`, que é quem faz scroll: com a janela por raiz
+// o contentor recorta a interseção e os 1200 px de avanço não contam -- as
+// capas só começavam a carregar já no ecrã.
 function _ensureCardObserver() {
   if (_cardCoverObserver) return _cardCoverObserver;
-  _cardCoverObserver = new IntersectionObserver((entries) => {
+  const pagina = document.getElementById('ls-page');
+  const observador = new IntersectionObserver((entries) => {
     for (const e of entries) {
       if (!e.isIntersecting) continue;
-      _cardCoverObserver.unobserve(e.target);
+      observador.unobserve(e.target);
       _loadCardCoverEl(e.target);
     }
-  }, { rootMargin: '1200px 0px', threshold: 0 });
-  return _cardCoverObserver;
+  }, { root: pagina || null, rootMargin: '1200px 0px', threshold: 0 });
+  // Sem o `#ls-page` não se guarda, para não ficar preso à raiz errada.
+  if (pagina) _cardCoverObserver = observador;
+  return observador;
 }
 
 function _loadCardCoverEl(card) {
