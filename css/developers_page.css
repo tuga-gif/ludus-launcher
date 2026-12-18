@@ -100,7 +100,7 @@
       text-transform:uppercase; color:var(--text);
       flex-shrink:0;
     }
-    #brand::after { content:'·'; color:var(--accent); margin-left:2px; font-weight:300; }
+    #brand::after { content:'·'; color:var(--sl-accent-text); margin-left:2px; font-weight:300; }
 
     .tb-sep { width:1px; height:18px; background:var(--border); flex-shrink:0; }
 
@@ -114,7 +114,7 @@
 
     #tb-tag {
       font-family:var(--sl-type-mono);
-      font-size:var(--t-xs); color:var(--accent);
+      font-size:var(--t-xs); color:var(--sl-accent-text);
       letter-spacing:2px; text-transform:uppercase;
       background:color-mix(in srgb, var(--sl-accent) 7%, transparent);
       border:1px solid color-mix(in srgb, var(--sl-accent) 18%, transparent);
@@ -224,7 +224,7 @@
     .card-index {
       font-family:var(--sl-type-mono);
       font-size:9px; letter-spacing:3px;
-      color:color-mix(in srgb,var(--sl-fg) 30%,transparent);
+      color:color-mix(in srgb,var(--sl-on-media) 55%,transparent);
       margin-bottom:6px;
       display:block;
     }
@@ -233,7 +233,7 @@
       font-family:var(--sl-type-display);
       font-size:clamp(13px, 1.2vw, 16px);
       font-weight:600; line-height:1.2;
-      color:color-mix(in srgb,var(--sl-fg) 95%,transparent);
+      color:var(--sl-on-media);
       margin-bottom:8px;
     }
 
@@ -389,7 +389,8 @@
       overflow-y:auto;
       display:flex;
       flex-direction:column;
-      justify-content:center;
+      /* `safe`: numa janela baixa o texto não cabe, e centrado perdia o topo. */
+      justify-content:safe center;
       gap:var(--sp-m);
     }
 
@@ -475,7 +476,7 @@
       white-space:pre;
       overflow-x:auto;
     }
-    .code-block .ck { color:var(--sl-accent-2); }
+    .code-block .ck { color:var(--sl-accent-text); }
     .code-block .cs { color:var(--sl-gold); }
     .code-block .cc { color:color-mix(in srgb,var(--sl-fg) 25%,transparent); font-style:italic; }
 

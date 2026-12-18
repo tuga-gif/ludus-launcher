@@ -26,7 +26,7 @@ body { background: var(--sl-page); min-height: 100vh; }
   font-size: 11px;
   letter-spacing: 2.4px;
   text-transform: uppercase;
-  color: var(--sl-accent-2);
+  color: var(--sl-accent-text);
   margin-bottom: 6px;
 }
 .cabecalho h1 {
@@ -497,7 +497,7 @@ body { background: var(--sl-page); min-height: 100vh; }
   font-size: 12px;
   color: var(--sl-fg-3);
 }
-.srv-endereco.destaque .srv-endereco-rede { color: var(--sl-accent-2); }
+.srv-endereco.destaque .srv-endereco-rede { color: var(--sl-accent-text); }
 .srv-endereco code {
   flex: 1;
   min-width: 0;
@@ -561,10 +561,10 @@ body { background: var(--sl-page); min-height: 100vh; }
 .srv-cartao .srv-cartao-nome { white-space:normal; }
 .srv-ver { background:none; border:0; color:var(--sl-fg-2); text-align:left; padding:8px 0; cursor:pointer; }
 .srv-fix { justify-content:center; width:100%; }
-.srv-pagina .sl-btn:disabled { background:#292929; color:#969696; border-color:#383838; box-shadow:none; opacity:1; cursor:not-allowed; pointer-events:none; }
+.srv-pagina .sl-btn:disabled { background:var(--sl-surface-a); color:var(--sl-fg-2); border-color:var(--sl-line-h); box-shadow:none; opacity:1; cursor:not-allowed; pointer-events:none; }
 .srv-pesquisa-label { display:flex; align-items:center; gap:12px; color:var(--sl-fg-2); }
 #srv-pesquisa { padding:12px; border:1px solid var(--sl-line); background:var(--sl-bg-raise); color:var(--sl-fg); border-radius:10px; width:min(400px,65%); }
-#srv-contagem { color:var(--sl-fg-3); font-size:13px; }
+#srv-contagem { color:var(--sl-fg-3); font-size:13px; margin:10px 0 14px; }
 .srv-paginacao { display:flex; justify-content:center; gap:12px; margin-top:24px; }
 .srv-painel { width:100%; scroll-margin-top:24px; }
 .srv-lista:empty::before { content:"Nenhum jogo encontrado."; }

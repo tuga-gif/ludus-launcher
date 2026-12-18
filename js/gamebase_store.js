@@ -208,7 +208,7 @@ function showHero(i) {
     const p = platInfo(g.platform);
     document.getElementById('rs-hero-title').textContent = g.name;
     document.getElementById('rs-hero-tagline').textContent =
-      p.name + ' · descarrega e joga no emulador do Ludus.';
+      p.name + (EXTERNO[g.platform] ? ' · descarrega e joga no ' + EXTERNO[g.platform] + '.' : ' · descarrega e joga no emulador do Ludus.');
     document.getElementById('rs-hero-chips').innerHTML =
       '<span class="ls-chip primary">' + esc(g.platform || '') + '</span>'
       + '<span class="ls-chip">' + esc(GENERO_PT[g1(g)] || g1(g)) + '</span>';
@@ -225,6 +225,8 @@ function showHero(i) {
   }, 300);
 }
 // A capa do jogo em destaque, nítida, com as dos dois seguintes por trás.
+// As consolas que o emulador do Ludus não corre (ver `emulador.py`).
+const EXTERNO = {PSP: 'PPSSPP', PS2: 'PCSX2', GCN: 'Dolphin', WII: 'Dolphin'};
 const GENERO_PT = {Action: 'Ação', Adventure: 'Aventura', RPG: 'RPG', Strategy: 'Estratégia', Racing: 'Corrida',
   Fighting: 'Luta', 'Open World': 'Mundo aberto', Horror: 'Terror', Platformer: 'Plataformas', FPS: 'FPS',
   Stealth: 'Furtividade', Sports: 'Desporto', Puzzle: 'Puzzle', Shooter: 'Tiros', Other: 'Outros'};

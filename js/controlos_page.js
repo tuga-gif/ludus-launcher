@@ -44,7 +44,7 @@ function interromperTour(estado){
 // Quem prefere menos movimento nao leva tour nenhum, nem inclinacao: as teclas
 // acendem-se na mesma e o painel escreve-se na mesma.
 var SEM_MOVIMENTO = window.matchMedia &&
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  (window.ludusReduzMovimento ? window.ludusReduzMovimento() : window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 // As teclas acesas neste momento. E uma lista, e nao uma so: o Ctrl+K
 // acende duas.

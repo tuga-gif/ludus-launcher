@@ -89,7 +89,10 @@ function persist(){
 
 function pickTheme(name){ STATE.accent=name; applyLocal(); persist(); toast(name==='tema'?'Theme colour restored':'Accent colour applied'); }
 function toggleSounds(){ STATE.sounds_enabled=!STATE.sounds_enabled; applyLocal(); persist(); toast(STATE.sounds_enabled?'Sound on':'Sound off'); }
-function toggleAnim(){ STATE.animations_enabled=!STATE.animations_enabled; applyLocal(); persist(); toast(STATE.animations_enabled?'Animations on':'Animations off'); }
+function toggleAnim(){
+  STATE.animations_enabled=!STATE.animations_enabled;
+  if(STATE.animations_enabled && window.matchMedia('(prefers-reduced-motion: reduce)').matches) STATE.force_animations=true;
+  applyLocal(); persist(); toast(STATE.animations_enabled?'Animations on':'Animations off'); }
 function toggleAnimForcar(){
   if(!STATE.animations_enabled) return;
   STATE.force_animations=!STATE.force_animations; applyLocal(); persist();

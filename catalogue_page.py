@@ -49,21 +49,12 @@ CATALOGUE_HTML = r'''<!DOCTYPE html>
     <button class="ls-jump" onclick="jumpTo('ls-grid-anchor')">All games</button>
   </div>
 
-  <!-- GTA VI: não está no catálogo, tem página própria (gta6_page.py) -->
-  <a class="ls-gta6-banner" id="ls-gta6-banner" href="/gta-vi" aria-label="Grand Theft Auto VI">
-    <img src="/img/gta6_destaque.jpg" alt="" loading="lazy">
-    <span class="ls-gta6-copia">
-      <span class="g6-banner-titulo" translate="no"><small>Grand Theft Auto</small><strong>VI</strong></span>
-      <span class="ls-gta6-linha">Out on PS5 and Xbox Series X|S. Not on PC yet.</span>
-    </span>
-    <svg class="ls-gta6-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
-  </a>
-
   <!-- HERO -->
   <div class="ls-hero" id="ls-main-hero" onclick="mainHeroAction('detail')">
     <div class="ls-hero-bg" id="ls-main-hero-bg"></div>
     <div class="ls-hero-shade"></div>
     <div class="ls-hero-tag">Featured</div>
+    <button class="ls-hero-nav" id="ls-pause" type="button" aria-label="Pause slideshow" aria-pressed="false">Ⅱ</button>
     <div class="ls-hero-body">
       <div class="ls-chip-row" id="ls-main-hero-chips"></div>
       <div class="ls-hero-title" id="ls-main-hero-title">Loading…</div>
@@ -160,6 +151,16 @@ CATALOGUE_HTML = r'''<!DOCTYPE html>
     </div>
   </div>
 
+  <!-- GTA VI: não está no catálogo, tem página própria (gta6_page.py) -->
+  <a class="ls-gta6-banner" id="ls-gta6-banner" href="/gta-vi" aria-label="Grand Theft Auto VI">
+    <img src="/img/gta6_destaque.jpg" alt="" loading="lazy">
+    <span class="ls-gta6-copia">
+      <span class="g6-banner-titulo" translate="no"><small>Grand Theft Auto</small><strong>VI</strong></span>
+      <span class="ls-gta6-linha">Out on PS5 and Xbox Series X|S. Not on PC yet.</span>
+    </span>
+    <svg class="ls-gta6-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+  </a>
+
   <!-- EM FOCO -->
   <div class="ls-section" id="ls-showcase-section">
     <div class="ls-sec-head"><div class="ls-sec-title">Spotlight</div></div>
@@ -238,7 +239,7 @@ CATALOGUE_HTML = r'''<!DOCTYPE html>
 
 <!-- STATUSBAR -->
 <div class="ls-statusbar">
-  <span class="ls-status-txt">Ludus Store · <span id="ls-status-total">0</span> sources available</span>
+  <span class="ls-status-txt">Ludus Store · <span id="ls-status-total">0</span> games available</span>
   <div class="ls-spacer"></div>
   <span class="ls-status-online" id="status-txt">servers online</span>
   <span class="ls-status-dot"></span>

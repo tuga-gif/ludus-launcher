@@ -63,6 +63,8 @@ function teclasDaPlanta(){
 function construirFaces(elemento, simbolo){
   var topo = document.createElement('span');
   topo.className = 'topo';
+  // «Tab» e «Enter» são o que está escrito na tecla; só a barra de espaço se traduz.
+  if(simbolo !== 'Space' && topo.setAttribute) topo.setAttribute('translate', 'no');
   topo.textContent = simbolo;
   var sul = document.createElement('span');
   sul.className = 'sul';

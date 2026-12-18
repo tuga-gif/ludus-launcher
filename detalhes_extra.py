@@ -58,6 +58,20 @@ def _horas(minutos):
     return round(minutos / 60, 1) if minutos > 0 else 0
 
 
+def compatibilidade(d):
+    comando = d.get("controller_support")
+    if comando not in ("full", "partial"):
+        categorias = {str(c.get("id")) for c in d.get("categories") or [] if isinstance(c, dict)}
+        comando = "full" if "28" in categorias else "partial" if "18" in categorias else ""
+    lista = idiomas(d.get("supported_languages"))
+    portugues = [i for i in lista if "portugu" in i["name"].lower()]
+    return {
+        "controller": comando,
+        "languages": lista,
+        "portuguese": {"text": bool(portugues), "audio": any(i["audio"] for i in portugues)},
+    }
+
+
 def extra(d, spy):
     """Os campos novos da página, a partir da ficha da Steam `d` e do SteamSpy."""
     d = d if isinstance(d, dict) else {}
@@ -81,6 +95,8 @@ def extra(d, spy):
 
     funcionalidades = []
     for c in d.get("categories") or []:
+        if not isinstance(c, dict):
+            continue
         nome = _texto((c or {}).get("description"))
         if nome and nome not in funcionalidades:
             funcionalidades.append(nome)
@@ -92,14 +108,9 @@ def extra(d, spy):
     else:
         etiquetas = []
 
-    lista_idiomas = idiomas(d.get("supported_languages"))
-    portugues = [i for i in lista_idiomas if "portugu" in i["name"].lower()]
-
     return {
-        "languages": lista_idiomas[:40],
-        "portuguese": {"text": bool(portugues), "audio": any(i["audio"] for i in portugues)},
+        **compatibilidade(d),
         "platforms": plataformas,
-        "controller": d.get("controller_support") if d.get("controller_support") in ("full", "partial") else "",
         "age": int(pegi) if pegi else idade,
         "website": site,
         "dlc_count": len(d.get("dlc") or []),

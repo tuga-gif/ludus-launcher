@@ -19,7 +19,7 @@ const slides = Array.from(fundo.querySelectorAll('.rc-slide'));
 const segs   = fundo.querySelector('.rc-segmentos');
 const btAnt  = fundo.querySelector('.rc-nav[data-rc="anterior"]');
 const btSeg  = fundo.querySelector('.rc-nav[data-rc="seguinte"]');
-const reduzir = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduzir = window.matchMedia && (window.ludusReduzMovimento ? window.ludusReduzMovimento() : window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 let atual = 0;
 const vistos = new Set([0]);

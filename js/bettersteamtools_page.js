@@ -108,17 +108,18 @@
       var header = criar('div', 'bst-card-header');
       header.appendChild(criar('span', 'bst-card-titulo', m.nome));
 
-      if (m.ativo) header.appendChild(criar('span', 'bst-badge ativo', 'Ativo'));
+      var instalado = m.status !== 'Não instalado';
+      if (m.ativo && instalado) header.appendChild(criar('span', 'bst-badge ativo', 'Ativo'));
       if (m.badge === 'EXPERIMENTAL') header.appendChild(criar('span', 'bst-badge experimental', 'Experimental'));
       else if (m.badge === 'RECOMENDADO') header.appendChild(criar('span', 'bst-badge recomendado', 'Recomendado'));
       if (m.cloudredirect) header.appendChild(criar('span', 'bst-badge cloud', 'CloudRedirect'));
 
       info.appendChild(header);
       info.appendChild(criar('p', 'bst-card-desc', m.descricao));
-      info.appendChild(criar('div', 'bst-card-status-linha' + (m.ativo ? ' ativo' : ''), m.status));
+      info.appendChild(criar('div', 'bst-card-status-linha' + (m.ativo && instalado ? ' ativo' : ''), m.status));
 
       var acoes = criar('div', 'bst-card-acoes');
-      var btn = criar('button', 'bst-btn-acao' + (m.ativo ? ' destaque' : ''), m.ativo ? 'Reinstalar' : 'Mudar para este');
+      var btn = criar('button', 'bst-btn-acao' + (m.ativo ? ' destaque' : ''), !instalado ? 'Instalar' : m.ativo ? 'Reinstalar' : 'Mudar para este');
       btn.type = 'button';
 
       btn.addEventListener('click', function(){
@@ -181,7 +182,7 @@
 
   // No Electron o `prompt()` não existe: a pasta escolhe-se no diálogo nativo.
   function escolherPastaDoSteam(){
-    if (window.electronAPI && typeof window.electronAPI.escolherPasta === 'function') {
+    if (typeof window !== 'undefined' && window.electronAPI && typeof window.electronAPI.escolherPasta === 'function') {
       return window.electronAPI.escolherPasta('');
     }
     return Promise.resolve(prompt('Introduz o caminho para a pasta do Steam (ex: C:\\Program Files (x86)\\Steam):'));

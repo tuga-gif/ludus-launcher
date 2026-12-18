@@ -273,7 +273,7 @@
   // se espalha.
   var ultimoToque = null;
 
-  var SEM_MOVIMENTO = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var SEM_MOVIMENTO = window.matchMedia && (window.ludusReduzMovimento ? window.ludusReduzMovimento() : window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   // ── utilitários ────────────────────────────────────────────────────────
   function el(id){ return document.getElementById(id); }

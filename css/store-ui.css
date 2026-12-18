@@ -34,7 +34,7 @@ html.ludus-electron #topbar {
   letter-spacing: -0.8px !important;
   color: var(--sl-fg) !important;
 }
-#brand span { color: var(--sl-accent) !important; }
+#brand span { color: var(--sl-accent-text) !important; }
 
 /* Separador vertical */
 .tb-sep {

@@ -61,7 +61,7 @@ DEVELOPERS_HTML = r'''<!DOCTYPE html>
 
           <div id="content-text">
             <div id="ct-index">001 · SOURCES</div>
-            <div id="ct-title">I want to add<br>my source</div>
+            <div id="ct-title">I want to add my source</div>
             <div id="ct-divider"></div>
             <div id="ct-body">Adding a new source to Ludus is simple. Just register the source in the configuration file and follow the steps below.</div>
             <div id="ct-steps"></div>

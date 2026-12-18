@@ -90,7 +90,7 @@
 .lv-btn:focus-visible{outline:2px solid var(--sl-accent);outline-offset:2px;}
 .lv-n{font-size:9.5px;font-weight:700;color:var(--text-3);}
 .lv-n:empty{display:none;}
-.lv-btn.active .lv-n{color:var(--blue);}
+.lv-btn.active .lv-n{color:var(--sl-accent-text);}
 
 #lib-body.vista-consolas #sb-filters,
 #lib-body.vista-consolas #sb-home,

@@ -64,11 +64,11 @@ GAMEBASE_GAMES_HTML = r'''<!DOCTYPE html>
     <div class="rs-hero-pilha" id="rs-hero-pilha" aria-hidden="true"></div>
     <div class="ls-hero-tag">GameBase</div>
     <div class="ls-hero-body">
-      <div class="ls-chip-row" id="rs-hero-chips" translate="no"></div>
+      <div class="ls-chip-row" id="rs-hero-chips"></div>
       <div class="ls-hero-title" id="rs-hero-title" translate="no">Loading…</div>
-      <div class="ls-hero-tagline" id="rs-hero-tagline" translate="no">Clássicos de 11 consolas, prontos a jogar no Ludus.</div>
+      <div class="ls-hero-tagline" id="rs-hero-tagline">Clássicos de 11 consolas, prontos a jogar no Ludus.</div>
       <div class="ls-hero-btns">
-        <button class="ls-btn-primary" translate="no" onclick="event.stopPropagation();heroAction()">Ver o jogo</button>
+        <button class="ls-btn-primary" onclick="event.stopPropagation();heroAction()">Ver o jogo</button>
         <button class="ls-btn-ghost" onclick="event.stopPropagation();jumpTo('rs-grid-anchor')">Browse catalogue</button>
       </div>
     </div>

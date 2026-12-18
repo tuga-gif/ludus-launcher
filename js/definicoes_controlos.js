@@ -11,7 +11,7 @@
   'use strict';
 
   var SEM_MOVIMENTO = window.matchMedia &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    (window.ludusReduzMovimento ? window.ludusReduzMovimento() : window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   var _teclado = null;      // o punho devolvido pelo LudusTeclado.desenhar
   var _aEscutar = null;     // a rota que esta a espera de uma tecla nova
@@ -83,6 +83,7 @@
   function _cap(simbolo){
     var cap = document.createElement('span');
     cap.className = 'ct-cap';
+    if(simbolo !== 'Space' && cap.setAttribute) cap.setAttribute('translate', 'no');
     cap.textContent = simbolo;
     return cap;
   }

@@ -39,7 +39,7 @@
     }
     .hero-label {
       font-size:10px; font-weight:600; letter-spacing:3px; text-transform:uppercase;
-      color:var(--blue); margin-bottom:14px; display:block;
+      color:var(--sl-accent-text); margin-bottom:14px; display:block;
     }
     .hero-title {
       font-size:34px; font-weight:700; letter-spacing:-1px; line-height:1.1;

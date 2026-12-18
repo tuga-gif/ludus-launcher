@@ -30,7 +30,7 @@
       var gap=parseFloat(getComputedStyle(row).columnGap)||0;
       var pitch=card.getBoundingClientRect().width+gap;
       var distance=pitch>0?Math.max(1,Math.floor(row.clientWidth/pitch))*pitch:row.clientWidth;
-      var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var reduced=(window.ludusReduzMovimento ? window.ludusReduzMovimento() : window.matchMedia('(prefers-reduced-motion: reduce)').matches);
       var settings=window.SL||{};
       row.scrollBy({left:direction*distance,behavior:reduced||settings.animations_enabled===false||settings.animations===false?'instant':'smooth'});
       schedule();

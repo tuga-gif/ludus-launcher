@@ -35,15 +35,58 @@ const SMALL={
 };
 const records=new WeakMap(),attributes=new WeakMap();
 // Estes valores vêm das contas, bibliotecas e publicações: nunca são traduzidos.
-const excluded='script,style,code,pre,textarea,[contenteditable],[translate="no"],[data-no-translate],#player-name,#player-bio,#preview-name,#preview-bio,.sample-name,.sample-display-name,.post-content,.post-text,.profile-post p,.profile-post strong,.game-name,.game-title,.review-game-title,.gc-title,.gc-name,.profile-name,.username,.author-name,.post-author,.ranking-name,.playing-player,.playing-game,.game-details small,.library-detail strong,.source-name,.selected-game-title,.game-search-title,.recent-card-name,#dp-title,#dp-description,.cosmetic-photo-credit,.sb-row-name,.sb-list-name,.dp-lp-name,.ls-card-title,.ls-side-title,.ls-show-big-title,.ls-retro-title,.ls-discover-cap-title,.si-name,.similar-name,.achw-game,.notif-game,.ext-game-name,.acct-pname,.acct-aname,.cs-cand-nome,.dli-name,.detail-dl-item-name,#hero-title,#ls-main-title,#ls-main-hero-title,#ls-hero-title,#rs-hero-title,#rs-modal-title,#dp-game-name';
+const excluded='script,style,code,pre,textarea,[contenteditable],[translate="no"],[data-no-translate],#player-name,#player-bio,#preview-name,#preview-bio,.sample-name,.sample-display-name,.post-content,.post-text,.profile-post p,.profile-post strong,.game-name,.game-title,.review-game-title,.gc-title,.gc-name,.profile-name,.username,.author-name,.post-author,.ranking-name,.playing-player,.playing-game,.game-details small,.library-detail strong,.source-name,.selected-game-title,.game-search-title,.recent-card-name,#dp-title,#dp-description,.cosmetic-photo-credit,.sb-row-name,.sb-list-name,.dp-lp-name,.ls-card-title,.ls-side-title,.ls-show-big-title,.ls-retro-title,.ls-discover-cap-title,.si-name,.similar-name,.achw-game,.notif-game,.ext-game-name,.acct-pname,.acct-aname,.cs-cand-nome,.dli-name,.detail-dl-item-name,#hero-title,#ls-main-title,#ls-main-hero-title,#ls-hero-title,#rs-hero-title,#rs-modal-title,#dp-game-name,.srv-cartao-nome,#p-nome,.trofeu-nome,.trofeu-jogo,.ach-name,.achw-name,.notif-name';
 const prefixes=new Map(),suffixes=new Map();
-const suffixLabels=new Set(['game','games','played','items','points','files','file(s)','selected. Save to apply.','is yours. Save to equip it.','min ago','h ago','GB de memória instalada','núcleos','threads']);
+const suffixLabels=new Set(['game','games','games loaded','played','items','points','files','file(s)','selected. Save to apply.','is yours. Save to equip it.','min ago','h ago','GB de memória instalada','núcleos','threads']);
 const fragments=Object.keys(catalog).filter(s=>s.length>=3&&s.length<=200&&!/^[0-9]|^[.,!?)]/.test(s)).sort((a,b)=>b.length-a.length);
 for(const part of fragments){const first=part.split(' ')[0],last=part.split(' ').pop();if(!prefixes.has(first))prefixes.set(first,[]);prefixes.get(first).push(part);if(suffixLabels.has(part)){if(!suffixes.has(last))suffixes.set(last,[]);suffixes.get(last).push(part);}}
+// Frases portuguesas com um nome ou um número pelo meio. O pt e o pt-BR ficam
+// com a frase original; as outras línguas recebem a inglesa, com os mesmos valores.
+const MOLDES=[
+ [/^([\d.,]+) jogos · Página (\d+) de (\d+)$/,'$1 games · Page $2 of $3'],
+ [/^([\d.,]+) jogos$/,'$1 games'],[/^1 jogo$/,'1 game'],
+ [/^(.+) · descarrega e joga no emulador do Ludus\.$/,'$1 · download and play in the Ludus emulator.'],[/^(.+) · descarrega e joga no (Dolphin|PCSX2|PPSSPP)\.$/,'$1 · download and play in $2.'],
+ [/^Abre no (.+)$/,'Opens in $1'],[/^No (Dolphin|PCSX2|PPSSPP)$/,'In $1'],[/^A descarregar… (\d+%.*)$/,'Downloading… $1'],[/^(.+) está na biblioteca$/,'$1 is in your library'],[/^(.+) saiu da biblioteca$/,'$1 was taken out of the library'],
+ [/^Jogado há (\d+) dias$/,'Played $1 days ago'],[/^Jogado há (\d+) (min|h)$/,'Played $1 $2 ago'],[/^Jogado ontem$/,'Played yesterday'],
+ [/^Falta instalar o emulador do Ludus$/,'The Ludus emulator is not installed'],
+ [/^Falta instalar (?=o )(.+)$/,m=>'Not installed yet: '+m[1].replace(/o emulador do Ludus/,'the Ludus emulator').replace(/ e o /,' and ').replace(/(^|, )o /g,'$1').replace(/ e /,' and ')],
+ [/^Instalar tudo \((.+)\)$/,'Install everything ($1)'],
+ [/^Instalar o (.+)$/,'Install $1'],[/^Instalar · (.+)$/,'Install · $1'],[/^Configurar o (.+)$/,'Set up $1'],
+ [/^Não foi possível instalar: (.+)\. Tenta outra vez\.$/,'Could not install: $1. Try again.'],
+ [/^Falta o (Dolphin|PCSX2|PPSSPP|emulador)$/,'$1 is missing'],
+ [/^(?:Os jogos de (.+) abrem|Este jogo abre) no (.+), um emulador gratuito que se instala à parte\. .+$/,m=>(m[1]?m[1].replace(/ e /,' and ')+' games open':'This game opens')+' in '+m[2]+', a free emulator that is installed separately. Once it is installed, Ludus opens the game in it, already loaded.'],
+ [/^O Ludus pode descarregar a versão oficial \(cerca de (.+) MB\).+$/,'Ludus can download the official version (about $1 MB), check that it is genuine and get it ready.'],
+ [/^Instala o (.+) a partir do site oficial\.$/,'Install $1 from the official site.'],
+ [/^Escolhe o ficheiro \.exe do (.+)\. O Ludus guarda o caminho\.$/,'Choose the $1 .exe file. Ludus remembers where it is.'],
+ [/^Abrir o site do (.+)$/,'Open the $1 site'],
+ [/^O (.+) precisa dele para abrir e este PC ainda não o tem\. .+$/,'$1 needs it to open and this PC does not have it yet. It is free and you install it once.'],
+ [/^Este jogo abre no (.+), que ainda não está instalado\.$/,'This game opens in $1, which is not installed yet.'],
+ [/^A extrair (.+)\. Pode demorar uns minutos…$/,'Extracting $1. This may take a few minutes…'],
+ [/^A abrir (.+) no (Dolphin|PCSX2|PPSSPP|emulador)$/,'Opening $1 in $2'],
+ [/^(Dolphin|PCSX2|PPSSPP|Emulador) (desinstalado|instalado)$/,m=>m[1]+(m[2]==='instalado'?' installed':' uninstalled')],
+ [/^O Ludus deixou de usar o (.+)$/,'Ludus no longer uses $1'],
+ [/^Desinstalar o (.+)$/,'Uninstall $1'],[/^Deixar de usar o (.+)$/,'Stop using $1'],
+ [/^Apaga o (.+) que o Ludus instalou\. .+$/,'Deletes the $1 that Ludus installed. Your games stay. The settings and saves $1 kept in its own folder are also removed.'],
+ [/^Escolheste este (.+) à mão, .+$/,'You picked this $1 yourself, so Ludus does not delete it: it only stops using it. To remove it from the PC, use Windows Settings › Apps.'],
+ [/^Remover (.+)$/,'Remove $1'],
+ [/^(.+) foi para a Reciclagem$/,'$1 was moved to the Recycle Bin'],[/^(.+) saiu da lista$/,'$1 was taken off the list'],
+ [/^([\d.,]+) jogos? acrescentados?$/,m=>m[1]+(m[1]==='1'?' game added':' games added')]
+];
+function molde(key){
+ if(language==='pt'||language==='br')return '';
+ for(const [forma,saida] of MOLDES){const m=key.match(forma);if(m)return typeof saida==='function'?saida(m):key.replace(forma,saida);}
+ return '';
+}
+// Palavras soltas que abrem muitos nomes próprios («The Witcher», «Ready or Not»).
+// Seguidas de maiúscula são um nome, e um nome não se traduz.
+const nameStarts=new Set('The A An Ready Space Dark Black White Red Blue Green Gold Golden Night Day Days Light Forest Desert Ocean Frost Free Fast Flat Classic Common Custom Hidden Home House Game Games Color Crimson Cyan Cobalt Amber Emerald Carbon Adventure Strategy Racing Sports Action Football Story World War Rare Legend Legendary Mystery Horror New Old Last First Final Little Super Total Winter Summer Sunset Midnight Neon Grand Back Player Players Friends Community'.split(' '));
 function t(value){
  const raw=String(value??''),key=normalize(raw),pair=catalog[key];
  if(!key||!/[A-Za-zÀ-ÿ]/.test(key)||/^(Ludus|LUDUS|Steam|Discord|GitHub|Google|Windows|BetterSteamTools|GameLibrary|GameBase|Ryuu|Raptor|Batedor|Swarm|FitGirl|DODI|AutoSync|APNG|GIF|WebP|Online|Offline)$/.test(key))return raw;
- if(pair)return raw.replace(raw.trim(),word(pair));
+ if(pair)return raw.replace(raw.trim(),()=>word(pair));
+ const feito=molde(key);if(feito)return raw.replace(raw.trim(),()=>feito);
+ // «F1: Skips the current step»: a tecla fica, a frase traduz-se.
+ const tecla=key.match(/^([A-Z]|F\d{1,2}|Tab|Esc|Enter|Space|Ctrl[^:]*|[←→↑↓]): (.+)$/);if(tecla&&catalog[tecla[2]])return tecla[1]+': '+word(catalog[tecla[2]]);
  const cores=key.match(/^([\d.,]+) (cores|núcleos) \/ ([\d.,]+) threads$/);if(cores)return cores[1]+' '+SMALL.cores[language]+' / '+cores[3]+' threads';
  const memory=key.match(/^([\d.,]+) GB (of installed memory|de memória instalada)$/);if(memory)return memory[1]+' GB '+SMALL.memory[language];
  const elapsed=key.match(/^(\d+) (min|h) ago$/);if(elapsed)return language==='en'?key:SMALL.ago[language](elapsed[1],elapsed[2]);
@@ -51,6 +94,7 @@ function t(value){
  // Só fronteiras de frase; nunca substituições no meio de nomes/textos livres.
  let output=raw;
  for(const part of prefixes.get(key.split(' ')[0])||[]){
+  if(nameStarts.has(part)&&/^ (?:or |of |the |in )?[A-Z0-9]/.test(key.slice(part.length)))continue;
   if(key.startsWith(part+' ')||key.startsWith(part+':')||key.startsWith(part+'…')){output=output.replace(part,word(catalog[part]));break;}
  }
  for(const part of suffixes.get(key.split(' ').pop())||[])if(key.endsWith(' '+part)){output=output.replace(part,word(catalog[part]));break;}

@@ -87,16 +87,17 @@ async function init(){
   // As fontes também não dependem da ficha: o servidor tira o nome do jogo do
   // catálogo pelo AppID. A pesquisa esperava pela ficha (perto de um segundo
   // na primeira visita, por ir à Steam) para só depois começar.
-  _versoesCedo=api('/api/sources/custom').then(fontes=>{
+  const fontesPedido=api('/api/sources/custom').catch(()=>[]);
+  _versoesCedo=fontesPedido.then(fontes=>{
     const ids=(Array.isArray(fontes)?fontes:[]).filter(s=>s.active).map(s=>s.id);
     if(!ids.length)return null;
     return api('/api/search-versions',{method:'POST',body:JSON.stringify({gameName:'',steamId:_gameId,activeSources:ids})});
   }).catch(()=>null);
   try{
-    [gameRes,sourcesRes]=await Promise.all([api('/api/game/'+_gameId),api('/api/sources/custom').catch(()=>[])]);
+    [gameRes,sourcesRes]=await Promise.all([api('/api/game/'+_gameId),fontesPedido]);
   }catch(e){
     try{
-      const [detRes,srcRes]=await Promise.all([api('/api/game/'+_gameId+'/details'),api('/api/sources/custom').catch(()=>[])]);
+      const [detRes,srcRes]=await Promise.all([api('/api/game/'+_gameId+'/details'),fontesPedido]);
       gameRes={id:_gameId,name:detRes.name||('Jogo '+_gameId),cover_url:'/api/capa/'+_gameId+'?forma=portrait&rapido=1',header_image:'/api/img?appid='+_gameId+'&type=header',hero_url:detRes.background_url||detRes.hero_url||'',background_url:detRes.background_url||detRes.hero_url||'',steam_url:'https://store.steampowered.com/app/'+_gameId+'/',description:detRes.description||'',developers:detRes.developers||[],publishers:detRes.publishers||[],genres:detRes.genres||[],release_date:detRes.release_date||'',metacritic:detRes.metacritic_score||null,price:null};
       sourcesRes=srcRes;
     }catch(e2){
@@ -439,7 +440,7 @@ function _donosTxt(s){
 function renderDetailsWidget(){
   const g=_gameData;if(!g)return;
   const w=document.getElementById('quick-info-widget');if(!w)return;
-  const x=_extra||{};
+  const x={...g.compatibility,..._extra};
   let html='';
   // As fontes que têm ESTE jogo, o mesmo número do botão Download. Antes
   // contava as fontes ligadas, e a página dizia "1" em cima e "5" aqui.
@@ -451,13 +452,15 @@ function renderDetailsWidget(){
   if(editora&&editora!==produtora)html+=_linhaInfo('Editora',editora);
   html+=_linhaInfo('Géneros',(g.genres||[]).slice(0,3));
   html+=_linhaInfo('Plataformas',x.platforms);
-  if(x.languages&&x.languages.length){
+  const comando=x.controller==='full'?'Suporte total':x.controller==='partial'?'Suporte parcial':'Não indicado';
+  html+=_linhaInfo('Comando',comando,{classe:x.controller?'green':''});
+  if(Array.isArray(x.languages)&&x.languages.length){
     const pt=x.portuguese||{};
-    const ptTxt=pt.audio?'Português com voz':pt.text?'Português (legendas)':'Sem português';
-    const todos=x.languages.map(l=>l.name+(l.audio?' (voz)':'')).join(', ');
-    html+=_linhaInfo('Idiomas',`${esc(ptTxt)} <span class="info-sub">· ${x.languages.length}</span>`,{html:true,title:todos,classe:pt.text?'green':''});
-  }
-  if(x.controller)html+=_linhaInfo('Comando',x.controller==='full'?'Suporte total':'Suporte parcial');
+    const resumo=pt.audio?'Português com voz':pt.text?'Inclui português':'Ver idiomas';
+    const aberto=w.querySelector?.('.game-languages')?.open;
+    const linhas=x.languages.map(l=>`<li><span>${esc(l.name)}</span>${l.audio?'<small>Voz</small>':''}</li>`).join('');
+    html+=`<details class="game-languages"${aberto?' open':''}><summary>Idiomas (${x.languages.length}) <span>${resumo}</span></summary><ul>${linhas}</ul></details>`;
+  }else html+=_linhaInfo('Idiomas','Não indicados');
   if(x.age)html+=_linhaInfo('Idade',`<span class="pegi">${esc(String(x.age))}+</span>`,{html:true});
   html+=_linhaInfo('Espaço em disco',x.storage||_dlSizeText);
   if(x.playtime_avg)html+=_linhaInfo('Tempo médio de jogo',_horasTxt(x.playtime_avg)+(x.playtime_median?' · mediana '+_horasTxt(x.playtime_median):''));
@@ -1288,30 +1291,10 @@ async function downloadManifest(mode){
         const n=r.count||(r.files&&r.files.length)||0;
         if(st){st.className='dl-mf-status ok';st.textContent='✓ Já está! Ficheiros descarregados'+(n?(' — '+n+' ficheiro(s)'):'')+(r.savedTo?(' · '+r.savedTo):'');}
       }else{
-        let syncRes = r.bstSync || null;
-        if (!syncRes) {
-          try {
-            syncRes = await api('/api/bettersteamtools/sincronizar/' + encodeURIComponent(sid), {method: 'POST'});
-          } catch(_e) {}
-        }
-        const n=(r.luaInstalled||0)+(r.manifestInstalled||0)+(r.otherInstalled||0);
+        const estado=window.estadoManifest(r);
         if(st){
-          st.className='dl-mf-status ok';
-          if(syncRes && syncRes.precisa_reiniciar && !syncRes.reiniciado){
-            st.innerHTML='<strong>✓ Já está! Jogo configurado no Steam.</strong> O BetterSteamTools foi preparado. <a href="#" id="link-reiniciar-steam-dg" style="color:var(--accent,#4dabf7);text-decoration:underline;cursor:pointer;font-weight:600;">Clica aqui para reiniciar o Steam</a> e carregar o jogo na tua biblioteca.';
-            const lnk = document.getElementById('link-reiniciar-steam-dg');
-            if(lnk){
-              lnk.onclick = async (ev) => {
-                ev.preventDefault();
-                lnk.textContent = 'A reiniciar o Steam…';
-                await api('/api/bettersteamtools/reiniciar-steam', {method: 'POST'});
-                lnk.textContent = '✓ Steam reiniciado!';
-              };
-            }
-          } else {
-            const extra = (syncRes && syncRes.reiniciado) ? ' — Steam reiniciado' : ' — sem necessidade de reiniciar o Steam';
-            st.innerHTML='<strong>✓ Já está! O jogo foi colocado na Steam.</strong> ('+n+' ficheiros sincronizados via BetterSteamTools'+extra+').';
-          }
+          st.className='dl-mf-status '+(estado.tipo==='error'?'err':estado.tipo);
+          st.textContent=estado.titulo+' '+estado.mensagem;
         }
       }
     }else{

@@ -108,7 +108,7 @@ html.ludus-electron:not(.tv-inteiro) .tv-canto{ margin-right:calc(var(--ludus-wi
 .tv-mosaico em{ position:absolute; left:calc(100% + var(--u)*1.1); bottom:calc(var(--u)*.2); font-family:var(--sl-type-display); font-style:normal; font-weight:700; font-size:calc(var(--u)*1.6); letter-spacing:-.01em; white-space:nowrap; opacity:0; }
 .tv-mosaico.aberto em{ opacity:1; transition:opacity .2s ease .12s; }
 .tv-quantas{ position:absolute; top:calc(var(--u)*.4); right:calc(var(--u)*.4); min-width:calc(var(--u)*1.7); padding:0 calc(var(--u)*.4); border-radius:1em; text-align:center; font-size:calc(var(--u)*1.1); line-height:calc(var(--u)*1.7); background:var(--sl-accent); color:var(--sl-on-accent); }
-.tv-mosaico.aberto .tv-quantas{ background:var(--sl-on-accent); color:var(--sl-accent); }
+.tv-mosaico.aberto .tv-quantas{ background:var(--sl-on-accent); color:var(--sl-accent-text); }
 .tv-quantas:empty{ display:none; }
 
 /* ── Início: o jogo escolhido ──────────────────────────────────────────── */
@@ -754,7 +754,7 @@ body.a-abrir #tv-fundo{ animation:tv-abre-fundo 1.8s ease both; }
 #tv-painel-lista button .meio small{ font-size:calc(var(--u)*1.15); font-weight:500; line-height:1.4; color:var(--tv-claro-2); }
 #tv-painel-lista button.em-foco .meio small{ color:inherit; opacity:.82; }
 #tv-painel-lista button > b{ flex:none; margin-left:calc(var(--u)*1.2); padding:calc(var(--u)*.3) calc(var(--u)*1); border-radius:1em; font-size:calc(var(--u)*1.1); white-space:nowrap; background:var(--sl-accent-soft); color:var(--sl-accent-2); }
-#tv-painel-lista button.em-foco > b{ background:var(--sl-on-accent); color:var(--sl-accent); }
+#tv-painel-lista button.em-foco > b{ background:var(--sl-on-accent); color:var(--sl-accent-text); }
 /* Um motor que não corre aqui e que nem se pode instalar: vê-se, não se usa. */
 #tv-painel-lista button.apagada{ opacity:.5; }
 

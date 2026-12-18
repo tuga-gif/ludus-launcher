@@ -28,7 +28,7 @@
 
 .cabecalho { grid-area: cabecalho; }
 .cabecalho .eyebrow {
-  color: var(--sl-accent);
+  color: var(--sl-accent-text);
   font-size: 12px;
   letter-spacing: 1.4px;
   text-transform: uppercase;
@@ -126,7 +126,7 @@ body.em-tour .dica-livre { display: none; }
 }
 
 .painel-descricao { margin: 0 0 8px; font-size: 15px; line-height: 1.45; }
-.painel-onde { margin: 0; font-size: 12.5px; color: var(--sl-accent-2); }
+.painel-onde { margin: 0; font-size: 12.5px; color: var(--sl-accent-text); }
 
 /* ── O rato e o rodape ───────────────────────────────────────────────────*/
 #rato { grid-area: rato; }
@@ -144,7 +144,10 @@ body.em-tour .dica-livre { display: none; }
     grid-template-rows: auto 1fr auto auto auto;
     grid-template-areas: "cabecalho" "palco" "painel" "rato" "rodape";
   }
-  .palco { min-height: 260px; }
+  .palco { min-height: 260px; padding-bottom: 26px; }
+  /* A placa inclinada passa a margem da janela estreita: encolhe um pouco. */
+  .palco .mundo { width: 88%; }
+  body { overflow-x: clip; }
 }
 
 /* Quem prefere menos movimento nao leva nenhum: o teclado fica direito, as

@@ -228,8 +228,37 @@ def verificar_bst_instalado(steam_path):
     if not steam_path or not os.path.isdir(steam_path):
         return False
     dll_ok = os.path.isfile(os.path.join(steam_path, "OpenSteamTool.dll"))
-    proxy_ok = any(os.path.isfile(os.path.join(steam_path, nome)) for nome in PROXIES_BST)
+    # Uma xinput de outra integração não confirma a instalação do BST.
+    proxy_ok = any(_binario_bst_verificado(steam_path, nome) for nome in PROXIES_BST)
     return dll_ok and proxy_ok
+
+
+def _binario_bst_verificado(steam_path, nome):
+    import hashlib
+    from trusted_binaries import RELEASE_FILE_SHA256
+    aprovados = {digest for (_url, ficheiro), digest in RELEASE_FILE_SHA256.items()
+                 if ficheiro == nome}
+    if not aprovados:
+        return False
+    try:
+        with open(os.path.join(steam_path, nome), 'rb') as ficheiro:
+            return hashlib.file_digest(ficheiro, 'sha256').hexdigest() in aprovados
+    except OSError:
+        return False
+
+
+def _erro_integracao_steam(steam_path):
+    # Não misturar nem substituir integrações já colocadas por outras ferramentas.
+    conflitos = [nome for nome in (*PROXIES_BST, 'OpenSteamTool.dll')
+                 if os.path.isfile(os.path.join(steam_path, nome))
+                 and not _binario_bst_verificado(steam_path, nome)]
+    if conflitos:
+        return {'ok': False, 'integrationConflict': True, 'files': conflitos,
+                'error': ('A Steam já tem uma integração diferente. O Ludus não instalou '
+                          'o BetterSteamTools para evitar conflitos no arranque. '
+                          'Ficheiros detetados: ' + ', '.join(conflitos)),
+                'precisa_reiniciar': False, 'reiniciado': False}
+    return None
 
 
 class GestorBetterSteamTools:
@@ -473,6 +502,10 @@ class GestorBetterSteamTools:
             return {"ok": False, "error": "Não foi encontrada uma pasta do Steam válida. "
                                           "Escolhe a pasta onde está o steam.exe."}
 
+        conflito = _erro_integracao_steam(self.steam_path)
+        if conflito:
+            return conflito
+
         ultimo_erro = None
         for url in (BST_RELEASE_URL, BST_RELEASE_URL_FALLBACK):
             try:
@@ -550,10 +583,16 @@ class GestorBetterSteamTools:
         if not self.steam_path or not parece_pasta_steam(self.steam_path):
             return {"ok": False, "error": "Pasta do Steam não encontrada. Escolhe a pasta nas definições do manifest."}
 
+        conflito = _erro_integracao_steam(self.steam_path)
+        if conflito:
+            return conflito
+
         # 1. Garante que o BetterSteamTools está instalado no Steam
         if not verificar_bst_instalado(self.steam_path):
             logger.info("BetterSteamTools não detetado no Steam; a auto-instalar...")
-            self.instalar_bettersteamtools()
+            instalacao = self.instalar_bettersteamtools()
+            if not instalacao.get('ok'):
+                return instalacao
 
         # Garante configuração toml com ambos os diretórios de lua
         self._escrever_config_toml()

@@ -4,6 +4,7 @@
 // Puras: o tests/test_servidores_ecra.py corre-as em node, sem DOM.
 
 var ROTULOS_DA_FASE = {
+  'a verificar': 'A verificar…',
   'por instalar': 'Sem correção',
   'a instalar': 'A aplicar na pasta…',
   'instalado': 'Correção ativa',
@@ -77,7 +78,7 @@ function tempoLigado(inicio, agora){
 
 
 (function(){
-  var catalogo = null, pagina = 0, pesquisa = '';
+  var catalogo = [], pagina = 0, pesquisa = '';
   var dados = null;          // a ultima resposta da /api/servidores
   var escolhido = null;      // id do servidor aberto no painel
   var temporizador = null;
@@ -94,13 +95,8 @@ function tempoLigado(inicio, agora){
     });
   }
 
-  function servidor(id){
-    if (!dados) return null;
-    for (var i = 0; i < dados.servidores.length; i++) {
-      if (dados.servidores[i].id === id) return dados.servidores[i];
-    }
-    return null;
-  }
+  var porId = new Map(), locais = new Map(), sequencia = 0;
+  function servidor(id){ return porId.get(id); }
 
   // A capa vem da Steam, e so ha capa com o numero do jogo na Steam. Sem ele,
   // ou se a imagem falhar, a capa fica transparente e ve-se a inicial que esta
@@ -143,11 +139,9 @@ function tempoLigado(inicio, agora){
 
   function desenharLista(){
     var lista = el('lista');
-    var filtrados = dados.servidores.filter(function(s){ return s.nome.toLocaleLowerCase().includes(pesquisa); });
-    var paginas = Math.max(1, Math.ceil(filtrados.length / 48));
-    pagina = Math.min(pagina, paginas - 1);
-    var visiveis = filtrados.slice(pagina * 48, (pagina + 1) * 48);
-    el('srv-contagem').textContent = filtrados.length + ' jogos · Página ' + (pagina + 1) + ' de ' + paginas;
+    var paginas = Math.max(1, Math.ceil(total / 48));
+    var visiveis = catalogo;
+    el('srv-contagem').textContent = total + ' jogos · Página ' + (pagina + 1) + ' de ' + paginas;
     el('srv-anterior').disabled = pagina === 0;
     el('srv-seguinte').disabled = pagina >= paginas - 1;
     var cartoes = lista.querySelectorAll('.srv-cartao');
@@ -199,7 +193,7 @@ function tempoLigado(inicio, agora){
       var s = servidor(b.dataset.id);
       if (!s) return;
       var estado = b.querySelector('.srv-estado');
-      estado.textContent = s.instalado ? rotuloDaFase(s.fase) : 'Não instalado';
+      estado.textContent = !dados ? 'A verificar…' : s.instalado ? rotuloDaFase(s.fase) : 'Não instalado';
       var fix = b.querySelector('.srv-fix');
       fix.textContent = 'Adicionar fix';
       fix.disabled = aAplicar || !s.instalado || s.fase === 'a instalar';
@@ -228,7 +222,7 @@ function tempoLigado(inicio, agora){
       el('p-inicial').textContent = inicial(s.nome);
       capa(el('p-capa'), s);
     }
-    el('p-fase').textContent = rotuloDaFase(s.fase) +
+    el('p-fase').textContent = !dados ? 'A verificar…' : !s.instalado ? 'Não instalado' : rotuloDaFase(s.fase) +
       (s.fase === 'a correr' && s.inicio ? ' · ' + tempoLigado(s.inicio, Date.now() / 1000) : '');
     el('p-fase').className = 'srv-fase ' + classeDaFase(s.fase);
     // «~0 MB» nao diz nada a ninguem: sem download, a linha nao aparece.
@@ -295,36 +289,71 @@ function tempoLigado(inicio, agora){
   // ── Actualizar ───────────────────────────────────────────────────────────
 
   function actualizar(){
-    return pedir('/api/servidores').then(function(r){
-      if (!r || !r.ok) return;
-      var instalados = new Map(r.servidores.filter(function(s){return !!s.installDir;}).map(function(s){return [String(s.id),s];}));
-      dados = {enderecos:r.enderecos, servidores:catalogo.map(function(g){
-        var id = String(g.id || g.appid); var local = instalados.get(id);
-        return local ? Object.assign({},local,{id:id,instalado:true}) : {
-          id:id,jogo:id,nome:g.name || g.nome || id,instalado:false,fase:'por instalar',
-          campos:[],config:{},portas:[],entrar:'Instala este jogo para adicionar uma correção.',codigo:'',tamanho_gb:0
-        };
-      })};
+    var turno = ++sequencia;
+    return pedir('/api/servidores?vista=correcoes').then(function(r){
+      if (turno !== sequencia) return;
+      if (!r || !r.ok) throw Error('Não foi possível verificar as instalações.');
+      var novos = new Map(r.servidores.map(function(s){ return [String(s.id),s.fase]; }));
+      var mudou = !dados;
+      new Set([...locais.keys(),...novos.keys()]).forEach(function(id){
+        var s = servidor(id);
+        if (!s || locais.get(id) === novos.get(id)) return;
+        s.instalado = novos.has(id);
+        s.fase = novos.get(id) || 'por instalar';
+        mudou = true;
+      });
+      locais = novos;
+      dados = r;
+      if (mudou) { desenharLista(); desenharPainel(); }
+    });
+  }
+
+  var total = 0, pedidoPagina = 0, esperaPesquisa;
+  async function carregarPagina(numero){
+    var turno = ++pedidoPagina;
+    try{
+      var r = await pedir('/api/games/correcoes?page=' + numero + '&q=' + encodeURIComponent(pesquisa));
+      if(turno !== pedidoPagina) return;
+      if(!Array.isArray(r.games)) throw Error('Catálogo indisponível');
+      pagina = r.page;
+      total = r.total;
+      porId.clear();
+      catalogo = r.games.map(function(g){
+        var id = String(g.id);
+        var s = {id:id,jogo:id,nome:g.name || id,instalado:locais.has(id),fase:locais.get(id) || 'por instalar'};
+        porId.set(id,s);
+        return s;
+      });
+      if(!porId.has(escolhido)) escolhido = null;
       desenharLista();
       desenharPainel();
-    });
+    }catch(e){
+      if(turno === pedidoPagina) el('srv-contagem').textContent='Não foi possível carregar os jogos. Tenta novamente.';
+    }
   }
 
   function ciclo(){
     clearTimeout(temporizador);
     // Mais depressa enquanto alguma coisa esta a acontecer.
-    var ocupado = dados && dados.servidores.some(function(s){ return classeDaFase(s.fase) !== ''; });
+    var ocupado = dados && dados.servidores.some(function(s){ return s.fase === 'a verificar' || classeDaFase(s.fase) !== ''; });
     temporizador = setTimeout(function(){
       if (document.hidden) { ciclo(); return; }
       actualizar().then(ciclo, ciclo);
-    }, ocupado ? 1500 : 4000);
+    }, ocupado ? 1500 : 20000);
   }
 
-  el('srv-pesquisa').addEventListener('input',function(){ pesquisa=this.value.trim().toLocaleLowerCase();pagina=0;desenharLista(); });
-  el('srv-anterior').onclick=function(){pagina--;desenharLista();};
-  el('srv-seguinte').onclick=function(){pagina++;desenharLista();};
-  pedir('/api/games').then(function(games){
-    if(!Array.isArray(games)) throw Error('Catálogo indisponível');
-    catalogo=games;return actualizar();
-  }).then(ciclo,function(){el('lista').textContent='Não foi possível carregar os jogos. Recarrega a página para tentar novamente.';});
+  el('srv-pesquisa').maxLength = 120;
+  el('srv-pesquisa').addEventListener('input',function(){
+    pesquisa=this.value.trim();
+    ++pedidoPagina;
+    clearTimeout(esperaPesquisa);
+    esperaPesquisa=setTimeout(function(){carregarPagina(0);},150);
+  });
+  el('srv-anterior').onclick=function(){carregarPagina(pagina-1);};
+  el('srv-seguinte').onclick=function(){carregarPagina(pagina+1);};
+  carregarPagina(0);
+  actualizar().then(ciclo,function(){
+    el('srv-contagem').textContent='Falha ao verificar instalações. A tentar novamente…';
+    ciclo();
+  });
 })();

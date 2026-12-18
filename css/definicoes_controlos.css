@@ -77,10 +77,10 @@
 }
 .ct-linha.a-escutar .ct-cap {
   border-color: var(--sl-accent);
-  color: var(--sl-accent);
+  color: var(--sl-accent-text);
   animation: ctPulsar 1.1s ease-in-out infinite;
 }
-.ct-linha.a-escutar .row-desc { color: var(--sl-accent-2); }
+.ct-linha.a-escutar .row-desc { color: var(--sl-accent-text); }
 
 @keyframes ctPulsar {
   0%, 100% { opacity: 1; }

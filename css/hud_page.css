@@ -234,7 +234,7 @@ html, body {
   padding: 13px 18px 15px 13px;
   border-radius: 3px;
   overflow: hidden;
-  color: #fff;
+  color:var(--sl-on-media);
   border: 1px solid rgba(255, 255, 255, .16);
   background: rgba(6, 6, 6, .96);
   box-shadow: 0 14px 40px rgba(0, 0, 0, .65), 0 0 0 1px rgba(0, 0, 0, .6);
@@ -317,13 +317,13 @@ html, body {
   flex: none;
   font-weight: 700;
   letter-spacing: .02em;
-  color: #fff;
+  color:var(--sl-on-media);
 }
 .conquista-jogo {
   min-width: 0;
   padding-left: 8px;
   border-left: 1px solid rgba(255, 255, 255, .28);
-  color: rgba(255, 255, 255, .58);
+  color:color-mix(in srgb,var(--sl-on-media) 58%,transparent);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -334,7 +334,7 @@ html, body {
   font-size: 17px;
   font-weight: 600;
   letter-spacing: -.02em;
-  color: #fff;
+  color:var(--sl-on-media);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -344,7 +344,7 @@ html, body {
 .conquista-raridade {
   margin-top: 3px;
   font-size: 11px;
-  color: rgba(255, 255, 255, .55);
+  color:color-mix(in srgb,var(--sl-on-media) 55%,transparent);
 }
 /* O tempo que falta, em baixo: uma linha branca que encolhe até o cartão
  * sair. Quem está a jogar vê de canto de olho quanto tempo tem para ler. */
@@ -388,7 +388,7 @@ html, body {
   -webkit-backdrop-filter: blur(6px);
   border: 1px solid color-mix(in srgb, var(--sl-accent) 18%, transparent);
   box-shadow: 0 1px 4px rgba(0, 0, 0, .25);
-  color: var(--sl-accent);
+  color: var(--sl-accent-text);
   font: 400 11px/1.2 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   letter-spacing: -0.1px;
   white-space: nowrap;
@@ -404,7 +404,7 @@ html, body {
 .fps-value { 
   font-size: 13px; 
   font-weight: 600; 
-  color: var(--sl-accent);
+  color: var(--sl-accent-text);
 }
 .fps-unit { 
   font-size: 9px; 

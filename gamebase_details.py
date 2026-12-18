@@ -21,8 +21,8 @@ GAMEBASE_DETAILS_HTML = r'''<!DOCTYPE html>
 <link rel="stylesheet" href="/css/gamebase_detalhes.css">
 </head>
 <body>
-<!-- translate="no": os textos já estão em português (como na página do emulador). -->
-<div id="gd-root" translate="no">
+<!-- Só os nomes e as descrições levam translate="no" (como na página do emulador). -->
+<div id="gd-root">
   <header id="gd-top">
     <button id="gd-marca" type="button">Ludus</button>
     <button id="gd-rotulo" type="button">GameBase</button>
@@ -33,7 +33,7 @@ GAMEBASE_DETAILS_HTML = r'''<!DOCTYPE html>
       <div id="gd-fundo" aria-hidden="true"></div>
       <div id="gd-sombra" aria-hidden="true"></div>
       <div id="gd-destaque">
-        <div id="gd-capa"><span class="gd-capa-vazia"><span id="gd-capa-consola"></span><span id="gd-capa-nome"></span></span></div>
+        <div id="gd-capa"><span class="gd-capa-vazia"><span id="gd-capa-consola"></span><span id="gd-capa-nome" translate="no"></span></span></div>
         <div id="gd-info">
           <div id="gd-etiquetas"></div>
           <h1 id="gd-titulo">A carregar…</h1>
@@ -72,7 +72,7 @@ GAMEBASE_DETAILS_HTML = r'''<!DOCTYPE html>
         </div>
         <div class="gd-opcao">
           <span class="gd-opcao-nome">Pasta</span>
-          <span id="gd-pasta">—</span>
+          <span id="gd-pasta" translate="no">—</span>
           <button class="gd-botao pequeno" type="button" id="gd-mudar-pasta">Mudar</button>
         </div>
         <p class="gd-opcao-nota">Os jogos ficam na pasta do GameBase, numa subpasta por consola. É essa pasta que a biblioteca e o emulador do Ludus leem.</p>
@@ -81,7 +81,7 @@ GAMEBASE_DETAILS_HTML = r'''<!DOCTYPE html>
   </main>
 </div>
 
-<div id="gd-dialogo" hidden translate="no">
+<div id="gd-dialogo" hidden>
   <div id="gd-cartao" role="dialog" aria-modal="true" aria-labelledby="gd-dialogo-titulo">
     <h2 id="gd-dialogo-titulo"></h2>
     <p id="gd-dialogo-texto"></p>
@@ -91,6 +91,7 @@ GAMEBASE_DETAILS_HTML = r'''<!DOCTYPE html>
 </div>
 
 <div id="fo"></div>
+<script src="/js/emulador_instalar.js" defer></script>
 <script src="/js/gamebase_detalhes.js" defer></script>
 </body>
 </html>'''

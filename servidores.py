@@ -585,6 +585,8 @@ class GestorOnlineFix:
         self.verificar_assinatura = verificar_assinatura
         self.descarregar_fn = descarregar
         self.lock = threading.RLock()
+        self._estado_fixes = {}
+        self._a_verificar = False
         self.registos = {}
         self.estados = {}
         self._processos = {}
@@ -834,7 +836,7 @@ class GestorOnlineFix:
 
     # ── MÉTODOS ONLINE-FIX E JOGOS INSTALADOS ─────────────────────────────────
 
-    def _obter_jogos_instalados(self):
+    def _obter_jogos_instalados(self, procurar_exe=True):
         """Lê todos os jogos instalados registados no Ludus."""
         instalados = _carregar_json(FICHEIRO_INSTALADOS)
         biblioteca_raw = _carregar_json(FICHEIRO_BIBLIOTECA)
@@ -857,7 +859,7 @@ class GestorOnlineFix:
                 nome = dados.get("name") or dados.get("gameName") or info_bib.get("name") or f"Jogo {jid}"
                 exe = dados.get("executable") or dados.get("exe") or ""
 
-                if not exe or not os.path.isfile(os.path.join(pasta, exe)):
+                if procurar_exe and (not exe or not os.path.isfile(os.path.join(pasta, exe))):
                     exe = self._encontrar_executavel(pasta, nome)
 
                 jogos[str(jid)] = {
@@ -870,7 +872,7 @@ class GestorOnlineFix:
         # Jogos instalados pela Steam não precisam de ser importados no Ludus.
         for jid, dados in _jogos_instalados_steam().items():
             if jid not in jogos:
-                jogos[jid] = dict(dados, exe=self._encontrar_executavel(dados["pasta"], dados["nome"]))
+                jogos[jid] = dict(dados, exe=self._encontrar_executavel(dados["pasta"], dados["nome"]) if procurar_exe else "")
         return jogos
 
     def _encontrar_executavel(self, pasta, nome_jogo):
@@ -899,6 +901,40 @@ class GestorOnlineFix:
                 if f.lower() in [fix.lower() for fix in FICHEIROS_ONLINEFIX]:
                     encontrados.append(os.path.relpath(os.path.join(raiz, f), pasta))
         return bool(encontrados), encontrados
+
+    def listar_correcoes(self):
+        """Primeira pintura sem esperar pela pesquisa recursiva nos discos."""
+        jogos = self._obter_jogos_instalados(procurar_exe=False)
+        agora = time.monotonic()
+        with self.lock:
+            pastas = {j["pasta"] for j in jogos.values()}
+            self._estado_fixes = {p: v for p, v in self._estado_fixes.items() if p in pastas}
+            pendentes = [p for p in pastas if p not in self._estado_fixes
+                         or agora - self._estado_fixes[p][0] >= 180]
+            if pendentes and not self._a_verificar:
+                self._a_verificar = True
+                threading.Thread(target=self._verificar_pastas, args=(pendentes,), daemon=True).start()
+            return [{"id": jid, "fase": self._estado_fixes.get(j["pasta"], (0, "a verificar"))[1]}
+                    for jid, j in jogos.items()]
+
+    def _verificar_pastas(self, pastas):
+        nomes = {f.lower() for f in FICHEIROS_ONLINEFIX}
+        try:
+            for pasta in pastas:
+                inicio = time.monotonic()
+                # Basta a primeira ocorrência. Não seguir ligações ou junções.
+                fase = "por instalar"
+                for raiz, dirs, ficheiros in os.walk(pasta):
+                    if any(f.lower() in nomes for f in ficheiros):
+                        fase = "instalado"
+                        break
+                    dirs[:] = [d for d in dirs if not os.path.isjunction(os.path.join(raiz, d))]
+                with self.lock:
+                    if self._estado_fixes.get(pasta, (-1,))[0] < inicio:
+                        self._estado_fixes[pasta] = (inicio, fase)
+        finally:
+            with self.lock:
+                self._a_verificar = False
 
     def obter_servidores(self):
         """Retorna tanto os jogos instalados (com suporte Online-Fix) quanto os servidores dedicados."""
@@ -1037,7 +1073,7 @@ class GestorOnlineFix:
     def instalar_servidor(self, jogo_id):
         """Aplica ou reinstala a correção Online-Fix na pasta do jogo."""
         jogo_id = str(jogo_id)
-        jogos = self._obter_jogos_instalados()
+        jogos = self._obter_jogos_instalados(procurar_exe=False)
         info = jogos.get(jogo_id)
 
         if not info:
@@ -1068,7 +1104,7 @@ class GestorOnlineFix:
 
     def instalar_correcao(self, jogo_id, arquivo_fix):
         jogo_id = str(jogo_id)
-        jogos = self._obter_jogos_instalados()
+        jogos = self._obter_jogos_instalados(procurar_exe=False)
         info = jogos.get(jogo_id)
         if not info:
             return {"ok": False, "error": "Jogo nao encontrado"}
@@ -1141,8 +1177,10 @@ class GestorOnlineFix:
                 except Exception as e:
                     logger.warning(f"Aviso ao configurar OnlineFix.ini: {e}")
 
+            with self.lock:
+                self._estado_fixes[pasta_jogo] = (time.monotonic(), "instalado")
             return {
-                "ok": True, 
+                "ok": True,
                 "mensagem": f"Correção Online-Fix aplicada com sucesso! {len(ficheiros_copiados)} ficheiros copiados.",
                 "ficheiros_copiados": len(ficheiros_copiados),
                 "ficheiros_backup": len(ficheiros_backup),
@@ -1162,7 +1200,7 @@ class GestorOnlineFix:
 
     def restaurar_originais(self, jogo_id):
         jogo_id = str(jogo_id)
-        jogos = self._obter_jogos_instalados()
+        jogos = self._obter_jogos_instalados(procurar_exe=False)
         info = jogos.get(jogo_id)
         if not info:
             return {"ok": False, "error": "Jogo nao encontrado"}
@@ -1179,6 +1217,8 @@ class GestorOnlineFix:
                         restaurados += 1
                     except Exception:
                         pass
+        with self.lock:
+            self._estado_fixes.pop(pasta, None)
         return {"ok": True, "restaurados": restaurados}
 
     def excluir_da_lista(self, jogo_id):

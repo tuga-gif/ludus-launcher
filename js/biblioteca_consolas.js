@@ -298,29 +298,11 @@ async function jogar(j, el){
   aLancar = true;
   el.classList.add('a-abrir');
   try{
-    var d = await pedir('/api/emulador/lancar/' + encodeURIComponent(j.id), {method: 'POST'});
-    if(!d.ok && d.needsEmulator){
-      var nome = (emuladores[d.needsEmulator] || {}).name || 'emulator';
-      var pergunta = texto('This console needs') + ' ' + nome + '. '
-                   + texto('Show Ludus where it is installed?');
-      if(window.confirm(pergunta) && await escolherEmulador(d.needsEmulator)){
-        d = await pedir('/api/emulador/lancar/' + encodeURIComponent(j.id), {method: 'POST'});
-      }else{
-        return;
-      }
+    if(await window.LudusEmulador.jogarExterno(j, emuladores, dizer)){
+      dizer(j.name + ' — ' + texto('opening in the emulator'), 'ok');
     }
-    // Falta a BIOS da PS2: só a pessoa a pode copiar da sua consola.
-    if(!d.ok && d.needsBios){
-      if(!window.confirm(texto('PCSX2 needs the PlayStation 2 BIOS, which you copy from your own PS2. Ludus cannot download it. Choose the BIOS file now?'))) return;
-      var b = await pedir('/api/emulador/externos/pcsx2/bios', {method: 'POST'});
-      if(b.cancelled) return;
-      if(!b.ok){ dizer(b.error || 'Could not use that file.', 'err'); return; }
-      d = await pedir('/api/emulador/lancar/' + encodeURIComponent(j.id), {method: 'POST'});
-    }
-    if(d.ok) dizer(j.name + ' — ' + texto('opening in the emulator'), 'ok');
-    else dizer(d.error || 'Could not open the game.', 'err');
   }catch(e){
-    dizer('Could not open the game.', 'err');
+    dizer(e.message || 'Could not open the game.', 'err');
   }finally{
     aLancar = false;
     el.classList.remove('a-abrir');
