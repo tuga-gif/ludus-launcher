@@ -74,6 +74,7 @@ Thank you to the people who help make Ludus:
 
 - [tuga-gif](https://github.com/tuga-gif)
 - [AlfonsoSilvas](https://github.com/AlfonsoSilvas)
+- [ABpowerMF](https://github.com/ABpowerMF)
 
 ## License
 
