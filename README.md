@@ -68,6 +68,13 @@ Ludus.
 Bug reports are welcome in the issues. If you find a security problem, don't
 open a public issue: write to luduslauncher@gmail.com.
 
+## Contributors
+
+Thank you to the people who help make Ludus:
+
+- [tuga-gif](https://github.com/tuga-gif)
+- [AlfonsoSilvas](https://github.com/AlfonsoSilvas)
+
 ## License
 
 See [LICENSE](LICENSE). In short: you can read and learn from the code, you
