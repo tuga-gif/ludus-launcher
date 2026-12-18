@@ -1,10 +1,10 @@
 #panel-otimizacao{max-width:960px}
 #panel-otimizacao h1{margin-top:0}
 .opt-overview{display:flex;align-items:center;gap:22px;padding:26px;background:var(--panel);border:1px solid var(--border);border-radius:18px}
-.opt-symbol{display:grid;place-items:center;width:52px;height:64px;flex-shrink:0;border-radius:14px;background:var(--accent-dim);color:var(--sl-accent);font-size:42px}
+.opt-symbol{display:grid;place-items:center;width:52px;height:64px;flex-shrink:0;border-radius:14px;background:var(--accent-dim);color:var(--sl-accent-text);font-size:42px}
 .opt-overview h2,.opt-metric h2,.opt-advice h2{font-size:16px;font-weight:650;margin:0 0 8px}
 .opt-overview p{max-width:48ch;font-size:13px;line-height:1.65;color:var(--text-3);margin:0}
-.opt-primary{background:var(--sl-accent);color:#fff;border:1px solid var(--sl-accent);padding:11px 18px;border-radius:10px;white-space:nowrap}
+.opt-primary{background:var(--sl-accent);color:var(--sl-on-accent);border:1px solid var(--sl-accent);padding:11px 18px;border-radius:10px;white-space:nowrap}
 .opt-overview .opt-primary{margin-left:auto}
 #opt-status{font-size:13px;line-height:1.6;color:var(--text-2);margin:18px 0;min-height:22px}
 .opt-metrics{display:grid;grid-template-columns:1fr 1fr;gap:18px}

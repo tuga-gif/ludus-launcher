@@ -243,14 +243,15 @@ def pastas_do_steam(steam=None):
     steam = steam or encontrar_steam()
     if not steam:
         return None, None
-    depotcache = os.path.join(steam, "depotcache")
-    stplug = os.path.join(steam, "stplug-in")
-    config_stplug = os.path.join(steam, "config", "stplug-in")
+    from safe_files import archive_target
     try:
+        depotcache = archive_target(steam, "depotcache")
+        stplug = archive_target(steam, "stplug-in")
+        config_stplug = archive_target(steam, "config/stplug-in")
         os.makedirs(depotcache, exist_ok=True)
         os.makedirs(stplug, exist_ok=True)
         os.makedirs(config_stplug, exist_ok=True)
-    except OSError:
+    except (OSError, ValueError):
         return None, None
     return depotcache, stplug
 
@@ -968,6 +969,8 @@ def instalar(zip_bytes, app_id, steam_path=None):
         app_id: ID do jogo/AppID
         steam_path: Caminho opcional para a pasta do Steam (sobrepõe a deteção automática)
     """
+    if not re.fullmatch(r"[1-9][0-9]{0,11}", str(app_id)):
+        return {"ok": False, "erro": "AppID inválido."}
     # Se não for fornecido steam_path, usar a deteção automática
     if not steam_path:
         steam_path = encontrar_steam()
@@ -1045,9 +1048,13 @@ def instalar(zip_bytes, app_id, steam_path=None):
     # olhar para os processos do Windows, para chegar ao mesmo resultado.
     try:
         import bettersteamtools
-        sincronizacao = bettersteamtools.get_gestor_bst().sincronizar_manifest(app_id)
+        actual = encontrar_steam()
+        if not actual or not os.path.samefile(actual, steam_path):
+            sincronizacao = {"ok": False, "error": "Confirma a pasta ativa da Steam."}
+        else:
+            sincronizacao = bettersteamtools.get_gestor_bst().sincronizar_manifest(app_id)
     except Exception:
-        sincronizacao = None
+        sincronizacao = {"ok": False, "error": "Não foi possível confirmar a sincronização."}
 
     return {"ok": True, "lua": contas["lua"], "manifest": contas["manifest"],
             "outros": contas["outros"], "log": registo, "backup": pasta_backup,

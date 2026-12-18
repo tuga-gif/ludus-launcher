@@ -21,7 +21,7 @@ button{ font-family:inherit; }
 #em-estado{ display:flex; align-items:center; gap:10px; margin-left:auto; font-size:12.5px; color:var(--sl-fg-2); }
 .em-ponto{ width:7px; height:7px; border-radius:50%; background:var(--sl-fg-3); }
 .em-ponto.pronto{ background:var(--green,#3fb950); }
-.em-ligacao{ border:0; padding:0; background:none; cursor:pointer; color:var(--sl-accent); font-size:12.5px; font-weight:600;
+.em-ligacao{ border:0; padding:0; background:none; cursor:pointer; color:var(--sl-accent-text); font-size:12.5px; font-weight:600;
   text-decoration:underline; text-underline-offset:3px; }
 #em-progresso{ position:relative; z-index:3; height:2px; background:var(--sl-line); flex:none; }
 #em-progresso-fill, .em-progresso-fill{ width:0; height:100%; background:var(--sl-accent); transition:width .25s ease; }

@@ -955,7 +955,7 @@ window.installManifest = async function(mode){
     try { var c = await _bibGET('/api/manifest/supabase-check/'+encodeURIComponent(sid)); sb = !!(c && c.found); } catch(e){}
     var ep, body = {steamId:sid, gameName:name, profileId:pid};
     if(mode==='manual'){ ep = sb ? '/api/manifest/supabase-save' : '/api/manifest/ryuu-save'; }
-    else { ep = sb ? '/api/manifest/supabase-download' : '/api/manifest/ryuu-direct-install'; if(sb) body.restartSteam = true; }
+    else { ep = sb ? '/api/manifest/supabase-download' : '/api/manifest/ryuu-direct-install'; body.restartSteam = false; }
     var r = await _bibJSON(ep, body);
     if(r && r.ok){
       if(mode==='manual'){
@@ -963,9 +963,9 @@ window.installManifest = async function(mode){
         st.className = 'li-mf-status ok';
         st.textContent = 'Files downloaded' + (n?(' — '+n+' file(s)'):'') + (r.savedTo?(' · '+r.savedTo):'');
       } else {
-        var k = (r.luaInstalled||0)+(r.manifestInstalled||0)+(r.otherInstalled||0);
-        st.className = 'li-mf-status ok';
-        st.textContent = 'Installed into Steam' + (k?(' — '+k+' file(s)'):'') + (r.steamRestarted?' · Steam restarted.':' · restart Steam manually.');
+        var estado = window.estadoManifest(r);
+        st.className = 'li-mf-status ' + (estado.tipo==='error'?'err':estado.tipo);
+        st.textContent = estado.titulo + ' ' + estado.mensagem;
       }
     } else {
       st.className = 'li-mf-status err';

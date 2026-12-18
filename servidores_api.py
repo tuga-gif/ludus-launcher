@@ -25,6 +25,8 @@ def listar_servidores():
     """GET /api/servidores - Lista todos os servidores + endereços desta máquina."""
     try:
         gestor = get_gestor()
+        if request.args.get("vista") == "correcoes":
+            return jsonify(ok=True, servidores=gestor.listar_correcoes())
         return jsonify({
             "ok": True,
             "servidores": gestor.obter_servidores(),

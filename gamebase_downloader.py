@@ -1999,6 +1999,14 @@ def register_gamebase_routes(app):
     def api_gamebase_browse_folder():
         result = {"path": None, "cancelled": False, "error": None}
 
+        if platform.system() == "Linux":
+            # O pacote de Linux não leva o tkinter: usa-se a janela do sistema.
+            from emulador_preparar import janela_em_linux
+            chosen = janela_em_linux("Choose the destination folder for GameBase", pasta=True)
+            if chosen is not None:
+                return jsonify({"ok": True, "path": chosen[0]} if chosen
+                               else {"ok": True, "cancelled": True})
+
         def _open_dialog():
             try:
                 import tkinter as tk

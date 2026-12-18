@@ -221,11 +221,50 @@ THEME_JS = r"""
       '*,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important;}');
   }
 
-  // "Manter animações": quem decide é o Electron (src/main/movimento.js), o
-  // único que consegue fazer a página ignorar o movimento reduzido do Windows.
-  // Num browser normal não há `window.ludus` e isto não faz nada.
-  function applyForcedMotion(on){
-    try{ if(window.ludus && window.ludus.app && window.ludus.app.setForcedMotion) window.ludus.app.setForcedMotion(!!on); }catch(e){}
+  // Mantém a opção funcional se o Chromium não aceitar a sobreposição
+  // do Electron (por exemplo, com outra sessão de depuração aberta).
+  var regrasOriginais = new Map();
+  function ajustarFolhas(){
+    if(document.documentElement.dataset.motion !== 'on') return;
+    if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    for(const folha of document.styleSheets){
+      try{
+        for(const regra of folha.cssRules){
+          if(!regra.media || regrasOriginais.has(regra)) continue;
+          var consulta = regra.media.mediaText;
+          var nova = consulta.replace(/\(prefers-reduced-motion:\s*reduce\)/gi,'(max-width: 0px)')
+                             .replace(/\(prefers-reduced-motion:\s*no-preference\)/gi,'(min-width: 0px)');
+          if(nova !== consulta){
+            regrasOriginais.set(regra,consulta);
+            regra.media.mediaText = nova;
+          }
+        }
+      }catch(e){ /* Folha de outro domínio. */ }
+    }
+  }
+  function definirMovimento(modo){
+    document.documentElement.dataset.motion = modo;
+    applyMotion(modo !== 'off');
+    if(modo === 'on') ajustarFolhas();
+    else{
+      regrasOriginais.forEach(function(texto,regra){ regra.media.mediaText=texto; });
+      regrasOriginais.clear();
+    }
+  }
+  window.ludusReduzMovimento = function(){
+    var modo = document.documentElement.dataset.motion;
+    return modo === 'off' || (modo !== 'on' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  };
+  document.addEventListener('DOMContentLoaded', ajustarFolhas, {once:true});
+  window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', ajustarFolhas);
+  try{
+    var anterior = localStorage.getItem('ludus_motion');
+    if(anterior === 'on' || anterior === 'off') definirMovimento(anterior);
+  }catch(e){}
+  function applyForcedMotion(modo){
+    definirMovimento(modo);
+    try{localStorage.setItem('ludus_motion',modo);}catch(e){}
+    try{window.ludus?.app?.setForcedMotion?.(modo === 'on');}catch(e){}
   }
 
   function applyTransparency(reduce){
@@ -241,9 +280,9 @@ THEME_JS = r"""
     try{ document.documentElement.style.zoom = (pct/100); }catch(e){}
   }
 
-  function muteAll(){
+  function muteAll(raiz){
     try{
-      var m = document.querySelectorAll('audio,video');
+      var m = raiz && raiz.matches('audio,video') ? [raiz] : (raiz || document).querySelectorAll('audio,video');
       for(var i=0;i<m.length;i++){ if(m[i].dataset && m[i].dataset.keepSound) continue; m[i].muted = true; m[i].volume = 0; try{m[i].pause();}catch(e){} }
     }catch(e){}
   }
@@ -274,11 +313,17 @@ THEME_JS = r"""
       muteAll();
       if(!window.__slMuteObs){
         try{
-          window.__slMuteObs = new MutationObserver(function(){ if(window.__slSoundsOn===false) muteAll(); });
+          window.__slMuteObs = new MutationObserver(function(registos){
+            if(window.__slSoundsOn !== false) return;
+            for(const registo of registos){
+              for(const no of registo.addedNodes) if(no.nodeType === 1) muteAll(no);
+            }
+          });
           window.__slMuteObs.observe(document.documentElement, {childList:true, subtree:true});
         }catch(e){}
       }
     } else {
+      if(window.__slMuteObs){window.__slMuteObs.disconnect();window.__slMuteObs=null;}
       try{ var m=document.querySelectorAll('audio,video'); for(var i=0;i<m.length;i++){ m[i].muted=false; } }catch(e){}
     }
   }
@@ -287,8 +332,7 @@ THEME_JS = r"""
     s = s || {};
     applyTheme(s.accent);
     applySounds(s.sounds_enabled !== false);
-    applyMotion(s.animations_enabled !== false);
-    applyForcedMotion(s.animations_enabled !== false && s.force_animations === true);
+    applyForcedMotion(s.animations_enabled === false ? 'off' : s.force_animations === true ? 'on' : 'system');
     applyTransparency(s.reduce_transparency === true);
     applyContrast(s.high_contrast === true);
     applyScale(s.ui_scale || 100);
@@ -297,9 +341,9 @@ THEME_JS = r"""
 
   function load(){
     fetch('/api/settings', {cache:'no-store'})
-      .then(function(r){ return r.json(); })
-      .then(applyAll)
-      .catch(function(){ applyAll({}); });
+      .then(function(r){ if(r.ok) return r.json(); })
+      .then(function(s){ if(s) applyAll(s); })
+      .catch(function(){});
   }
   load();
   if(document.readyState === 'loading'){
@@ -436,7 +480,7 @@ SETTINGS_HTML = r'''<!DOCTYPE html>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
       About
     </button>
-    <div class="side-foot">Ludus · v2.0<br>Changes apply across the whole app.</div>
+    <div class="side-foot">Ludus · v2.0.1<br>Changes apply across the whole app.</div>
   </div>
 
   <div id="main">
@@ -837,7 +881,7 @@ SETTINGS_HTML = r'''<!DOCTYPE html>
     <div class="card">
       <div class="row">
         <div class="row-info"><div class="row-name">Version</div><div class="row-desc">The currently installed version of the app.</div></div>
-        <span id="pv-versao" class="pv-chip"><span class="d"></span>v2.0.0</span>
+        <span id="pv-versao" class="pv-chip"><span class="d"></span>v2.0.1</span>
       </div>
       <!-- O registo do backend. So aparece dentro do Electron: no browser
            nao ha ficheiro nenhum para abrir, e um botao que nao faz nada e

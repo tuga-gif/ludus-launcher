@@ -27,6 +27,9 @@
   --sl-accent-line: color-mix(in srgb, var(--sl-accent) 38%, transparent);
   --sl-accent-glow: color-mix(in srgb, var(--sl-accent) 45%, transparent);
   --sl-on-accent:   #ffffff;
+  /* A cor de destaque usada como texto. Pura, mal se lê no escuro (3:1);
+   * misturada com a cor do texto do tema, lê-se no escuro e no claro. */
+  --sl-accent-text: color-mix(in srgb, var(--sl-accent) 60%, var(--sl-fg));
 
   /* Texto por cima de arte de capa. Branco nos dois temas: a capa nao
    * muda com o tema, e por baixo do texto ha sempre um veu escuro.

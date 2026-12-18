@@ -494,7 +494,7 @@
   border: 0;
   border-radius: var(--sl-r-sm);
   background: rgba(0, 0, 0, 0.5);
-  color: #fff;
+  color:var(--sl-on-media);
   cursor: pointer;
   backdrop-filter: blur(8px);
   transition: background 0.2s ease;
@@ -653,7 +653,7 @@
 }
 
 .detail-folder-hint.is-ok {
-  color: var(--sl-accent-2);
+  color: var(--sl-accent-text);
 }
 
 .detail-btn-wrap {
@@ -813,7 +813,7 @@
   align-items: center;
   gap: 5px;
   flex-shrink: 0;
-  color: var(--sl-accent-2);
+  color: var(--sl-accent-text);
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
@@ -866,7 +866,7 @@
   margin-bottom: 18px;
   border-radius: var(--sl-r-sm);
   background: var(--sl-accent-soft);
-  color: var(--sl-accent-2);
+  color: var(--sl-accent-text);
 }
 
 .nexus-alert-box h3 {

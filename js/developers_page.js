@@ -20,8 +20,8 @@
   id: 1,
   title: "I want to add my GameLibrary source",
   index: "002 · SOURCES",
-  image: "img/GameLibrary.png",
-  imagePainel: "img/GameLibrary direita.png",
+  image: "img/Repacks.png",
+  imagePainel: "img/Repacks direita.png",
   body: "To add your GameLibrary source, follow the steps below:",
   steps: [
     { n: "01", text: "Contact us through our Discord by opening a ticket on our <strong>Discord server</strong>." },
@@ -48,14 +48,14 @@
       },
      {
   id: 3,
-  title: "How to get access to the Correção API",
+  title: "How to get access to the Fixes API",
   index: "004 · API",
   image: "img/API.png",
   imagePainel: "img/API direita.png",
-  body: "Access to the Correção API is restricted and controlled to ensure security and proper use. To request access, follow the steps below:",
+  body: "Access to the Fixes API is restricted and controlled to ensure security and proper use. To request access, follow the steps below:",
   steps: [
     { n: "01", text: "Join our Discord server and open a support ticket." },
-    { n: "02", text: "Explain your project and how you intend to use the Correção API." },
+    { n: "02", text: "Explain your project and how you intend to use the Fixes API." },
     { n: "03", text: "Our team will review the request and may initiate a negotiation to grant access." },
     { n: "04", text: "After approval, the necessary credentials and integration instructions will be provided." }
   ],
@@ -209,7 +209,7 @@
 
     function renderContent(topic){
       document.getElementById('ct-index').textContent = topic.index;
-      document.getElementById('ct-title').innerHTML   = topic.title.replace(' ', '<br>');
+      document.getElementById('ct-title').innerHTML   = topic.title;
       document.getElementById('ct-body').textContent  = topic.body;
 
       var stepsEl = document.getElementById('ct-steps');

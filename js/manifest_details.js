@@ -303,7 +303,7 @@ function renderGame(g) {
     test.src = heroUrl;
   }
 
-  document.getElementById('game-desc').textContent = g.description || 'No description available.';
+  document.getElementById('game-desc').innerHTML = descricaoSegura(g.description || 'No description available.');
 
   if (g.genres && g.genres.length) {
     document.getElementById('sec-genres').style.display = 'block';
@@ -326,9 +326,9 @@ function renderGame(g) {
 
 function renderInfo(info) {
   if (info.detailed_description && info.detailed_description.trim())
-    document.getElementById('game-desc').textContent = info.detailed_description;
+    document.getElementById('game-desc').innerHTML = descricaoSegura(info.detailed_description);
   else if (info.short_description && info.short_description.trim())
-    document.getElementById('game-desc').textContent = info.short_description;
+    document.getElementById('game-desc').innerHTML = descricaoSegura(info.short_description);
 
   _galleryImgs = [];
   if (info.screenshots && info.screenshots.length) {
@@ -367,6 +367,17 @@ function renderInfo(info) {
 // etiquetas, sem atributos: um <img onerror> ou um <script> ficam de fora.
 const ETIQUETAS_DOS_REQUISITOS = new Set(['UL','OL','LI','BR','STRONG','B','EM','I','P','SPAN']);
 const ETIQUETAS_DESCARTADAS = new Set(['SCRIPT','STYLE','TEMPLATE','NOSCRIPT','TEXTAREA','TITLE','IFRAME','OBJECT']);
+// A descrição usa o mesmo filtro. Os títulos passam a negrito e os parágrafos
+// que só tinham uma imagem (que não se mostra) saem, para não deixar buracos.
+function descricaoSegura(raw) {
+  const corpo = new DOMParser().parseFromString(String(raw ?? ''), 'text/html').body;
+  corpo.querySelectorAll('h1,h2,h3,h4,h5,h6').forEach(h => {
+    const p = document.createElement('p'), b = document.createElement('strong');
+    b.textContent = h.textContent; p.appendChild(b); h.replaceWith(p);
+  });
+  corpo.querySelectorAll('p,li,strong,span').forEach(e => { if (!e.textContent.trim()) e.remove(); });
+  return requisitosSeguros(corpo.innerHTML).replace(/(?:\s*<br>\s*){2,}/g, '<br><br>').replace(/^(?:\s|<br>)+/, '');
+}
 function requisitosSeguros(raw) {
   const copiar = (no) => {
     if (no.nodeType === Node.TEXT_NODE) return esc(no.textContent);
@@ -635,14 +646,9 @@ window.startDirectInstall = async function() {
       api('/api/manifest/ryuu-direct-install', { method:'POST', body:JSON.stringify(body) })
         .then(result => {
           if (result.ok) {
-            if (btn) btn.style.background='rgba(55,214,122,0.14)';
-            if (label) label.textContent='Installed!';
-            const luaN=result.luaInstalled||0, mfN=result.manifestInstalled||0, othN=result.otherInstalled||0;
-            const precisaR = result && result.bstPrecisaReiniciar;
-            const restartMsg = precisaR ? ' — reinicia o Steam para carregar na biblioteca.' : ' — ativo via BetterSteamTools (sem reiniciar o Steam).';
-            try{api('/api/bettersteamtools/sincronizar/'+encodeURIComponent(_gameId),{method:'POST'});}catch(_e){}
-            const aviso = result.aviso ? ' — ' + result.aviso : '';
-            setInstallPanel('ok','Manifest installed! ('+(luaN+mfN+othN)+' file(s))',luaN+' .lua  |  '+mfN+' .manifest  |  '+othN+' others'+restartMsg+aviso+_quotaSuffix(result.quota),'ludus');
+            const estado = window.estadoManifest(result);
+            if (label) label.textContent = estado.tipo === 'ok' ? 'Installed' : estado.tipo === 'warn' ? 'Check Steam' : 'Failed';
+            setInstallPanel(estado.tipo, estado.titulo, estado.mensagem + _quotaSuffix(result.quota), 'ludus');
             if (result.quota) _renderQuotaBar(Object.assign({ok:true}, result.quota));
           } else {
             if (label) label.textContent='Failed';

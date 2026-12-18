@@ -4,8 +4,8 @@
 // A página do emulador, no desenho da Loja: um destaque com o jogo escolhido
 // e as cores da capa por trás, a prateleira com todos os jogos e o estado
 // de cada emulador.
-// Os textos estão em português e a página tem translate="no" (ver o
-// `emulador.py`).
+// Os textos estão em português; o js/idioma.js traduz as frases inteiras. Os
+// nomes dos jogos levam translate="no" para ficarem como são.
 
 if(window.electronAPI){
   document.getElementById('em-root').style.paddingTop = '32px';
@@ -48,6 +48,11 @@ function botao(classe, texto){
   var b = elemento('button', classe, texto);
   b.type = 'button';
   return b;
+}
+function nomeDeJogo(tag, classe, nome){
+  var el = elemento(tag, classe, nome);
+  el.setAttribute('translate', 'no');
+  return el;
 }
 function chaveDaCapa(j){ return (j.name + '|' + j.system).toLowerCase(); }
 function externoDe(j){ return emuladores[j.emulator] || {}; }
@@ -100,8 +105,9 @@ function emFalta(){
     var e = externoDe(j);
     if(j.mode === 'externo' && !e.ready && e.auto && externos.indexOf(j.emulator) === -1) externos.push(j.emulator);
   });
-  var mb = (instalado ? 0 : 11) + externos.reduce(function(soma, k){ return soma + (emuladores[k].autoSizeMB || 0); }, 0);
-  return {ludus: !instalado, externos: externos, mb: mb};
+  var precisaInterno = !instalado && (!jogos.length || jogos.some(function(j){ return j.mode === 'ludus'; }));
+  var mb = (precisaInterno ? 11 : 0) + externos.reduce(function(soma, k){ return soma + (emuladores[k].autoSizeMB || 0); }, 0);
+  return {ludus: precisaInterno, externos: externos, mb: mb};
 }
 
 function pintarEstado(){
@@ -110,7 +116,7 @@ function pintarEstado(){
   var falta = emFalta();
   var nada = !falta.ludus && !falta.externos.length;
   $('em-ponto').className = 'em-ponto' + (nada ? ' pronto' : '');
-  $('em-estado-txt').textContent = nada ? 'Tudo instalado' : 'Falta instalar ' +
+  $('em-estado-txt').textContent = nada ? 'Instalações automáticas concluídas' : 'Falta instalar ' +
     [falta.ludus ? 'o emulador do Ludus' : ''].concat(falta.externos.map(function(k){ return 'o ' + emuladores[k].name; }))
       .filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' e $1');
   $('em-instalar').hidden = nada;
@@ -249,21 +255,8 @@ async function escolherExterno(chave){
 // SHA-256 e guarda o caminho. `aoAvancar(feitos, total, fase)` desenha o
 // progresso de quem chamou. Resolve quando acabar; rejeita com a razão.
 async function instalarExterno(chave, aoAvancar){
-  var d = await pedir('/api/emulador/externos/' + encodeURIComponent(chave) + '/instalar', {method: 'POST'});
-  if(!d.ok) throw new Error(d.error || 'Não foi possível instalar o emulador.');
-  for(;;){
-    var s = d.state || {};
-    if(aoAvancar) aoAvancar(s.feitos || 0, s.total || 0, s.fase || '');
-    if(s.fase === 'pronto'){
-      var fim = await pedir('/api/emulador/externos/' + encodeURIComponent(chave) + '/estado');
-      emuladores = fim.emulators || emuladores;
-      desenharTudo();
-      return;
-    }
-    if(s.fase === 'erro') throw new Error(s.erro || 'Não foi possível instalar o emulador.');
-    await new Promise(function(seguir){ setTimeout(seguir, 600); });
-    d = await pedir('/api/emulador/externos/' + encodeURIComponent(chave) + '/estado');
-  }
+  emuladores = await window.LudusEmulador.instalarExterno(chave, aoAvancar);
+  desenharTudo();
 }
 
 function textoDoProgresso(feitos, total, fase){
@@ -342,6 +335,25 @@ function pedirEmuladorExterno(chave, depois){
   }
 }
 
+// O PCSX2 e o Dolphin precisam das bibliotecas do Visual C++, que num Windows
+// acabado de instalar podem não estar lá. O instalador é da Microsoft e pede
+// permissão de administrador, por isso é a pessoa que o corre.
+function pedirVisualCpp(nome, endereco, depois){
+  var corpo = abrirDialogo('Falta o Visual C++ da Microsoft');
+  corpo.appendChild(elemento('p', 'em-dialogo-texto',
+    'O ' + (nome || 'emulador') + ' precisa dele para abrir e este PC ainda não o tem. É gratuito e instala-se uma vez.'));
+  var botoes = elemento('div', 'em-dialogo-botoes');
+  var abrir = botao('em-botao principal', 'Descarregar da Microsoft');
+  var pronto = botao('em-botao', 'Já instalei');
+  var nao = botao('em-botao fantasma', 'Cancelar');
+  [abrir, pronto, nao].forEach(function(b){ botoes.appendChild(b); });
+  corpo.appendChild(botoes);
+  abrir.addEventListener('click', function(){ window.open(endereco, '_blank'); });
+  pronto.addEventListener('click', function(){ fecharDialogo(); depois(); });
+  nao.addEventListener('click', fecharDialogo);
+  abrir.focus();
+}
+
 // O PCSX2 não arranca sem a BIOS da PS2, que é da Sony: o Ludus não a pode
 // dar, só pô-la no sítio certo depois de a pessoa a copiar da sua consola.
 function pedirBios(guia, depois){
@@ -384,11 +396,23 @@ function pedirBios(guia, depois){
   escolher.focus();
 }
 
+var aAbrir = false;
 async function lancarNoExterno(j){
+  if(aAbrir) return;
+  aAbrir = true;
+  try{ await prepararExterno(j); }
+  catch(e){ avisar(e.message || 'Não foi possível abrir o jogo.', 'err'); }
+  finally{ aAbrir = false; }
+}
+
+async function prepararExterno(j){
   var e = externoDe(j);
   if(!e.ready){ pedirEmuladorExterno(j.emulator, function(){ lancarNoExterno(j); }); return; }
+  // Extrair um jogo de vários GB demora: sem isto parecia que nada acontecia.
+  if(/\.(zip|7z|rar)$/i.test(j.file || '')) avisar('A extrair ' + j.name + '. Pode demorar uns minutos…', 'info');
   var d = await pedir('/api/emulador/lancar/' + encodeURIComponent(j.id), {method: 'POST'});
   if(!d.ok && d.needsEmulator){ pedirEmuladorExterno(d.needsEmulator, function(){ lancarNoExterno(j); }); return; }
+  if(!d.ok && d.needsRuntime){ pedirVisualCpp(e.name, d.needsRuntime, function(){ lancarNoExterno(j); }); return; }
   if(!d.ok && d.needsBios){ pedirBios(d.biosGuide, function(){ lancarNoExterno(j); }); return; }
   if(d.ok){ fecharDialogo(); lembrar(j); desenharTudo(); avisar('A abrir ' + j.name + ' no ' + (e.name || 'emulador'), 'ok'); }
   else avisar(d.error || 'Não foi possível abrir o jogo.', 'err');
@@ -414,7 +438,7 @@ function pintarCapa(j, onde){
   onde.classList.remove('com-capa');
   var vazia = elemento('span', 'em-capa-vazia');
   vazia.appendChild(elemento('span', 'em-capa-consola', sistemas[j.system] || j.system));
-  vazia.appendChild(elemento('span', 'em-capa-nome', j.name));
+  vazia.appendChild(nomeDeJogo('span', 'em-capa-nome', j.name));
   onde.appendChild(vazia);
   var url = capas[chaveDaCapa(j)];
   if(url){
@@ -432,7 +456,7 @@ function urlDeFundo(url){
 
 // ── A prateleira ────────────────────────────────────────────────────────────
 
-var semMovimento = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var semMovimento = window.matchMedia && (window.ludusReduzMovimento ? window.ludusReduzMovimento() : window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 var visiveis = [], indice = 0;
 // `/emulador?jogo=<id>` abre com esse jogo escolhido (vem da página do GameBase).
 var jogoPedido = (function(){
@@ -478,7 +502,7 @@ function desenharCarrossel(){
     var capa = elemento('span', 'em-caixa-capa');
     pintarCapa(j, capa);
     caixa.appendChild(capa);
-    caixa.appendChild(elemento('span', 'em-caixa-nome', j.name));
+    caixa.appendChild(nomeDeJogo('span', 'em-caixa-nome', j.name));
     caixa.appendChild(elemento('span', 'em-caixa-sub', j.systemName));
     caixa.addEventListener('click', function(){ if(i === indice) jogar(j); else irPara(i); });
     onde.appendChild(caixa);
@@ -527,6 +551,7 @@ function desenharInfo(){
   var etiquetas = $('em-etiquetas'), extra = $('em-accoes-extra'), nota = $('em-nota'), capa = $('em-capa-grande');
   etiquetas.textContent = ''; extra.textContent = ''; nota.textContent = '';
   if(!j){
+    $('em-titulo').removeAttribute('translate');
     $('em-titulo').textContent = 'Nenhum jogo com esse nome';
     $('em-consola').textContent = 'Experimenta outro nome ou outra consola.';
     $('em-jogar').hidden = true;
@@ -541,6 +566,7 @@ function desenharInfo(){
   etiquetas.appendChild(etiqueta(j.systemName));
   var pronto = j.mode === 'ludus' ? instalado : j.mode === 'externo' && !!externoDe(j).ready;
   etiquetas.appendChild(etiqueta(ondeAbre(j), pronto ? 'pronta' : ''));
+  $('em-titulo').setAttribute('translate', 'no');
   $('em-titulo').textContent = j.name;
 
   var quando = quandoJogado(j);

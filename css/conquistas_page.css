@@ -40,7 +40,7 @@ html,body{
   position:relative;z-index:50;flex-shrink:0;}
 #brand{font-family: var(--sl-type-body);font-size:15px;font-weight:700;
   letter-spacing:-0.3px;color:var(--text);flex-shrink:0;cursor:pointer;}
-#brand span{color:var(--blue);}
+#brand span{color:var(--sl-accent-text);}
 .tb-sep{width:1px;height:18px;background:var(--border-light);flex-shrink:0;}
 #tb-label{font-size:12px;font-weight:600;letter-spacing:0.5px;color:var(--text-3);text-transform:uppercase;}
 #tb-stats{margin-left:auto;display:flex;align-items:center;gap:20px;}
@@ -67,7 +67,7 @@ html,body{
   border-radius:12px;font-family: var(--sl-type-body);font-size:13px;font-weight:600;
   color:var(--text-3);cursor:pointer;transition:all var(--anim);white-space:nowrap;
   backdrop-filter:blur(20px);}
-.sort-btn:hover,.sort-btn.active{border-color:var(--blue);color:var(--blue);background:var(--blue3);}
+.sort-btn:hover,.sort-btn.active{border-color:var(--blue);color:var(--sl-accent-text);background:var(--blue3);}
 
 #games-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:clamp(12px,1.5vw,20px);}
 
@@ -110,7 +110,7 @@ html,body{
 .prog-fill{height:100%;border-radius:4px;background:var(--blue);
   transition:width .6s var(--ease);}
 .prog-fill.complete{background:var(--green);}
-.prog-pct{font-size:12px;font-weight:600;color:var(--blue);font-variant-numeric:tabular-nums;white-space:nowrap;min-width:36px;text-align:right;}
+.prog-pct{font-size:12px;font-weight:600;color:var(--sl-accent-text);font-variant-numeric:tabular-nums;white-space:nowrap;min-width:36px;text-align:right;}
 .prog-pct.complete{color:var(--green);}
 .prog-count{font-size:12px;font-weight:400;color:var(--text-3);}
 
@@ -217,7 +217,7 @@ html,body{
 .dp-filter-btn{height:34px;padding:0 14px;background:color-mix(in srgb,var(--sl-fg) 3%,transparent);border:1px solid var(--border);
   border-radius:10px;font-family: var(--sl-type-body);font-size:13px;font-weight:600;
   color:var(--text-3);cursor:pointer;transition:all var(--anim);}
-.dp-filter-btn:hover,.dp-filter-btn.active{border-color:var(--blue);color:var(--blue);background:var(--blue3);}
+.dp-filter-btn:hover,.dp-filter-btn.active{border-color:var(--blue);color:var(--sl-accent-text);background:var(--blue3);}
 
 #dp-list{flex:1;overflow-y:auto;padding:clamp(16px,2vw,28px) clamp(16px,3vw,48px);
   display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:10px;}
@@ -270,7 +270,7 @@ html,body{
 .notif-icon img{width:100%;height:100%;object-fit:cover;}
 .notif-body{flex:1;min-width:0;}
 .notif-eyebrow{font-family: var(--sl-type-body);font-size:10px;font-weight:700;letter-spacing:1px;
-  text-transform:uppercase;color:var(--blue);margin-bottom:4px;display:flex;align-items:center;gap:6px;}
+  text-transform:uppercase;color:var(--sl-accent-text);margin-bottom:4px;display:flex;align-items:center;gap:6px;}
 .notif-eyebrow::before{content:'';display:inline-block;width:6px;height:1px;background:var(--blue);}
 .notif-name{font-family: var(--sl-type-body);font-size:14px;font-weight:700;
   letter-spacing:-0.2px;color:var(--text);
@@ -319,7 +319,7 @@ html,body{
 .ach-rar.rar-incomum{ color:var(--text-3); }
 .ach-rar.rar-rara{ color:var(--sl-accent-2, var(--sl-accent)); }
 .ach-rar.rar-muito-rara{
-  color:var(--sl-accent);
+  color:var(--sl-accent-text);
   font-weight:600;
 }
 /* A lendaria e a unica com fundo. Se ha uma linha nesta pagina que merece que
@@ -329,7 +329,7 @@ html,body{
   padding:2px 8px;
   border-radius:999px;
   background:var(--sl-accent-soft, color-mix(in srgb, var(--sl-accent) 16%, transparent));
-  color:var(--sl-accent);
+  color:var(--sl-accent-text);
   font-weight:600;
 }
 
@@ -426,7 +426,7 @@ html,body{
 #ocultos-btn[hidden]{display:none;}
 #ocultos-btn svg{width:15px;height:15px;flex:none;}
 #ocultos-btn:hover,#ocultos-btn[aria-expanded="true"]{
-  border-color:var(--blue);color:var(--blue);background:var(--blue3);}
+  border-color:var(--blue);color:var(--sl-accent-text);background:var(--blue3);}
 #ocultos-conta{font-variant-numeric:tabular-nums;}
 
 #ocultos-painel{
@@ -450,7 +450,7 @@ html,body{
 #ocultos-tudo{
   background:transparent;border:none;padding:0;cursor:pointer;
   font-family:var(--sl-type-body);font-size:11px;font-weight:700;
-  letter-spacing:.04em;text-transform:uppercase;color:var(--blue);
+  letter-spacing:.04em;text-transform:uppercase;color:var(--sl-accent-text);
 }
 #ocultos-tudo:hover{text-decoration:underline;}
 #ocultos-lista{padding:6px;}
@@ -470,7 +470,7 @@ html,body{
   border-radius:8px;padding:3px 9px;cursor:pointer;
   font-family:var(--sl-type-body);font-size:11px;font-weight:600;color:var(--text-3);
   transition:all .14s;}
-.oculto-voltar:hover{border-color:var(--blue);color:var(--blue);background:var(--blue3);}
+.oculto-voltar:hover{border-color:var(--blue);color:var(--sl-accent-text);background:var(--blue3);}
 
 /* Console collection: artwork, title and progress in one quiet row. */
 #amb{display:none;}

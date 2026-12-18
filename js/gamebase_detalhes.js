@@ -93,6 +93,7 @@ function etiqueta(texto, classe){ return elemento('span', 'gd-chip' + (classe ? 
 
 function desenharCabecalho(){
   document.title = 'Ludus · ' + jogo.name;
+  $('gd-titulo').setAttribute('translate', 'no');
   $('gd-titulo').textContent = jogo.name;
   $('gd-capa').style.setProperty('--prop', PROPORCAO[consola] || 0.75);
   $('gd-capa-consola').textContent = NOMES[consola] || consola;
@@ -106,7 +107,13 @@ function desenharEtiquetas(ficha){
   onde.appendChild(etiqueta(NOMES[consola] || consola || 'GameBase'));
   if(ficha && ficha.year) onde.appendChild(etiqueta(ficha.year));
   var generos = (ficha && ficha.genres && ficha.genres.length) ? ficha.genres : (jogo.genres || []);
-  generos.slice(0, 2).forEach(function(g){ onde.appendChild(etiqueta(g)); });
+  // Da Wikipedia vêm frases livres («3D platform game»), que não se traduzem às metades.
+  var livres = !!(ficha && ficha.genres && ficha.genres.length);
+  generos.slice(0, 2).forEach(function(g){
+    var e = etiqueta(g);
+    if(livres) e.setAttribute('translate', 'no');
+    onde.appendChild(e);
+  });
   if(noDisco) onde.appendChild(etiqueta('Na biblioteca', 'verde'));
 }
 
@@ -128,9 +135,18 @@ function desenharAccoes(){
     return;
   }
   if(noDisco){
-    var jogar = botao('gd-botao principal', '', function(){
-      if(noDisco.mode === 'ludus') ir('/gamebase/jogar?id=' + encodeURIComponent(noDisco.id));
-      else ir('/emulador?jogo=' + encodeURIComponent(noDisco.id));
+    var jogar = botao('gd-botao principal', '', async function(){
+      if(noDisco.mode === 'ludus') return ir('/gamebase/jogar?id=' + encodeURIComponent(noDisco.id));
+      if(noDisco.mode !== 'externo') return ir('/emulador?jogo=' + encodeURIComponent(noDisco.id));
+      jogar.disabled = true;
+      var texto = jogar.lastChild;
+      texto.textContent = 'A preparar…';
+      try{
+        if(await window.LudusEmulador.jogarExterno(noDisco, emuladores, msg => { texto.textContent = msg; })){
+          avisar('A abrir o jogo…', 'ok');
+        }
+      }catch(e){ avisar(e.message || 'Não foi possível abrir o jogo.', 'err'); }
+      finally{ jogar.disabled = false; texto.textContent = 'Jogar'; }
     });
     jogar.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg>';
     jogar.appendChild(document.createTextNode('Jogar'));
@@ -150,8 +166,14 @@ function desenharMeta(ficha){
   var partes = [];
   if(ficha && ficha.developers && ficha.developers.length) partes.push(ficha.developers[0]);
   if(ficha && ficha.publishers && ficha.publishers.length && ficha.publishers[0] !== partes[0]) partes.push(ficha.publishers[0]);
-  partes.push(ondeAbre());
-  $('gd-meta').textContent = partes.join('  ·  ');
+  var onde = $('gd-meta');
+  onde.textContent = '';
+  if(partes.length){
+    var estudios = elemento('span', '', partes.join('  ·  ') + '  ·  ');
+    estudios.setAttribute('translate', 'no');
+    onde.appendChild(estudios);
+  }
+  onde.appendChild(elemento('span', '', ondeAbre()));
 }
 
 // ── A ficha ─────────────────────────────────────────────────────────────────
@@ -162,7 +184,9 @@ function linha(chave, valor){
   if(!valor || (Array.isArray(valor) && !valor.length)) return;
   var dl = $('gd-ficha');
   dl.appendChild(elemento('dt', '', chave));
-  dl.appendChild(elemento('dd', '', Array.isArray(valor) ? valor.join(', ') : valor));
+  var dd = elemento('dd', '', Array.isArray(valor) ? valor.join(', ') : valor);
+  if(chave === 'Produtora' || chave === 'Editora' || (chave === 'Género' && ficha && ficha.genres && ficha.genres.length)) dd.setAttribute('translate', 'no');
+  dl.appendChild(dd);
 }
 
 function desenharFicha(){
@@ -190,7 +214,7 @@ function desenharResumo(){
   onde.textContent = '';
   var texto = ficha && ficha.summary;
   if(texto){
-    texto.split(/\n+/).filter(Boolean).forEach(function(p){ onde.appendChild(elemento('p', '', p)); });
+    texto.split(/\n+/).filter(Boolean).forEach(function(p){ var par = elemento('p', '', p); par.setAttribute('translate', 'no'); onde.appendChild(par); });
   }else{
     onde.appendChild(elemento('p', 'gd-sem', 'Não há descrição deste jogo. O GameBase só sabe o nome, a consola e o género.'));
   }

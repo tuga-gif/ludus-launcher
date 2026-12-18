@@ -503,6 +503,7 @@ DETAILS_GAME_HTML = r"""<!DOCTYPE html>
 </div>
 
 <script src="/js/hls.light.min.js" defer></script>
+<script src="/js/manifest_estado.js" defer></script>
 <script src="/js/details_game.js" defer></script>
 
 <div id="achw-notif-container"></div>

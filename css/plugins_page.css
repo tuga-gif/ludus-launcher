@@ -21,7 +21,7 @@ html, body {
 .cabecalho .eyebrow {
   display: inline-flex; align-items: center; gap: 8px;
   font: 500 11px var(--sl-type-mono); letter-spacing: .2em;
-  text-transform: uppercase; color: var(--sl-accent-2); margin-bottom: 12px;
+  text-transform: uppercase; color: var(--sl-accent-text); margin-bottom: 12px;
 }
 .cabecalho .eyebrow::before { content: ""; width: 14px; height: 1px; background: currentColor; }
 .cabecalho h1 {
@@ -115,7 +115,7 @@ html, body {
   text-transform: uppercase;
 }
 .plugin.ligado .plugin-marca {
-  color: var(--sl-accent-2);
+  color: var(--sl-accent-text);
   background: var(--sl-accent-soft); border-color: var(--sl-accent-line);
 }
 
@@ -143,7 +143,7 @@ html, body {
   color: var(--sl-fg-2);
   background: var(--sl-surface); border: 1px solid var(--sl-line-h);
 }
-.plugin-perms.paineis li { color: var(--sl-accent-2); background: var(--sl-accent-soft); border-color: var(--sl-accent-line); }
+.plugin-perms.paineis li { color: var(--sl-accent-text); background: var(--sl-accent-soft); border-color: var(--sl-accent-line); }
 .plugin-perms.sites li {
   color: var(--sl-warn);
   background: color-mix(in srgb, var(--sl-warn) 10%, transparent);

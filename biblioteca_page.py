@@ -594,6 +594,7 @@ BIBLIOTECA_HTML = r"""<!DOCTYPE html>
 <script src="/js/novidades.js" defer></script>
 
 <script src="/js/ludus_img.js" defer></script>
+<script src="/js/manifest_estado.js" defer></script>
 <script src="/js/biblioteca_page.js" defer></script>
 <script src="/js/emulador_instalar.js" defer></script>
 <script src="/js/biblioteca_consolas.js" defer></script>

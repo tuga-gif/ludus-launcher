@@ -37,7 +37,7 @@ MANIFEST_DETAILS_HTML = r"""<!DOCTYPE html>
       Steam Forge
     </button>
     <div style="display:flex;align-items:center;gap:10px;">
-      <div id="quota-chip" title="Downloads available today" style="display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);">
+      <div id="quota-chip" title="Downloads available today" style="display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:10px;background:var(--sl-glass-h);border:1px solid var(--sl-line-h);">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="opacity:.8"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         <div style="display:flex;flex-direction:column;gap:4px;min-width:118px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
@@ -73,7 +73,7 @@ MANIFEST_DETAILS_HTML = r"""<!DOCTYPE html>
             <svg id="btn-dl-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             <span id="btn-dl-label">Download</span>
           </button>
-          <button class="btn-add-library" id="btn-direct-install" onclick="startDirectInstall()" title="Instala directamente via Ludus" style="background:rgba(10,132,255,0.10);color:var(--accent-blue);border-color:rgba(10,132,255,0.25);">
+          <button class="btn-add-library" id="btn-direct-install" onclick="startDirectInstall()" title="Instala directamente via Ludus" style="background:var(--sl-accent-soft);color:var(--sl-accent-text);border-color:var(--sl-accent-line);">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="8 17 12 21 16 17"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.88 18.09A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.29"/></svg>
             <span id="btn-direct-label">Direct Install</span>
           </button>
@@ -200,6 +200,7 @@ MANIFEST_DETAILS_HTML = r"""<!DOCTYPE html>
   </div>
 </div>
 
+<script src="/js/manifest_estado.js" defer></script>
 <script src="/js/manifest_details.js" defer></script>
 </body>
 </html>

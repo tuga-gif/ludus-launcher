@@ -163,6 +163,9 @@ _MOLDE = r'''<!DOCTYPE html>
 *{margin:0;padding:0;box-sizing:border-box}
 
 html,body{height:100%}
+/* Esta página é sempre escura, com letras claras escritas à mão. Um tema claro
+   já aplicado trocava-lhe o fundo e as letras desapareciam. */
+html body{background:#07080b !important}
 body{
   --luz:#0a60d6;
   background:#07080b;

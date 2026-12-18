@@ -151,6 +151,7 @@ async function arrancar(){
         cor: corDeDestaque(),
         idioma: (window.LudusI18n && window.LudusI18n.language) || document.documentElement.lang || 'pt'
       }, ORIGEM_DO_QUADRO);
+      ficheiro = null; // O quadro já recebeu o Blob.
       // O emulador mostra o seu próprio progresso a partir daqui.
       estado.style.display = 'none';
       quadro.focus();

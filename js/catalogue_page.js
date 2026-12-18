@@ -9,7 +9,8 @@
     showScreenshots:true,cacheTTL:3600,steamLang:'english'
   };
   var raw;try{raw=localStorage.getItem('sl_settings');}catch(e){raw=null;}
-  var S=raw?Object.assign({},DEFAULTS,JSON.parse(raw)):Object.assign({},DEFAULTS);
+  var S=Object.assign({},DEFAULTS);
+  try{ if(raw) Object.assign(S,JSON.parse(raw)); }catch(e){}
   window.SL=S;
   var r=document.documentElement;
   r.style.setProperty('--sl-bg',S.bgColor);
@@ -31,7 +32,7 @@ window.IMG_OVERRIDES = IMG_OVERRIDES;
 
 const AWARD_WINNERS = ['1145360','504230','367520','413150','391540','268910','753640','653530','304430','736260','646570','1794680','1868140','2231450','2379780','257850','683320','219150','239030','105600','588650','250900','460950','424840','253230','322330'];
 const NEW_RELEASES  = ['4080220','3357650','3751950','2483190','3764200','3768760','2215200','3321460','1962700','2406770','4435490','2622380','3241660','1030300','3159330','2358720'];
-const HERO_GAMES = ['1091500','1245620','1593500','1174180','271590','292030'];
+const HERO_GAMES = ['1091500','1245620','1174180','271590','1086940','1551360'];
 // «Em destaque»: jogos conhecidos, escolhidos à mão. O catálogo não traz
 // popularidade e começa pelas novidades da Steam, que estão cheias de jogos
 // de fanservice obscuros -- era isso que a prateleira mostrava.
@@ -41,8 +42,29 @@ const FEATURED_GAMES = ['1091500','1245620','1086940','2358720','1903340','27159
   '504230','268910','588650','646570','391540','1313140','1966720','3164500','3527290','892970',
   '1326470','1172620','1462040','1222140','1551360','1426210','728880','477160','2231450','1150690',
   '1290000','837470','1135690','1455840','753640','739630','289070','1364780'];
-// Recomendações e Destaques (Estilo Steam): Call of Duty Black Ops II ao centro, Palworld antes, EA SPORTS FC 24 a seguir
-const REC_FEATURED_GAMES = ['4080220','4435490','4356430','2651280','3764200','2456740','3321460','2406770'];
+const REC_FEATURED_GAMES = ['1593500','292030','1817070','2050650','990080','1888930','2215430','2358720'];
+
+// Aproveitar o índice da loja e os jogos que passaram os filtros do catálogo.
+function escolherMontra(ids, limite, excluir = []) {
+  const vistos = new Set(excluir.map(g => String(g.id)));
+  const lista = [];
+  for (const g of _byIds(ids.concat(FEATURED_GAMES))) {
+    if (vistos.has(String(g.id))) continue;
+    vistos.add(String(g.id));
+    lista.push(g);
+    if (lista.length === limite) break;
+  }
+  return lista;
+}
+
+let montraPausada = false;
+function podeRodar(el) {
+  if (!el || document.hidden || montraPausada || el.matches(':hover, :focus-within')) return false;
+  if (document.documentElement.dataset.motion === 'off') return false;
+  if (document.documentElement.dataset.motion !== 'on' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false;
+  const rect = el.getBoundingClientRect();
+  return rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight;
+}
 
 // O jogo da caixa grande do Spotlight, escolhido à mão (ver tests/test_jogo_do_spotlight.py).
 const SPOTLIGHT = '1145360';
@@ -295,6 +317,7 @@ async function loadStoreAccount() {
 
 async function init() {
   loadStoreAccount();
+  const catalogo = loadGames();
   try {
     const cfg = await api('/api/config');
     downloadDir = cfg.defaultDownloadDir || '';
@@ -302,13 +325,14 @@ async function init() {
     const warn = document.getElementById('aria2-warning');
     if (warn) warn.style.display = cfg.aria2Running === false ? '' : 'none';
   } catch(e) {}
-  await loadGames();
+  await catalogo;
   await loadSources();
   updateGameSupport(true);
   pollDownloads();
   startDlPolling(false);
   setInterval(() => { if (!document.hidden) loadSources(); }, 5000);
   setInterval(async () => {
+    if (document.hidden) return;
     try {
       const cfg = await api('/api/config');
       const warn = document.getElementById('aria2-warning');
@@ -321,11 +345,11 @@ async function loadGames() {
   setStatus('Loading catalogue…');
   try {
     const games = await api('/api/games');
-    allGames = games; filteredGames = [...games];
+    allGames = games; filteredGames = games;
     document.getElementById('tb-stats').textContent = games.length + ' jogos';
     document.getElementById('status-results').textContent = games.length + ' jogos';
-    setStatus('✅ ' + games.length + ' games loaded');
-    initHero(games);
+    setStatus(games.length + ' games loaded');
+    initHero();
     renderStore();
     _voltarAoSitio();
   } catch(e) {
@@ -350,23 +374,21 @@ async function updateGameSupport(force=false) {
   _loadVisibleSources(filteredGames);
 }
 
-function initHero(games) {
-  initMainHero(games);
-  initRecCarousel(games);
+function initHero() {
+  const pausa = document.getElementById('ls-pause');
+  if (pausa) pausa.onclick = e => {
+    e.stopPropagation();
+    montraPausada = !montraPausada;
+    pausa.setAttribute('aria-pressed', String(montraPausada));
+    pausa.textContent = montraPausada ? '▶' : 'Ⅱ';
+  };
+  initMainHero();
+  initRecCarousel();
 }
 
-// ── Carrossel Principal do Topo (ls-main-hero) ────────────────
-function initMainHero(games) {
-  const porId = new Map(games.map(g => [String(g.id), g]));
-  const heroIds = HERO_GAMES.map(id => porId.get(String(id))).filter(Boolean);
-  const vistos = new Set(heroIds.map(g => String(g.id)));
-
-  for (const g of games) {
-    if (heroIds.length >= 6) break;
-    if (!vistos.has(String(g.id))) { heroIds.push(g); vistos.add(String(g.id)); }
-  }
-
-  mainHeroGames = heroIds.slice(0, 6);
+function initMainHero() {
+  mainHeroGames = escolherMontra(HERO_GAMES, 6);
+  document.getElementById('ls-main-hero').hidden = !mainHeroGames.length;
   heroGames = mainHeroGames;
   mainHeroIdx = 0;
   heroIdx = 0;
@@ -376,7 +398,7 @@ function initMainHero(games) {
   if (mainHeroTimer) clearInterval(mainHeroTimer);
   mainHeroTimer = setInterval(() => {
     const heroEl = document.getElementById('ls-main-hero');
-    if (!document.hidden && heroEl && !heroEl.matches(':hover, :focus-within')) {
+    if (mainHeroGames.length > 1 && podeRodar(heroEl)) {
       showMainHeroSlide((mainHeroIdx + 1) % Math.max(mainHeroGames.length, 1));
     }
   }, 5000);
@@ -394,7 +416,7 @@ function renderMainHeroDots() {
   const d = document.getElementById('ls-main-hero-dots');
   if (!d) return;
   d.innerHTML = mainHeroGames.map((_, i) =>
-    `<button class="ls-hdot${i === 0 ? ' active' : ''}" aria-label="Mostrar ${esc(mainHeroGames[i].name)}" data-arg0="${esc(i)}" onclick="showMainHeroSlide(Number(this.dataset.arg0))"></button>`
+    `<button class="ls-hdot${i === 0 ? ' active' : ''}" data-no-translate title="${esc(mainHeroGames[i].name)}" aria-label="${esc(mainHeroGames[i].name)}" data-arg0="${i}" onclick="showMainHeroSlide(Number(this.dataset.arg0))"><span>${esc(mainHeroGames[i].name)}</span></button>`
   ).join('');
 }
 
@@ -419,10 +441,11 @@ function showMainHeroSlide(i) {
 
   // Pequeno delay para a animação de saída
   setTimeout(() => {
+    if (currentMainHeroGame !== g) return;
     if (mainTitle) mainTitle.textContent = g.name || '';
-    if (mainTagline) mainTagline.textContent = g.short_description || `Download ${g.name} now on LudusStore.`;
+    if (mainTagline) mainTagline.textContent = g.short_description || '';
     if (mainChips) {
-      mainChips.innerHTML = (g.genres || []).slice(0, 3)
+      mainChips.innerHTML = (g.genres || []).filter(Boolean).slice(0, 3)
         .map(x => `<span class="ls-chip">${esc(x)}</span>`).join('');
     }
 
@@ -465,20 +488,9 @@ function mainHeroAction(action) {
 }
 
 // ── Carrossel Recomendados e em Destaque (Estilo Steam) ────────
-function initRecCarousel(games) {
-  const porId = new Map(games.map(g => [String(g.id), g]));
-  const recIds = REC_FEATURED_GAMES.map(id => porId.get(String(id))).filter(Boolean);
-  const vistos = new Set(recIds.map(g => String(g.id)));
-
-  for (const g of games) {
-    if (recIds.length >= 8) break;
-    if (!vistos.has(String(g.id))) {
-      recIds.push(g);
-      vistos.add(String(g.id));
-    }
-  }
-
-  recGames = recIds.slice(0, 8);
+function initRecCarousel() {
+  recGames = escolherMontra(REC_FEATURED_GAMES, 8, mainHeroGames);
+  document.getElementById('ls-featured-section').hidden = !recGames.length;
   recIdx = 0;
   renderRecDots();
   showRecSlide(0);
@@ -486,13 +498,12 @@ function initRecCarousel(games) {
   if (recTimer) clearInterval(recTimer);
   recTimer = setInterval(() => {
     const wrap = document.querySelector('.ls-steam-carousel-wrap');
-    const isHovered = wrap && wrap.matches(':hover, :focus-within');
-    if (!document.hidden && !isHovered && !(window.StoreFeatured && StoreFeatured.isBusy())) {
+    if (recGames.length > 1 && podeRodar(wrap) && !(window.StoreFeatured && StoreFeatured.isBusy())) {
       showRecSlide((recIdx + 1) % Math.max(recGames.length, 1));
     }
   }, 6000);
 
-  setTimeout(() => showRecSlide(0), 100);
+
 }
 
 function recPrev() {
@@ -531,9 +542,10 @@ function showRecSlide(i) {
 
   // Pequeno delay para a animação de saída
   setTimeout(() => {
+    if (currentRecGame !== g) return;
     if (heroTitle) heroTitle.textContent = g.name || '';
     if (heroChips) {
-      heroChips.innerHTML = (g.genres || []).slice(0, 3)
+      heroChips.innerHTML = (g.genres || []).filter(Boolean).slice(0, 3)
         .map(x => `<span class="ls-chip">${esc(x)}</span>`).join('');
     }
 
@@ -580,6 +592,7 @@ function showRecSlide(i) {
   }
 
   setTimeout(() => {
+    if (currentRecGame !== g) return;
     if (prevGame && leftBg) {
       leftBg.style.backgroundImage = '';
       if (leftInfo) leftInfo.textContent = prevGame.name || '';
@@ -768,9 +781,24 @@ function jumpTo(id) {
   if (el) p.scrollTo({ top: el.offsetTop - 58, behavior: 'smooth' });
 }
 
+// A grelha começa por títulos conhecidos. O catálogo recebido continua
+// disponível por inteiro e mantém a sua ordem nas restantes secções.
+const GRID_POPULAR_GAMES = ['271590','1174180','1091500','1245620','1593500','292030',
+  '1086940','1551360','990080','1817070','2050650','1888930','2215430','2358720',
+  '1903340','2651280','1623730','1426210','553850','252490','108600','892970',
+  '413150','105600','367520','1145360','268910','739630','1172620','730','570','440'];
+let _grelhaDe = null, _grelhaOrdenada = [];
+
 function gridFilteredList() {
-  if (gridGenre === 'All') return allGames.slice();
-  return allGames.filter(g => (g.genres || []).includes(gridGenre));
+  if (_grelhaDe !== allGames) {
+    const ids = [...new Set(GRID_POPULAR_GAMES.concat(FEATURED_GAMES, AWARD_WINNERS))];
+    const populares = _byIds(ids);
+    const vistos = new Set(populares.map(g => String(g.id)));
+    _grelhaOrdenada = populares.concat(allGames.filter(g => !vistos.has(String(g.id))));
+    _grelhaDe = allGames;
+  }
+  if (gridGenre === 'All') return _grelhaOrdenada;
+  return _grelhaOrdenada.filter(g => (g.genres || []).includes(gridGenre));
 }
 
 function applyGrid() {
@@ -959,7 +987,7 @@ function buildGridTabs(){
 function renderFeatured(){
   const el = document.getElementById('ls-feat-row'); if (!el) return;
   let pool = _featPool();
-  if (pool.length < 6) pool = allGames;   // catálogo diferente (outra origem): o comportamento antigo
+  if (!pool.length) pool = allGames;
   const list = (featGenre==='All' ? pool : pool.filter(g => (g.genres||[]).includes(featGenre))).slice(0, 18);
   _mountRow(el, list, 'genre');
 }
@@ -973,9 +1001,11 @@ function renderNew(){
   const seen = new Set();
   let list = _byIds(NEW_RELEASES);
   list.forEach(g => seen.add(String(g.id)));
-  for (const g of _byNewest(allGames)) {
-    if (list.length >= 16) break;
-    if (!seen.has(String(g.id))) { list.push(g); seen.add(String(g.id)); }
+  if (list.length < 16) {
+    for (const g of _byNewest(allGames)) {
+      if (list.length >= 16) break;
+      if (!seen.has(String(g.id))) { list.push(g); seen.add(String(g.id)); }
+    }
   }
   _mountRow(el, list.slice(0, 16), 'new');
 }
@@ -983,7 +1013,14 @@ function renderFree(){
   const el = document.getElementById('ls-free-row'); if (!el) return;
   const featured = _byIds(['730','570','440','1172470','578080','2139460','236390','552990','1599340','1286830','8500','438100','444090','386360','444200','714010','1046930']);
   const seen = new Set(featured.map(g => String(g.id)));
-  const list = featured.concat(allGames.filter(g => !seen.has(String(g.id)) && (g.genres || []).includes('Free To Play')));
+  const list = featured.slice();
+  for (const g of allGames) {
+    if (list.length === 24) break;
+    if ((g.genres || []).includes('Free To Play') && !seen.has(String(g.id))) {
+      list.push(g);
+      seen.add(String(g.id));
+    }
+  }
   document.getElementById('ls-free-section').hidden = list.length === 0;
   _mountRow(el, list.slice(0, 24), 'genre');
 }
@@ -998,7 +1035,8 @@ function renderLight(){
 }
 function renderShowcase(){
   const el = document.getElementById('ls-showcase'); if (!el) return;
-  const pool = allGames.slice(0, 24);
+  const populares = _byIds(['367520','413150','105600','268910','1030300','1145360','1426210','1623730']);
+  const pool = populares.length >= 6 ? populares : allGames.slice(0, 24);
   if (!pool.length) { el.innerHTML=''; return; }
   // Se o escolhido sair do catálogo, cai no primeiro em vez de deixar a caixa vazia.
   const big = _byIds([SPOTLIGHT])[0] || pool[0];
@@ -1057,6 +1095,7 @@ function renderRetro(){
 }
 function renderDiscover(){
   const el = document.getElementById('ls-discover'); if (!el || !allGames.length) return;
+  if (!allGames.length) { el.replaceChildren(); return; }
   const g = allGames[_rndIdx % allGames.length];
   el.innerHTML = `
     <div class="ls-discover-visual" ${_dataAttrs(g,'land')} data-arg0="${esc(g.id)}" onclick="openDetail(this.dataset.arg0)">

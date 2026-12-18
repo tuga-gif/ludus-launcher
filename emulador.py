@@ -44,6 +44,7 @@ import threading
 import time
 import zipfile
 
+import emulador_preparar as preparar
 from caminhos import LUDUS_FOLDER
 
 VERSAO_EMULATORJS = "4.2.3"
@@ -86,6 +87,8 @@ _OUTROS_NOMES = {"GC": "GCN", "NGC": "GCN", "GAMECUBE": "GCN", "PSX": "PS1",
 # O que cada consola aceita além das extensões que a identificam.
 _EXT_DE_DISCO = (".iso", ".bin", ".img", ".chd", ".pbp", ".cso", ".gcm",
                  ".rvz", ".gcz", ".wbfs", ".ciso")
+# Servem a várias consolas; fora das pastas do GameBase lê-se o que têm dentro.
+_IMAGENS_AMBIGUAS = (".iso", ".bin", ".img")
 _ACEITES_NA_PASTA = {
     "PS1": _EXT_DE_DISCO, "PS2": _EXT_DE_DISCO, "PSP": _EXT_DE_DISCO,
     "GCN": _EXT_DE_DISCO, "WII": _EXT_DE_DISCO,
@@ -98,6 +101,7 @@ EXTERNOS = {
         "descarregar": "https://pcsx2.net/downloads/",
         "argumentos": lambda jogo: [jogo],
         "sitios": (r"PCSX2\pcsx2-qt.exe", r"PCSX2\pcsx2.exe"),
+        "linux": ("pcsx2-qt", "pcsx2", "net.pcsx2.PCSX2"),
     },
     "ppsspp": {
         "nome": "PPSSPP",
@@ -105,13 +109,16 @@ EXTERNOS = {
         "descarregar": "https://www.ppsspp.org/download/",
         "argumentos": lambda jogo: [jogo],
         "sitios": (r"PPSSPP\PPSSPPWindows64.exe", r"PPSSPP\PPSSPPWindows.exe"),
+        "linux": ("PPSSPPSDL", "PPSSPPQt", "ppsspp", "org.ppsspp.PPSSPP"),
     },
     "dolphin": {
         "nome": "Dolphin",
         "site": "https://dolphin-emu.org",
         "descarregar": "https://dolphin-emu.org/download/",
-        "argumentos": lambda jogo: ["-e", jogo],
+        "argumentos": lambda jogo: [*preparar.ARGUMENTOS_DO_DOLPHIN, "-e", jogo],
         "sitios": (r"Dolphin\Dolphin.exe", r"Dolphin-x64\Dolphin.exe"),
+        # Só "dolphin-emu": no KDE, "dolphin" é o gestor de ficheiros.
+        "linux": ("dolphin-emu", "org.DolphinEmu.dolphin-emu"),
     },
 }
 
@@ -193,6 +200,8 @@ def reconhecer(caminho, sistema_da_sua_pasta=None):
         return pela_extensao
     if extensao == ".zip":
         return _sistema_dentro_do_zip(caminho)
+    if extensao in _IMAGENS_AMBIGUAS:
+        return preparar.sistema_da_imagem(caminho)
     return None
 
 
@@ -295,6 +304,16 @@ def _executavel_valido(caminho):
 
 def _procurar_instalado(chave):
     """O emulador nos sítios onde o instalador dele o costuma pôr."""
+    if platform.system() != "Windows":
+        import shutil
+        exportados = ("/var/lib/flatpak/exports/bin",
+                      os.path.join(os.path.expanduser("~"), ".local", "share", "flatpak", "exports", "bin"))
+        for nome in EXTERNOS[chave]["linux"]:
+            achado = shutil.which(nome) or next(
+                (c for c in (os.path.join(p, nome) for p in exportados) if _executavel_valido(c)), "")
+            if achado:
+                return achado
+        return ""
     raizes = [os.environ.get(v) for v in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA")]
     for raiz in filter(None, raizes):
         for sitio in EXTERNOS[chave]["sitios"]:
@@ -321,7 +340,7 @@ def estado_dos_externos():
             "site": dados["site"],
             "download": dados["descarregar"],
             "auto": instalacao_automatica_disponivel(chave),
-            "autoSizeMB": round(TRANSFERENCIAS_OFICIAIS.get(chave, {}).get("tamanho", 0) / 1048576),
+            "autoSizeMB": round((_transferencia(chave) or {}).get("tamanho", 0) / 1048576),
             "installing": dict(_instalacoes_externas.get(chave) or {}),
             "path": caminho,
             "ready": bool(caminho),
@@ -350,26 +369,18 @@ GUIA_DA_BIOS = "https://pcsx2.net/docs/setup/bios/"
 
 
 def _documentos():
-    """A pasta Documentos verdadeira (pode estar no OneDrive ou noutro disco)."""
-    if platform.system() == "Windows":
-        try:
-            import ctypes
-            from ctypes import wintypes
-            caminho = ctypes.create_unicode_buffer(wintypes.MAX_PATH)
-            # CSIDL_PERSONAL = 5: a pasta Documentos do utilizador.
-            if ctypes.windll.shell32.SHGetFolderPathW(None, 5, None, 0, caminho) == 0 and caminho.value:
-                return caminho.value
-        except Exception:
-            pass
-    return os.path.join(os.path.expanduser("~"), "Documents")
+    return preparar.documentos()
 
 
 def pasta_de_dados_do_pcsx2(executavel):
     """Onde o PCSX2 guarda os dados: ao lado do .exe em modo portátil
-    (portable.ini ou portable.txt), senão em Documentos\\PCSX2."""
+    (portable.ini ou portable.txt), senão em Documentos\\PCSX2 (no Linux, na
+    pasta de configuração)."""
     pasta = os.path.dirname(os.path.abspath(executavel))
     if any(os.path.isfile(os.path.join(pasta, n)) for n in ("portable.ini", "portable.txt")):
         return pasta
+    if platform.system() == "Linux":
+        return preparar.dados_do_pcsx2_em_linux(executavel)
     return os.path.join(_documentos(), "PCSX2")
 
 
@@ -436,10 +447,11 @@ def importar_bios_do_pcsx2(executavel, origem):
 #
 # Para quem não quer ir ao site e procurar o .exe, o Ludus descarrega a versão
 # portátil oficial e guarda-a em `~/.subludus/emuladores/`. Só se instala o
-# que tem endereço oficial com versão fixa e SHA-256 publicado (o do GitHub,
-# visto a 12/11/2026): um ficheiro que não bata certo é apagado sem ser
-# extraído. O Dolphin só publica no site e sem hash, e por isso fica de fora —
-# a página continua a levar ao site dele.
+# que tem endereço oficial com versão fixa e SHA-256 conhecido: um ficheiro que
+# não bata certo é apagado sem ser extraído. O PPSSPP e o PCSX2 publicam o
+# hash no GitHub. O Dolphin não publica nenhum: o daqui é o do ficheiro do site
+# oficial, igual ao que o Scoop mantém à parte (bucket Games), confirmados a
+# 18/12/2026.
 #
 # Para subir de versão: mudar o endereço e o hash aqui, a partir da página de
 # releases do projecto. Nunca a partir do que o servidor responder.
@@ -458,16 +470,50 @@ TRANSFERENCIAS_OFICIAIS = {
         "tamanho": 25670075,
         "exe": ("pcsx2-qt.exe",),
     },
+    "dolphin": {
+        "versao": "2609b",
+        "url": "https://dl.dolphin-emu.org/releases/2609b/dolphin-2609b-x64.7z",
+        "sha256": "926eb7594d885b4fba8fd9807058d90618efab4b3d75d1ef297022ba14925133",
+        "tamanho": 20028240,
+        "exe": ("Dolphin.exe",),
+    },
+}
+# No Linux são os AppImage oficiais, extraídos ao instalar: assim não precisam
+# do FUSE, que muitas distribuições já não trazem. O Dolphin só publica Flatpak.
+TRANSFERENCIAS_LINUX = {
+    "ppsspp": {
+        "versao": "1.20.4",
+        "url": "https://github.com/hrydgard/ppsspp/releases/download/v1.20.4/PPSSPP-v1.20.4-anylinux-x86_64.AppImage",
+        "sha256": "661c098e6b7f7610171a57b7c533ce8bba6f2312b71e76d61e850461973eba21",
+        "tamanho": 50689748,
+        "exe": ("AppRun",),
+    },
+    "pcsx2": {
+        "versao": "2.8.2",
+        "url": "https://github.com/PCSX2/pcsx2/releases/download/v2.8.2/pcsx2-v2.8.2-linux-appimage-x64-Qt.AppImage",
+        "sha256": "0c46bb6a88aa2782b10853a7b07cf3387ba99cbef2b966372cd2315b8571abea",
+        "tamanho": 60119544,
+        "exe": ("AppRun",),
+    },
 }
 PASTA_DOS_EXTERNOS = os.path.join(LUDUS_FOLDER, "emuladores")
 # O GitHub entrega os ficheiros das releases a partir destes anfitriões.
 _ANFITRIOES_DAS_RELEASES = ("github.com", "objects.githubusercontent.com",
-                            "release-assets.githubusercontent.com")
+                            "release-assets.githubusercontent.com",
+                            # O servidor de downloads oficial do Dolphin.
+                            "dl.dolphin-emu.org")
 _instalacoes_externas = {}
 
 
+def _transferencia(chave):
+    """A versão oficial deste emulador para este sistema, ou None."""
+    if platform.system() == "Linux":
+        return TRANSFERENCIAS_LINUX.get(chave) if platform.machine() in ("x86_64", "AMD64") else None
+    return TRANSFERENCIAS_OFICIAIS.get(chave) if platform.system() == "Windows" else None
+
+
 def instalacao_automatica_disponivel(chave):
-    return chave in TRANSFERENCIAS_OFICIAIS and platform.system() == "Windows"
+    return _transferencia(chave) is not None
 
 
 def _anfitriao_permitido(url):
@@ -482,13 +528,13 @@ def _descarregar_verificado(chave, destino, ao_avancar):
     import hmac
     import requests
     from urllib.parse import urljoin
-    dados = TRANSFERENCIAS_OFICIAIS[chave]
+    dados = _transferencia(chave)
     tecto = int(dados["tamanho"] * 1.02) + 1024
     url = dados["url"]
     with requests.Session() as sessao:
         for _ in range(5):
             if not _anfitriao_permitido(url):
-                raise ValueError("endereço fora do GitHub recusado")
+                raise ValueError("endereço fora dos sites oficiais recusado")
             resposta = sessao.get(url, stream=True, timeout=(10, 60), allow_redirects=False,
                                   headers={"User-Agent": "Ludus"})
             if resposta.is_redirect:
@@ -500,7 +546,7 @@ def _descarregar_verificado(chave, destino, ao_avancar):
             raise ValueError("redireccionamentos a mais")
         with resposta:
             if resposta.status_code != 200:
-                raise ValueError("o GitHub respondeu " + str(resposta.status_code))
+                raise ValueError("o servidor respondeu " + str(resposta.status_code))
             resumo = hashlib.sha256()
             recebido = 0
             with open(destino, "wb") as saida:
@@ -526,10 +572,45 @@ def _encontrar_exe(pasta, nomes):
     return ""
 
 
+def _descarregar_com_repeticao(chave, destino, ao_avancar):
+    """Uma ligação que cai a meio tenta-se outra vez; um hash errado não."""
+    import requests
+    for tentativa in range(3):
+        try:
+            return _descarregar_verificado(chave, destino, ao_avancar)
+        except requests.RequestException as erro:
+            if tentativa == 2:
+                raise ValueError("a ligação falhou a meio do download. Verifica a internet "
+                                 "e tenta outra vez") from erro
+            time.sleep(2 * (tentativa + 1))
+
+
+def _extrair_appimage(arquivo, destino):
+    """Abre um AppImage já verificado para uma pasta, sem precisar do FUSE."""
+    os.chmod(arquivo, 0o755)
+    resultado = subprocess.run([arquivo, "--appimage-extract"], cwd=destino,
+                               env=preparar.ambiente_do_emulador(), timeout=600,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if resultado.returncode != 0:
+        raise ValueError("não foi possível extrair o AppImage")
+
+
+def _mudar_de_sitio(origem, destino):
+    """O `os.replace` com paciência: o antivírus pode estar a ler os ficheiros
+    acabados de extrair, e nesse instante o Windows recusa mover a pasta."""
+    for tentativa in range(10):
+        try:
+            return os.replace(origem, destino)
+        except PermissionError:
+            if tentativa == 9:
+                raise
+            time.sleep(0.5)
+
+
 def _instalar_externo(chave):
     import shutil
     import tempfile
-    dados = TRANSFERENCIAS_OFICIAIS[chave]
+    dados = _transferencia(chave)
     estado = _instalacoes_externas[chave]
 
     def avancar(feitos, total):
@@ -540,7 +621,7 @@ def _instalar_externo(chave):
     temporaria = tempfile.mkdtemp(prefix="ludus-" + chave + "-", dir=PASTA_DOS_EXTERNOS)
     try:
         nome = os.path.basename(dados["url"])
-        arquivo = _descarregar_verificado(chave, os.path.join(temporaria, nome), avancar)
+        arquivo = _descarregar_com_repeticao(chave, os.path.join(temporaria, nome), avancar)
         estado.update(fase="a extrair")
         extraido = os.path.join(temporaria, "extraido")
         os.makedirs(extraido)
@@ -548,6 +629,8 @@ def _instalar_externo(chave):
             from safe_files import extract_zip
             with zipfile.ZipFile(arquivo) as z:
                 extract_zip(z, extraido)
+        elif arquivo.endswith(".AppImage"):
+            _extrair_appimage(arquivo, extraido)
         else:
             import instalador
             resultado = instalador.extrair_arquivo(arquivo, extraido, instalador.garantir_7zip())
@@ -555,9 +638,11 @@ def _instalar_externo(chave):
                 raise ValueError(resultado.get("mensagem") or "não foi possível extrair")
         if not _encontrar_exe(extraido, dados["exe"]):
             raise ValueError("o arquivo oficial não trazia o " + dados["exe"][0])
+        preparar.preparar_instalacao(chave, os.path.dirname(_encontrar_exe(extraido, dados["exe"])))
         if os.path.isdir(final):
+            preparar.guardar_saves(final, PASTA_DOS_EXTERNOS)
             shutil.rmtree(final, ignore_errors=True)
-        os.replace(extraido, final)
+        _mudar_de_sitio(extraido, final)
         executavel = _encontrar_exe(final, dados["exe"])
         _alterar_configuracao(
             lambda cfg: cfg.setdefault("emuladores", {}).__setitem__(chave, executavel))
@@ -576,50 +661,108 @@ def instalar_externo(chave):
         estado = _instalacoes_externas.get(chave)
         if not estado or estado.get("fase") in ("erro", "pronto"):
             estado = {"fase": "a descarregar", "feitos": 0,
-                      "total": TRANSFERENCIAS_OFICIAIS[chave]["tamanho"], "erro": ""}
+                      "total": _transferencia(chave)["tamanho"], "erro": ""}
             _instalacoes_externas[chave] = estado
             threading.Thread(target=_instalar_externo, args=(chave,), daemon=True,
                              name="instalar-" + chave).start()
         return dict(estado)
 
 
-def _extrair_para_o_externo(caminho):
-    """O ficheiro a dar ao emulador externo quando o jogo vem num .zip.
+_cadeado_da_extraccao = threading.Lock()
+ESPERA_DO_ARRANQUE = 1.2
 
-    Só se extrai o maior ficheiro, com o nome reduzido à última parte: um
+
+def _pasta_do_extraido(caminho):
+    return os.path.splitext(caminho)[0] + "_extraido"
+
+
+def _imagens_em(pasta, extensoes):
+    """As imagens de jogo dentro de uma pasta, da maior para a mais pequena."""
+    achadas = []
+    for raiz, _subpastas, ficheiros in os.walk(pasta):
+        for nome in ficheiros:
+            caminho = os.path.join(raiz, nome)
+            if (os.path.splitext(nome)[1].lower() in extensoes and not os.path.islink(caminho)
+                    and os.path.getsize(caminho)):
+                achadas.append(caminho)
+    return sorted(achadas, key=os.path.getsize, reverse=True)
+
+
+def _extrair_com_7zip(caminho, extensoes):
+    """O mesmo para .7z e .rar, com o 7-Zip que o Ludus já usa nos downloads."""
+    import shutil
+    import tempfile
+    import instalador
+    destino = _pasta_do_extraido(caminho)
+    prontas = _imagens_em(destino, extensoes) if os.path.isdir(destino) else []
+    if prontas and os.path.getmtime(prontas[0]) >= os.path.getmtime(caminho):
+        return prontas[0]
+    ferramenta = instalador.garantir_7zip()
+    if not ferramenta:
+        raise ValueError("falta o 7-Zip para abrir o ficheiro. "
+                         + ("Verifica a internet e tenta outra vez." if platform.system() == "Windows"
+                            else "Instala o pacote 7zip ou p7zip-full."))
+    provisoria = tempfile.mkdtemp(prefix=".ludus-", dir=os.path.dirname(caminho))
+    try:
+        resultado = instalador.extrair_arquivo(caminho, provisoria, ferramenta)
+        if not resultado.get("ok"):
+            raise ValueError(resultado.get("mensagem") or "não foi possível extrair")
+        imagens = _imagens_em(provisoria, extensoes)
+        if not imagens:
+            raise ValueError("O arquivo não contém uma imagem de jogo compatível.")
+        os.makedirs(destino, exist_ok=True)
+        from safe_files import archive_target
+        alvo = archive_target(destino, os.path.basename(imagens[0]))
+        _mudar_de_sitio(imagens[0], alvo)
+        # O 7-Zip repõe a data de dentro do arquivo; a de agora diz que está em dia.
+        os.utime(alvo)
+        return alvo
+    finally:
+        shutil.rmtree(provisoria, ignore_errors=True)
+
+
+def _extrair_para_o_externo(caminho, sistema=None):
+    """O ficheiro a dar ao emulador externo quando o jogo vem num arquivo.
+
+    Só se extrai a maior imagem de jogo compatível, com o nome reduzido à última parte: um
     arquivo com `../../Startup/x.bat` lá dentro não escreve fora da pasta.
     """
-    destino = os.path.splitext(caminho)[0] + "_extraido"
+    extensoes = _EXT_DE_DISCO + SISTEMAS.get(sistema, {}).get("ext", ())
+    if not caminho.lower().endswith(".zip"):
+        return _extrair_com_7zip(caminho, extensoes)
+    destino = _pasta_do_extraido(caminho)
     with zipfile.ZipFile(caminho) as arquivo:
-        membros = [m for m in arquivo.infolist() if not m.is_dir()]
+        membros = [m for m in arquivo.infolist() if not m.is_dir() and m.file_size
+                   and os.path.splitext(m.filename)[1].lower() in extensoes]
         if not membros:
-            raise ValueError("O arquivo está vazio.")
+            raise ValueError("O ZIP não contém uma imagem de jogo compatível.")
         maior = max(membros, key=lambda m: m.file_size)
         if maior.file_size > TAMANHO_MAXIMO_EXTRAIDO:
             raise ValueError("O jogo é grande de mais para extrair automaticamente.")
         nome = os.path.basename(maior.filename.replace("\\", "/"))
         if not nome or nome in (".", ".."):
             raise ValueError("O arquivo tem um nome de ficheiro inválido.")
-        alvo = os.path.join(destino, nome)
-        if os.path.isfile(alvo) and os.path.getsize(alvo) == maior.file_size:
+        from safe_files import archive_target
+        alvo = archive_target(destino, nome)
+        if (os.path.isfile(alvo) and os.path.getsize(alvo) == maior.file_size
+                and os.path.getmtime(alvo) >= os.path.getmtime(caminho)):
             return alvo
         os.makedirs(destino, exist_ok=True)
-        provisorio = alvo + ".part"
-        with arquivo.open(maior) as origem, open(provisorio, "wb") as saida:
-            copiado = 0
-            while True:
-                bloco = origem.read(1024 * 1024)
-                if not bloco:
-                    break
-                copiado += len(bloco)
-                # O tamanho declarado no índice do zip é o que quem o fez quis
-                # escrever; o que conta é o que sai da descompressão.
-                if copiado > TAMANHO_MAXIMO_EXTRAIDO:
-                    saida.close()
-                    os.remove(provisorio)
-                    raise ValueError("O jogo é grande de mais para extrair automaticamente.")
-                saida.write(bloco)
-        os.replace(provisorio, alvo)
+        import tempfile
+        saida = tempfile.NamedTemporaryFile(dir=destino, delete=False, suffix=".part")
+        provisorio = saida.name
+        try:
+            with saida, arquivo.open(maior) as origem:
+                copiado = 0
+                while bloco := origem.read(1024 * 1024):
+                    copiado += len(bloco)
+                    if copiado > TAMANHO_MAXIMO_EXTRAIDO:
+                        raise ValueError("O jogo é grande de mais para extrair automaticamente.")
+                    saida.write(bloco)
+            os.replace(provisorio, alvo)
+        finally:
+            if os.path.exists(provisorio):
+                os.remove(provisorio)
         return alvo
 
 
@@ -632,27 +775,43 @@ def lancar_no_externo(jogo):
     if not executavel:
         return False, ("Indica onde está o " + EXTERNOS[chave]["nome"]
                        + " para jogar esta consola.")
+    if preparar.falta_o_visual_cpp(chave, executavel):
+        return False, ("O " + EXTERNOS[chave]["nome"] + " precisa do Visual C++ da Microsoft, "
+                       "que falta neste PC. Instala-o e tenta outra vez.")
     if chave == "pcsx2" and not bios_do_pcsx2(executavel):
         return False, ("O PCSX2 precisa da BIOS da PlayStation 2. Copia-a da tua consola "
                        "e indica ao Ludus onde está o ficheiro.")
     ficheiro = jogo["_caminho"]
     extensao = os.path.splitext(ficheiro)[1].lower()
     try:
-        if extensao == ".zip":
-            ficheiro = _extrair_para_o_externo(ficheiro)
-        elif extensao in ARQUIVOS:
-            return False, "Extrai primeiro o ficheiro " + extensao + " para a mesma pasta."
+        if extensao in ARQUIVOS:
+            with _cadeado_da_extraccao:
+                ficheiro = _extrair_para_o_externo(ficheiro, jogo.get("system"))
+        if chave == "pcsx2":
+            preparar.preparar_pcsx2(pasta_de_dados_do_pcsx2(executavel))
         # Lista de argumentos, sem shell: o nome do jogo vem de fora e num
         # comando em texto um `&` ou umas aspas passavam a ser instruções.
-        subprocess.Popen([executavel] + EXTERNOS[chave]["argumentos"](ficheiro),
-                         cwd=os.path.dirname(executavel), close_fds=True)
-    except (OSError, ValueError, zipfile.BadZipFile) as erro:
+        with preparar.PastaDeDllsLimpa():
+            processo = subprocess.Popen([executavel] + EXTERNOS[chave]["argumentos"](ficheiro),
+                                        cwd=os.path.dirname(executavel), close_fds=True,
+                                        env=preparar.ambiente_do_emulador())
+        # Um emulador que fecha logo com erro não é um jogo aberto.
+        time.sleep(ESPERA_DO_ARRANQUE)
+        codigo = processo.poll()
+        if isinstance(codigo, int) and codigo != 0:
+            return False, ("O " + EXTERNOS[chave]["nome"] + " fechou logo ao abrir (código "
+                           + format(codigo & 0xFFFFFFFF, "#x") + "). Reinstala-o na página do emulador.")
+    except (OSError, ValueError, RuntimeError, zipfile.BadZipFile) as erro:
         return False, "Não foi possível abrir o jogo: " + str(erro)
     return True, ""
 
 
 def _janela_de_ficheiros(titulo, tipos, varios=False):
     """Uma janela do sistema para escolher ficheiros. Devolve a lista escolhida."""
+    if platform.system() == "Linux":
+        escolha = preparar.janela_em_linux(titulo, tipos, varios)
+        if escolha is not None:
+            return escolha
     resultado = []
 
     def abrir():
@@ -836,8 +995,7 @@ def para_a_reciclagem(caminho):
     if not os.path.isfile(caminho):
         return False
     if platform.system() != "Windows":
-        os.remove(caminho)
-        return True
+        return preparar.para_o_lixo(caminho)
     import ctypes
     from ctypes import wintypes
 
@@ -877,9 +1035,26 @@ def remover_jogo(jogo, apagar):
                 return False, "O Windows não deixou mandar o ficheiro para a Reciclagem."
         except OSError as erro:
             return False, "Não foi possível apagar o ficheiro: " + str(erro)[:120]
+        _apagar_o_extraido(jogo["_caminho"])
     if jogo["source"] == "meu":
         _esquecer_jogo(jogo["_caminho"])
     return True, ""
+
+
+def _apagar_o_extraido(caminho):
+    """A cópia que o Ludus extraiu para o emulador externo sai com o jogo."""
+    pasta = _pasta_do_extraido(caminho)
+    if os.path.splitext(caminho)[1].lower() not in ARQUIVOS or not os.path.isdir(pasta):
+        return
+    try:
+        for entrada in list(os.scandir(pasta)):
+            extensao = os.path.splitext(entrada.name)[1].lower()
+            if entrada.is_file(follow_symlinks=False) and (
+                    extensao in _EXT_DE_DISCO or sistema_pela_extensao(entrada.name)):
+                os.remove(entrada.path)
+        os.rmdir(pasta)
+    except OSError:
+        pass  # Ficou lá algum ficheiro que não é do Ludus, ou está em uso.
 
 
 def _dentro_de(raiz, caminho):
@@ -919,6 +1094,10 @@ def desinstalar_externo(chave):
     if escolhido and _dentro_de(PASTA_DOS_EXTERNOS, escolhido):
         relativo = os.path.relpath(os.path.realpath(escolhido), os.path.realpath(PASTA_DOS_EXTERNOS))
         pasta = os.path.join(PASTA_DOS_EXTERNOS, relativo.split(os.sep)[0])
+        try:
+            preparar.guardar_saves(pasta, PASTA_DOS_EXTERNOS)
+        except OSError:
+            return False, "Não foi possível guardar os teus saves. Fecha o emulador e tenta outra vez.", ""
         shutil.rmtree(pasta, ignore_errors=True)
         if os.path.isdir(pasta):
             return False, "Não foi possível apagar a pasta. Fecha o emulador e tenta outra vez.", ""
@@ -949,9 +1128,9 @@ PAGINA_DO_EMULADOR_HTML = r"""<!DOCTYPE html>
 <link rel="stylesheet" href="/css/emulador_page.css">
 </head>
 <body>
-<!-- translate="no": os textos já estão em português. O tradutor automático
-     da app trocava palavras soltas e saía "Jogar your console games". -->
-<div id="em-root" translate="no">
+<!-- Os textos estão em português e o js/idioma.js traduz as frases inteiras.
+     Só os nomes dos jogos levam translate="no". -->
+<div id="em-root">
   <header id="em-top">
     <button id="em-marca" type="button">Ludus</button>
     <span id="em-rotulo">Emulador</span>
@@ -1018,7 +1197,7 @@ PAGINA_DO_EMULADOR_HTML = r"""<!DOCTYPE html>
   </main>
 </div>
 
-<div id="em-dialogo" hidden translate="no">
+<div id="em-dialogo" hidden>
   <div id="em-cartao" role="dialog" aria-modal="true" aria-labelledby="em-dialogo-titulo">
     <div id="em-dialogo-topo">
       <h2 id="em-dialogo-titulo"></h2>
@@ -1263,9 +1442,12 @@ def registar_rotas(app, pasta_do_gamebase, politica_das_paginas):
         executavel = caminho_do_externo(jogo["emulator"])
         falta_bios = (not ok and jogo["emulator"] == "pcsx2" and bool(executavel)
                       and not bios_do_pcsx2(executavel))
+        falta_runtime = (not ok and bool(executavel)
+                         and preparar.falta_o_visual_cpp(jogo["emulator"], executavel))
         return jsonify({"ok": ok, "error": mensagem,
                         "needsEmulator": (not ok and not executavel) and jogo["emulator"] or "",
-                        "needsBios": "pcsx2" if falta_bios else "",
+                        "needsRuntime": preparar.SITE_DO_VISUAL_CPP if falta_runtime else "",
+                        "needsBios": "pcsx2" if falta_bios and not falta_runtime else "",
                         "biosGuide": GUIA_DA_BIOS if falta_bios else ""}), (200 if ok else 409)
 
     @app.route("/api/emulador/externos/pcsx2/bios", methods=["POST"])
@@ -1311,8 +1493,9 @@ def registar_rotas(app, pasta_do_gamebase, politica_das_paginas):
     def api_emulador_estado_externo(chave):
         if chave not in EXTERNOS:
             return jsonify({"ok": False, "error": "Emulador desconhecido."}), 404
-        return jsonify({"ok": True, "state": dict(_instalacoes_externas.get(chave) or {}),
-                        "emulators": estado_dos_externos()})
+        estado = dict(_instalacoes_externas.get(chave) or {})
+        return jsonify({"ok": True, "state": estado,
+                        "emulators": estado_dos_externos() if estado.get("fase") == "pronto" else None})
 
     @app.route("/api/emulador/externos/<chave>/escolher", methods=["POST"])
     def api_emulador_escolher_externo(chave):
@@ -1331,7 +1514,7 @@ def registar_rotas(app, pasta_do_gamebase, politica_das_paginas):
 
     @app.route("/api/emulador/adicionar", methods=["POST"])
     def api_emulador_adicionar():
-        extensoes = sorted({e for d in SISTEMAS.values() for e in d["ext"]} | {".zip"})
+        extensoes = sorted({e for d in SISTEMAS.values() for e in d["ext"]} | {".zip", *_IMAGENS_AMBIGUAS})
         escolha = _janela_de_ficheiros(
             "Escolhe os jogos de consola a acrescentar",
             [("Jogos de consola", " ".join("*" + e for e in extensoes)),
