@@ -123,7 +123,7 @@
       // seguido por outro, o do jogo, que comeca do zero. A barra ia a 100 e
       // voltava a 0 sem nada ter sido transferido.
       if(faseDoTorrente(d)) return 0;
-      return Math.max(0, Math.min(100, Number(d.percent)||0));
+      return Math.max(0, Math.min(100, Number(d.percentExact ?? d.percent)||0));
     }
     // ---- fim das regras do cartao de download ----
 
@@ -137,13 +137,20 @@
         : '<div class="dl-cover"></div>';
 
       var meta = '';
-      if(si.cls==='done'){ meta = '<span><b>Ready to install</b></span>'; }
+      if(si.cls==='done'){
+        const instalar = d.isGameLibrary && d.installState!=='done';
+        const mensagem = d.installState==='running' ? 'A instalar…' :
+          d.installState==='failed' ? 'Falha ao instalar' : instalar ? 'Ready to install' : 'Concluído';
+        meta = '<span><b>'+mensagem+'</b></span>';
+      }
       else if(si.cls==='error'){ meta = '<span><b>'+(d.output? String(d.output).slice(0,60) : 'Failed')+'</b></span>'; }
       else {
         var espera = detalheDaEspera(d);
         if(espera){ meta = '<span><b>'+espera+'</b></span>'; }
         else {
-          meta = '<span><b>'+p.toFixed(0)+'%</b></span>';
+          meta = '<span><b>'+(p===0 && d.doneBytes && d.totalBytes ? '&lt;0.01' : p)+'%</b></span>';
+          if(d.doneBytes) meta += '<span>'+ (d.doneBytes/1048576).toFixed(1)+' MB</span>';
+          if(d.via==='libtorrent') meta += '<span>'+Number(d.seeders||0)+' sementes · '+Number(d.connections||0)+' ligações</span>';
           if(d.speed) meta += '<span>'+d.speed+'</span>';
           if(d.eta)   meta += '<span>ETA '+d.eta+'</span>';
         }
@@ -177,6 +184,7 @@
 
     function render(downloads){
       if(!downloads || !downloads.length){
+        if(listEl.childElementCount) listEl.replaceChildren();
         listEl.style.display='none';
         emptyEl.style.display='flex';
         subEl.textContent = 'No active downloads.';
@@ -212,8 +220,44 @@
           });
         }
         card._html = html;
+        const detalhe = d.installState === 'failed' ? d.installError :
+          d.installState === 'running' && d.installWinePath ? 'Destino no instalador · '+d.installWinePath : '';
+        let aviso = card.querySelector('.dl-install-info');
+        if(detalhe){
+          if(!aviso){
+            aviso=document.createElement('div');
+            aviso.className='dl-install-info';
+            card.querySelector('.dl-main').appendChild(aviso);
+          }
+          if(aviso.textContent!==detalhe) aviso.textContent=detalhe;
+        }else if(aviso) aviso.remove();
         existing.delete(key);
-        card.querySelectorAll('button').forEach(function(b){ b.disabled = pending.has(key); });
+        const play = card.querySelector('.dl-btn.play');
+        if(precisaInstalar(d) && play){
+          play.title = 'Escolher pasta e instalar';
+          play.textContent = d.installState==='running' ? 'Installing…' : 'Install';
+          play.classList.add('dl-browser');
+          play.onclick = async () => {
+            if(d.installState==='running') return;
+            let baseDir = '';
+            if(window.electronAPI?.escolherPasta){
+              baseDir = LudusTransferencias.pasta(await window.electronAPI.escolherPasta(d.downloadDir || ''));
+              if(!baseDir) return;
+            }
+            await downloadAction(d.id, 'install', {baseDir});
+          };
+        }
+        if(d.status==='error' && d.openUrl){
+          const actions = card.querySelector('.dl-actions');
+          if(!actions.querySelector('.dl-browser')){
+            const button = document.createElement('button');
+            button.className = 'dl-btn dl-browser';
+            button.textContent = 'Abrir no navegador';
+            button.onclick = () => LudusTransferencias.navegador(d.openUrl);
+            actions.prepend(button);
+          }
+        }
+        card.querySelectorAll('button').forEach(function(b){ b.disabled = pending.has(key) || d.installState==='running'; });
       });
       existing.forEach(function(card){ card.remove(); });
     }
@@ -225,7 +269,10 @@
       feedback.classList.toggle('error', !!error);
       feedback.hidden = false;
     }
-    async function downloadAction(id, action){
+    function precisaInstalar(d){
+      return d.status==='downloaded' && d.isGameLibrary && d.installState!=='done';
+    }
+    async function downloadAction(id, action, body){
       id = String(id);
       if(pending.has(id)) return;
       pending.add(id);
@@ -233,9 +280,18 @@
         if(card.dataset.downloadId === id) card.querySelectorAll('button').forEach(function(b){ b.disabled = true; });
       });
       try {
-        var response = await fetch('/api/download/'+encodeURIComponent(id)+'/'+action, {method:'POST'});
+        var options = {method:'POST'};
+        if(body){
+          options.headers = {'Content-Type':'application/json'};
+          options.body = JSON.stringify(body);
+        }
+        var response = await fetch('/api/download/'+encodeURIComponent(id)+'/'+action, options);
         var data = await response.json();
         if(!response.ok || data.error || data.ok === false) throw new Error(data.error || 'Não foi possível concluir a ação.');
+        if(action==='install' && data.manual) notify(data.winePath ?
+          'Escolha esta pasta na janela do instalador · '+data.winePath :
+          'Escolhe a pasta de destino na janela do instalador.');
+        else if(action==='install') feedback.hidden=true;
         if(action === 'cancel' || action === 'remove'){
           listEl.querySelectorAll('.dl-card').forEach(function(card){
             if(card.dataset.downloadId === id) card.remove();
@@ -252,6 +308,34 @@
         poll();
       }
     }
+    // Para onde vão os jogos. Estava só dentro da gaveta de cada jogo, e quem
+    // procurava aqui não encontrava.
+    var pastaActual = '';
+    function mostrarPasta(config){
+      pastaActual = (config && (config.defaultDir || config.effectiveDir)) || pastaActual;
+      var caixa = document.getElementById('pasta-downloads');
+      if(!caixa || !pastaActual) return;
+      var nome = document.getElementById('pasta-caminho');
+      nome.textContent = nome.title = pastaActual;
+      caixa.hidden = !(window.electronAPI && window.electronAPI.escolherPasta);
+    }
+    async function mudarPasta(){
+      var escolhida = LudusTransferencias.pasta(await window.electronAPI.escolherPasta(pastaActual));
+      if(!escolhida) return;
+      try {
+        var r = await fetch('/api/download-config', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({defaultDir:escolhida})});
+        var d = await r.json();
+        if(!r.ok || d.error) throw new Error(d.error);
+        mostrarPasta({defaultDir: d.defaultDir || escolhida});
+        notify('New downloads go to this folder.');
+      } catch(error){ notify(error.message || 'Não foi possível contactar o servidor. Tenta novamente.', true); }
+    }
+    var mudar = document.getElementById('pasta-mudar');
+    if(mudar){
+      mudar.onclick = mudarPasta;
+      fetch('/api/download-config').then(function(r){ return r.json(); }).then(mostrarPasta).catch(function(){});
+    }
+
     window.pause = function(id){ return downloadAction(id, 'pause'); };
     window.resume = function(id){ return downloadAction(id, 'resume'); };
     window.cancelDownload = function(id){ return downloadAction(id, 'cancel'); };
@@ -260,7 +344,7 @@
     window.openFolder = function(id){ return downloadAction(id, 'open-folder'); };
 
     function hasActive(downloads){
-      return downloads.some(function(d){ return ACTIVE.indexOf((d.status||'').toLowerCase())!==-1; });
+      return downloads.some(function(d){ return d.installState==='running' || ACTIVE.indexOf((d.status||'').toLowerCase())!==-1; });
     }
 
     async function poll(){
@@ -286,8 +370,13 @@
 
     function schedule(ms){
       if(pollTimer) clearTimeout(pollTimer);
-      pollTimer = setTimeout(poll, ms);
+      if(!document.hidden) pollTimer = setTimeout(poll, ms);
     }
+
+    document.addEventListener('visibilitychange',function(){
+      clearTimeout(pollTimer);
+      if(!document.hidden) poll();
+    });
 
     // O `body.electron` e o que abre os 32px no topo (ver o
     // downloads_page.css); a barra em si vem do servidor.

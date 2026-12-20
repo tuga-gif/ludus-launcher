@@ -39,6 +39,7 @@
 
   var SHAPE_FILES = {
     portrait:  ['library_600x900.jpg'],
+    cartao:    ['library_600x900.jpg'],
     landscape: ['capsule_616x353.jpg', 'header.jpg'],
     header:    ['header.jpg', 'capsule_616x353.jpg'],
     hero:      ['library_hero.jpg', 'capsule_616x353.jpg'],
@@ -91,6 +92,7 @@
   // que interessa, e encolhê-las seria estragá-las.
   var FORMA_LOCAL = {
     portrait: 'portrait',
+    cartao: 'cartao',       // a mesma capa, no tamanho dos cartões da Loja
     landscape: 'landscape',
     header: 'landscape'
   };
@@ -122,7 +124,7 @@
     var cs = '/api/cover-search/' + encodeURIComponent(appid);
     var q = [];
     if (name) q.push('name=' + encodeURIComponent(name));
-    if (shape !== 'portrait') q.push('shape=landscape');
+    if (shape !== 'portrait' && shape !== 'cartao') q.push('shape=landscape');
     out.push(cs + (q.length ? '?' + q.join('&') : ''));
     return out;
   }
@@ -415,7 +417,7 @@
         var url = '/api/capa/' + encodeURIComponent(id) + '?forma=' + forma + '&rapido=1&v=hq2';
         _probe(url, function (u, w, h) {
           _resolvidos[id] = 1;
-          cacheSet(id, forma === 'landscape' ? 'landscape' : 'portrait', u);
+          cacheSet(id, forma, u);
           _avisarChegada(id, u, w, h);
         }, function () { faltam.push(id); });
       });

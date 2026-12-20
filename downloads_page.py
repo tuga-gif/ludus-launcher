@@ -17,6 +17,10 @@ DOWNLOADS_HTML = r'''<!DOCTYPE html>
         <h1>Downloads</h1>
         <p class="subtitle" id="subtitle">Loading downloads…</p>
       </div>
+      <div class="pasta-downloads" id="pasta-downloads" hidden>
+        <div><span>Games are saved in</span><strong id="pasta-caminho" translate="no"></strong></div>
+        <button type="button" id="pasta-mudar">Change folder</button>
+      </div>
     </div>
 
     <div class="dl-feedback" id="dl-feedback" role="status" aria-live="polite" hidden></div>
@@ -34,6 +38,7 @@ DOWNLOADS_HTML = r'''<!DOCTYPE html>
 
 
 
+  <script src="/js/transferencias.js" defer></script>
   <script src="/js/downloads_page.js" defer></script>
 </body>
 </html>

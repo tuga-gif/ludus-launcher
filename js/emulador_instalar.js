@@ -51,6 +51,12 @@ async function instalarExterno(chave, progresso){
   }
 }
 
+async function instalarRuntime(chave){
+  return pedir('/api/emulador/externos/'+encodeURIComponent(chave)+'/runtime',{
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirm:true})
+  });
+}
+
 // A Biblioteca e o GameBase seguem a mesma sequência. A decisão de abrir
 // e os caminhos válidos pertencem ao servidor. Cada requisito só se pede uma vez.
 async function jogarExterno(jogo, emuladores, progresso){
@@ -60,7 +66,7 @@ async function jogarExterno(jogo, emuladores, progresso){
   if(emArquivo) progresso(dizer('A extrair o jogo…', 'Extracting the game…'));
   var d = await iniciar();
   if(d.needsEmulator){
-    var chave = d.needsEmulator, e = emuladores[chave] || {};
+    var chave = d.needsEmulator, e = d.suggested || emuladores[chave] || {};
     var nome = e.name || chave;
     if(e.auto && window.confirm(dizer('Instalar o ' + nome + ' (' + e.autoSizeMB + ' MB) e jogar?', 'Install ' + nome + ' (' + e.autoSizeMB + ' MB) and play?'))){
       Object.assign(emuladores, await instalarExterno(chave, function(n, total, fase){
@@ -77,11 +83,13 @@ async function jogarExterno(jogo, emuladores, progresso){
     d = await iniciar();
   }
   if(d.needsRuntime){
-    if(window.confirm(dizer('Falta o Visual C++ da Microsoft, de que o emulador precisa. Abrir o download oficial? Depois de o instalares, carrega outra vez em Jogar.', 'The emulator needs the Microsoft Visual C++ runtime, which is missing. Open the official download? After installing it, press Play again.'))) window.open(d.needsRuntime, '_blank');
-    return false;
+    if(!window.confirm(dizer('O emulador precisa do Visual C++ da Microsoft. Baixar, verificar a assinatura e instalar agora? O Windows pode pedir autorização.', 'Download, verify and install Microsoft Visual C++ to launch the emulator? Windows may request permission.'))) return false;
+    progresso(dizer('Instalando o Visual C++…','Installing Visual C++…'));
+    await instalarRuntime(jogo.emulator || chave);
+    d=await iniciar();
   }
   if(d.needsBios){
-    if(!window.confirm(dizer('O PCSX2 precisa da BIOS da tua PlayStation 2. Escolher agora o ficheiro copiado da tua consola?', 'PCSX2 needs the BIOS from your own PlayStation 2. Choose the file you copied from your console now?'))) return false;
+    if(!window.confirm(dizer('O PCSX2 precisa da BIOS da tua PlayStation 2. Escolher o ficheiro e copiá-lo para a pasta do PCSX2? O original será mantido.', 'Choose your PlayStation 2 BIOS and copy it to PCSX2? The original will be kept.'))) return false;
     var b = await pedir('/api/emulador/externos/pcsx2/bios', {method:'POST'});
     if(b.cancelled) return false;
     if(!b.ok) throw new Error(b.error || 'Não foi possível importar a BIOS.');
@@ -91,5 +99,5 @@ async function jogarExterno(jogo, emuladores, progresso){
   return true;
 }
 
-window.LudusEmulador = { estado, instalar, instalarExterno, jogarExterno };
+window.LudusEmulador = { estado, instalar, instalarExterno, instalarRuntime, jogarExterno };
 })();

@@ -239,6 +239,9 @@ class Motor:
     def retomar(self, ident):
         self._enviar({"cmd": "retomar", "id": ident})
 
+    def procurar_pares(self, ident):
+        self._enviar({"cmd": "procurar_pares", "id": ident})
+
     def remover(self, ident):
         self._enviar({"cmd": "remover", "id": ident})
         self._estados.pop(ident, None)

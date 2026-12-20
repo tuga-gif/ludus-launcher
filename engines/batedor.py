@@ -358,3 +358,66 @@ def sondar_todos(trackers, info_hash, tempo_limite=3.0, tecto=40):
         f.join(timeout=remaining)
     with trinco:
         return dict(resultados)
+
+
+# Quantos torrents cabem num só pedido de contagem (BEP 15).
+HASHES_POR_PEDIDO = 70
+
+
+def _contar_num_tracker(url, hashes, tempo_limite):
+    """`{hash: (sementes, pares)}` do que este tracker disser, ou `{}`."""
+    destino = endereco_de(url)
+    if not destino:
+        return {}
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as ponta:
+            ponta.settimeout(tempo_limite / 2.0)
+            transacao = nova_transacao()
+            ponta.sendto(pacote_de_ligacao(transacao), destino)
+            ligacao = ler_ligacao(ponta.recv(64), transacao)
+            if ligacao is None:
+                return {}
+            transacao = nova_transacao()
+            ponta.sendto(struct.pack(">QII", ligacao, ACCAO_SCRAPE, transacao)
+                         + b"".join(hashes), destino)
+            dados = ponta.recv(8 + 12 * len(hashes))
+        accao, devolvida = struct.unpack(">II", dados[:8])
+        if accao != ACCAO_SCRAPE or devolvida != transacao:
+            return {}
+        contagens = {}
+        for i, h in enumerate(hashes):
+            bloco = dados[8 + 12 * i:20 + 12 * i]
+            if len(bloco) == 12:
+                sementes, _completos, pares = struct.unpack(">III", bloco)
+                contagens[h] = (sementes, pares)
+        return contagens
+    except Exception:
+        return {}
+
+
+def contar_sementes(trackers, hashes, tempo_limite=2.5, tecto=12):
+    """Quantas sementes tem cada torrent: `{hash: sementes ou None}`.
+
+    Só pergunta (scrape): não entra no enxame nem é contado nele. `None` quer
+    dizer que nenhum tracker conhece o torrent -- pode estar vivo na DHT --, e
+    não é o mesmo que zero sementes.
+    """
+    hashes = list(dict.fromkeys(h for h in hashes if h))[:HASHES_POR_PEDIDO]
+    alvos = [t for t in trackers if endereco_de(t)][:tecto]
+    respostas = []
+    fios = [threading.Thread(daemon=True, target=lambda u=u: respostas.append(
+        _contar_num_tracker(u, hashes, tempo_limite))) for u in alvos]
+    for f in fios:
+        f.start()
+    fim = time.monotonic() + tempo_limite + 0.25
+    for f in fios:
+        f.join(max(0, fim - time.monotonic()))
+    saida = {}
+    for h in hashes:
+        vistas = [r[h] for r in list(respostas) if h in r]
+        # Um tracker que nunca ouviu falar do torrent responde 0 e 0; só conta
+        # como «sem sementes» se algum o conhecer (tiver pares).
+        melhor = max((s for s, _p in vistas), default=0)
+        conhecido = any(s or p for s, p in vistas)
+        saida[h] = melhor if conhecido else None
+    return saida

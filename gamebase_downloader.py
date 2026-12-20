@@ -18,7 +18,11 @@
 
 
 
+from collections.abc import Sequence
+from collections import Counter, OrderedDict
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import re
+import sys
 import json
 import time
 import subprocess
@@ -1144,7 +1148,7 @@ def _norm_rom_name(s: str) -> str:
     se conseguir cruzar o nome do ficheiro guardado com o do catálogo."""
     s = re.sub(r"\([^)]*\)", " ", s or "")
     s = re.sub(r"\[[^\]]*\]", " ", s)
-    s = s.lower().replace("&", " and ")
+    s = unicodedata.normalize("NFKD", s).lower().replace("&", " and ")
     return re.sub(r"[^a-z0-9]+", "", s)
 
 
@@ -1205,7 +1209,17 @@ def _libretro_index_do_disco(system: str):
     return None, None
 
 
+_index_locks = {s: threading.Lock() for s in _LIBRETRO_SYSTEMS.values()}
+
+
 def _libretro_index(system: str) -> list:
+    if system in _libretro_index_cache:
+        return _libretro_index_cache[system] or []
+    with _index_locks.get(system, threading.Lock()):
+        return _ler_indice_libretro(system)
+
+
+def _ler_indice_libretro(system: str) -> list:
     """Lista (com cache em memória e em disco) as Named_Boxarts de um sistema.
 
     A lista vem da API do GitHub, que sem sessão aceita 60 pedidos por hora.
@@ -1273,7 +1287,8 @@ def _libretro_region_score(fname: str) -> int:
     return s
 
 
-_libretro_tokens_cache: dict = {}
+_libretro_tokens_cache = OrderedDict()
+_tokens_lock = threading.Lock()
 
 
 def _libretro_index_tokens(system: str) -> list:
@@ -1284,11 +1299,21 @@ def _libretro_index_tokens(system: str) -> list:
     primeira pesquisa na GameBase esperava 13 s pelo catálogo.
     """
     files = _libretro_index(system)
-    guardado = _libretro_tokens_cache.get(system)
-    if guardado is not None and guardado[0] is files:
-        return guardado[1]
-    lista = [(f, frozenset(_libretro_tokens(f[:-4]))) for f in files]
-    _libretro_tokens_cache[system] = (files, lista)
+    with _tokens_lock:
+        guardado = _libretro_tokens_cache.get(system)
+        if guardado is not None and guardado[0] is files:
+            _libretro_tokens_cache.move_to_end(system)
+            return guardado[1]
+    # As palavras ficam numa frase só (" super mario 64 ") e não num conjunto
+    # por capa: são 54 mil, e os conjuntos ocupavam 36 MB contra 5.
+    lista = [(f, " " + " ".join(sorted(set(_libretro_tokens(f[:-4])))) + " ")
+             for f in files]
+    with _tokens_lock:
+        _libretro_tokens_cache[system] = (files, lista)
+        # Os índices de nomes continuam em cache. Só se mantêm as tabelas
+        # auxiliares das últimas três consolas usadas para procurar capas.
+        if len(_libretro_tokens_cache) > 3:
+            _libretro_tokens_cache.popitem(last=False)
     return lista
 
 
@@ -1305,9 +1330,11 @@ def _artwork_from_libretro(name: str, platform: str) -> str | None:
     if not want:
         return None
     cands = []
-    for f, fset in indice:
-        if want <= fset:
-            cands.append((len(fset) - len(want), _libretro_region_score(f), f))
+    primeira, *outras = sorted((f" {w} " for w in want), key=len, reverse=True)
+    for f, palavras in indice:
+        if primeira in palavras and all(w in palavras for w in outras):
+            extra = palavras.count(" ") - 1 - len(want)
+            cands.append((extra, _libretro_region_score(f), f))
     if not cands:
         return None
     min_extra = min(c[0] for c in cands)
@@ -1316,6 +1343,44 @@ def _artwork_from_libretro(name: str, platform: str) -> str | None:
 
 
 
+
+
+class _ListaDeJogos(Sequence):
+    """Catálogo da GameBase guardado em tuplos; cada jogo vira dicionário ao sair.
+
+    São 30 mil jogos e cada página só mostra uns 200. Como dicionários, com o
+    endereço da capa já montado, ocupavam 29 MB enquanto a app estivesse aberta.
+    """
+
+    __slots__ = ("_itens",)
+
+    def __init__(self, itens=()):
+        self._itens = list(itens)
+
+    @staticmethod
+    def compactar(jogo: dict, ficheiro: str | None = None) -> tuple:
+        # Com `ficheiro`, a capa guarda-se como o nome que já está no índice.
+        return (jogo["name"], jogo["platform"], sys.intern(jogo["genres"][0]),
+                jogo["id"], ficheiro or jogo["cover"], ficheiro is not None)
+
+    @staticmethod
+    def _abrir(item: tuple) -> dict:
+        nome, plat, genero, jid, capa, e_ficheiro = item
+        return {"id": jid, "name": nome, "platform": plat,
+                "platform_slug": PLATFORM_SLUGS.get(plat, ""), "genres": [genero],
+                "cover": (_libretro_capa_url(_LIBRETRO_SYSTEMS[plat], capa)
+                          if e_ficheiro else capa)}
+
+    def __len__(self):
+        return len(self._itens)
+
+    def __getitem__(self, i):
+        if isinstance(i, slice):
+            return [self._abrir(x) for x in self._itens[i]]
+        return self._abrir(self._itens[i])
+
+    def com_nome(self, texto: str) -> "_ListaDeJogos":
+        return _ListaDeJogos(x for x in self._itens if texto in x[0].lower())
 
 
 _catalog_cache: dict = {}
@@ -1482,7 +1547,7 @@ def _static_games(plat: str) -> list:
     return out
 
 
-def build_platform_catalog(platform: str) -> list:
+def build_platform_catalog(platform: str) -> Sequence:
     """Catálogo de uma consola: Libretro (grande, com capas) quando há rede,
     SEMPRE com fallback estático garantido para nunca ficar vazio."""
     plat = platform.upper()
@@ -1490,7 +1555,6 @@ def build_platform_catalog(platform: str) -> list:
         return _catalog_cache[plat]
 
     system = _LIBRETRO_SYSTEMS.get(plat)
-    slug = PLATFORM_SLUGS.get(plat, "")
     games: list = []
     seen = set()
 
@@ -1511,28 +1575,28 @@ def build_platform_catalog(platform: str) -> list:
             if key not in best or score > best[key][0]:
                 best[key] = (score, disp, f)
         for key, (score, disp, fname) in best.items():
-            games.append({
+            games.append(_ListaDeJogos.compactar({
                 "id": 100000 + (abs(hash(plat + key)) % 800000),
                 "name": disp,
                 "platform": plat,
-                "platform_slug": slug,
                 "genres": [_guess_genre(disp)],
-                "cover": _libretro_capa_url(system, fname),
-            })
+                "cover": None,
+            }, fname))
             seen.add(key)
 
 
     for g in _static_games(plat):
         if g["name"].lower() in seen:
             continue
-        games.append(g)
+        games.append(_ListaDeJogos.compactar(g))
         seen.add(g["name"].lower())
 
-    games.sort(key=lambda g: g["name"].lower())
+    games.sort(key=lambda g: g[0].lower())
+    lista = _ListaDeJogos(games)
 
     if games:
-        _catalog_cache[plat] = games
-    return games
+        _catalog_cache[plat] = lista
+    return lista
 
 
 
@@ -1588,9 +1652,15 @@ def curated_games_with_covers() -> list:
 
 
 _all_catalog_cache = None
+_all_catalog_lock = threading.Lock()
 
 
-def build_all_catalog() -> list:
+def build_all_catalog() -> Sequence:
+    with _all_catalog_lock:
+        return _build_all_catalog()
+
+
+def _build_all_catalog() -> Sequence:
     """Junta os catálogos de todas as consolas num só (>2k jogos quando há rede).
     Faz pré-carregamento dos índices Libretro em paralelo para ser rápido, e
     nunca fica vazio (cada consola tem fallback estático)."""
@@ -1613,19 +1683,22 @@ def build_all_catalog() -> list:
     for p in plats:
         try:
             cat = build_platform_catalog(p)
+            itens = cat._itens if isinstance(cat, _ListaDeJogos) \
+                else [_ListaDeJogos.compactar(g) for g in cat]
         except Exception:
-            cat = []
-        for g in cat:
-            key = (g["platform"], g["name"].lower())
+            itens = []
+        for g in itens:
+            key = (g[1], g[0].lower())
             if key in seen:
                 continue
             seen.add(key)
             merged.append(g)
 
-    merged.sort(key=lambda g: g["name"].lower())
+    merged.sort(key=lambda g: g[0].lower())
+    lista = _ListaDeJogos(merged)
     if merged:
-        _all_catalog_cache = merged
-    return merged
+        _all_catalog_cache = lista
+    return lista
 
 
 
@@ -1915,12 +1988,9 @@ def _build_featured_locked() -> dict:
             chave = f"{nome.lower()}|{plat.lower()}"
             encontrado, cover = _artwork_cache_get(chave)
             if not encontrado:
+                # O cliente resolve por lote só as capas visíveis. A primeira
+                # abertura não espera pelos índices de todas as consolas.
                 cover = None
-                try:
-                    cover = _artwork_from_libretro(nome, plat)
-                except Exception:
-                    pass
-                _artwork_cache_put(chave, cover)
             linha.append({
                 "id": 100000 + (abs(hash(plat + nome.lower())) % 800000),
                 "name": nome, "platform": plat, "platform_slug": slug,
@@ -1932,26 +2002,39 @@ def _build_featured_locked() -> dict:
                                 "games": linha})
             destaques.extend(linha[:3])
 
-    _artwork_cache_save()
     _featured_cache = {"ok": True, "shelves": por_consola, "featured": destaques}
     return _featured_cache
 
 
-def warm_featured_async():
-    """Prepara as prateleiras em segundo plano, para a primeira visita à loja
-    não pagar a resolução das capas."""
-    def _run():
-        try:
-            build_featured()
-            logger.info("[GAMEBASE] prateleiras da loja prontas")
-        except Exception as exc:
-            logger.debug(f"[GAMEBASE] falha a preparar prateleiras: {exc}")
-    threading.Thread(target=_run, daemon=True, name="gamebase-featured").start()
+_art_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="gb-capas")
+
+
+def _pagina_catalogo(jogos, q, genero, ordem, offset, limite):
+    """Conta e filtra a coleção inteira sem expandir imagens fora da página."""
+    compacta = isinstance(jogos, _ListaDeJogos)
+    itens = jogos._itens if compacta else jogos
+    def nome(j):
+        return j[0] if compacta else j["name"]
+    def categorias(j):
+        return (j[2],) if compacta else (j.get("genres") or ["Other"])
+    if q:
+        busca = _norm_rom_name(q) or q
+        itens = [j for j in itens if q in nome(j).lower() or busca in _norm_rom_name(nome(j))]
+    contagem = Counter(g for j in itens for g in categorias(j))
+    if genero and genero != "all":
+        itens = [j for j in itens if genero in categorias(j)]
+    if ordem == "za":
+        itens = itens[::-1]
+    pagina = itens[offset:offset + limite]
+    if compacta:
+        pagina = [_ListaDeJogos._abrir(j) for j in pagina]
+    return pagina, len(itens), dict(contagem)
 
 
 def register_gamebase_routes(app):
     from flask import request, jsonify, Response
 
+    @app.route("/roms")
     @app.route("/gamebase")
     def gamebase_store_page():
         # A loja GameBase já mostra as consolas como secção própria, por isso
@@ -2093,13 +2176,11 @@ def register_gamebase_routes(app):
         else:
             games = build_platform_catalog(platform)
 
-        if q:
-            games = [g for g in games if q in g["name"].lower()]
-
-        total = len(games)
-        page  = games[offset:offset + limit]
+        page, total, genres = _pagina_catalogo(
+            games, q, request.args.get("genre"), request.args.get("order"), offset, limit)
         return jsonify({
             "games":    page,
+            "genres":   genres,
             "total":    total,
             "offset":   offset,
             "limit":    limit,
@@ -2139,22 +2220,12 @@ def register_gamebase_routes(app):
         """Nomes do GameBase já guardadas na pasta de destino, normalizados para a
         loja poder marcar os cartões com «Guardado»."""
         raiz = get_current_save_dir()
-        nomes = set()
-        try:
-            if raiz and os.path.isdir(raiz):
-                for base, _dirs, ficheiros in os.walk(raiz):
-                    # a pasta é <raiz>/<consola>/<ficheiro>, não é preciso ir fundo
-                    if base.count(os.sep) - raiz.count(os.sep) > 2:
-                        continue
-                    for f in ficheiros:
-                        if f.endswith((".aria2", ".tmp", ".part")):
-                            continue
-                        n = _norm_rom_name(os.path.splitext(f)[0])
-                        if n:
-                            nomes.add(n)
-        except Exception as exc:
-            logger.debug(f"[GAMEBASE] falha a listar descarregadas: {exc}")
-        return jsonify({"ok": True, "dir": raiz, "names": sorted(nomes)})
+        import emulador
+        jogos = [{"id": j["id"], "name": j["name"], "platform": j["system"],
+                  "size": j["size"], "mode": j["mode"]}
+                 for j in emulador.listar_jogos(raiz)]
+        nomes = {_norm_rom_name(j["name"]) for j in jogos}
+        return jsonify(ok=True, dir=raiz, games=jogos, names=sorted(nomes))
 
 
     @app.route("/api/gamebase/featured")
@@ -2202,25 +2273,23 @@ def register_gamebase_routes(app):
 
         if pedidos:
             prazo = time.time() + 12          # orçamento total do pedido
+            futuros = {}
             try:
-                from concurrent.futures import ThreadPoolExecutor, as_completed
-                with ThreadPoolExecutor(max_workers=8) as pool:
-                    futuros = {pool.submit(_fetch_artwork, n, p): c
-                               for c, n, p in pedidos}
-                    for fut in as_completed(futuros, timeout=max(1, prazo - time.time())):
-                        chave = futuros[fut]
-                        try:
-                            art[chave] = fut.result()
-                        except Exception:
-                            art[chave] = None
+                futuros = {_art_pool.submit(_fetch_artwork, n, p): c for c, n, p in pedidos[:60]}
+                for fut in as_completed(futuros, timeout=max(1, prazo - time.time())):
+                    chave = futuros[fut]
+                    try:
+                        art[chave] = fut.result()
+                    except Exception:
+                        art[chave] = None
             except Exception:
                 # Tempo esgotado: o que faltar fica para o próximo pedido.
-                pass
+                for fut in futuros:
+                    fut.cancel()
             for chave, _n, _p in pedidos:
                 if chave not in art:
                     pendentes.append(chave)
 
         return jsonify({"ok": True, "art": art, "pending": pendentes})
 
-    warm_featured_async()
     logger.info("[GAMEBASE] Rotas registadas com sucesso.")

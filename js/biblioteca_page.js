@@ -559,8 +559,8 @@ window.importSteamLibrary = function(btn){
     .then(r => r.json())
     .then(d => {
       if(d.ok){
-        if(btn) btn.textContent = '+ ' + d.added + ' games';
-        setTimeout(() => location.reload(), d.added ? 700 : 1400);
+        if(btn) btn.textContent = '+' + d.added + ' · Steam ' + (d.steam ?? '—') + ' · Epic ' + (d.epic ?? '—');
+        setTimeout(() => location.reload(), 1800);
       } else if(btn){
         btn.textContent = d.error || 'Neither Steam nor Epic Games was found.';
         setTimeout(() => { btn.innerHTML = old; btn.disabled = false; }, 2600);
@@ -907,20 +907,38 @@ function _applyActionState(g){
   btn.querySelector('svg').innerHTML = installed
     ? '<polygon points="5,3 19,12 5,21"/>'
     : '<path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
-  // Sem executável (nem instalação Steam) não há nada para arrancar.
-  btn.disabled = installed && g.canLaunch === false;
-  btn.title = btn.disabled ? 'No application was found to launch.' : '';
+  // Instalado mas sem se saber que ficheiro o abre: em vez de um botão morto,
+  // o mesmo botão pergunta.
+  const porEscolher = installed && g.canLaunch === false;
+  if(porEscolher) lbl.textContent = 'Choose file';
+  btn.title = porEscolher ? 'Ludus could not tell which file starts this game.' : '';
   const folderBtn = document.getElementById('dp-folder-btn');
   if(folderBtn) folderBtn.style.display = installed ? '' : 'none';
   if(miFolder) miFolder.style.display = installed ? '' : 'none';
-  if(miUninstall) miUninstall.style.display = installed ? '' : 'none';
+  if(miUninstall) miUninstall.style.display = installed && !g.epicApp ? '' : 'none';
   if(miHide) miHide.textContent = g.hidden ? 'Mostrar' : 'Ocultar';
 }
 
 window.primaryAction = function(){
   if(!_currentGame) return;
-  if(_currentGame.installed) launchGameById(_currentGame.id);
+  if(_currentGame.installed && _currentGame.canLaunch === false) localizarJogo();
+  else if(_currentGame.installed) launchGameById(_currentGame.id);
   else openInstallModal();
+};
+
+// Dizer onde está o jogo. Sem `erro`, é a pessoa que quer mudar o ficheiro.
+window.localizarJogo = function(id, erro){
+  const g = (id && _games.find(x => String(x.id) === String(id))) || _currentGame;
+  if(!g || !window.LudusLocalizar) return;
+  LudusLocalizar.abrir({
+    id: g.steamId || g.id, nome: g.name, pasta: g.installDir || '', erro,
+    jogar: () => launchGameById(g.id),
+    aoGuardar: async () => {
+      await loadLibrary();
+      const fresh = _games.find(x => String(x.id) === String(g.id));
+      if(fresh && _currentGame && String(_currentGame.id) === String(g.id)) openDetail(fresh);
+    }
+  });
 };
 
 // ── Instalar dentro da biblioteca ───────────────────────────────
@@ -979,10 +997,22 @@ window.installManifest = async function(mode){
   }
 };
 
+window.escolherDestino = async function(){
+  const campo = document.getElementById('li-dir');
+  if(!window.electronAPI?.escolherPasta){ campo.focus(); return; }
+  const pasta = await window.electronAPI.escolherPasta(campo.value);
+  if(pasta) campo.value = LudusTransferencias.pasta(pasta);
+};
+
 window.openInstallModal = async function(){
   if(!_currentGame) return;
   _installGame = _currentGame;
   _pendingVer = null;
+  const destino = document.getElementById('li-dir');
+  destino.value = '';
+  _bibGET('/api/download-config').then(cfg => {
+    if(cfg && !destino.value) destino.value = cfg.defaultDir || cfg.effectiveDir || '';
+  });
   document.getElementById('li-title').textContent = 'Install ' + (_installGame.name||'');
   document.getElementById('li-sub').textContent = 'Choose a source';
   setInstallMethod('sources');
@@ -1042,7 +1072,7 @@ function _renderInstallSources(vers, aCarregar){
       s.vers.map((v,i) => {
         const unsup = v.linkSupported === false;
         const size = _sizeLabel(v.fileSize);
-        const label = unsup ? 'Open' : 'Install';
+        const label = unsup ? 'Abrir no navegador' : 'Install';
         return `<button class="li-ver" data-magnet="${esc(v.magnet||'')}" data-source="${esc(v.source||'')}" data-sid="${esc(v.sourceId||v.source||'')}" data-unsup="${unsup}" onclick="pickInstallVersion(this)">
           <span class="li-ver-name">${esc((v.title||s.name).slice(0,46))}</span>
           <span class="li-ver-size">${esc(size)||'—'}</span>
@@ -1060,6 +1090,7 @@ function _renderInstallSources(vers, aCarregar){
   document.getElementById('li-loading').style.display='none';
   document.getElementById('li-empty').style.display='none';
   box.style.display='';
+  LudusSementes.marcar(box);
 }
 
 function _fmtBytes(n){
@@ -1080,9 +1111,13 @@ window.pickInstallVersion = async function(btn){
   const source = btn.getAttribute('data-source')||'';
   const sid = btn.getAttribute('data-sid')||source;
   const unsup = btn.getAttribute('data-unsup')==='true';
-  if(unsup){ if(confirm('This link opens in your browser. Continue?')){ try{window.open(magnet,'_blank');}catch(e){} } return; }
+  if(unsup){ clearInstallChoice(); LudusTransferencias.navegador(magnet); return; }
   if(!magnet){ alert('Link unavailable.'); return; }
   _pendingVer = {magnet, source, sid};
+  const selection = _pendingVer;
+  _installEngine = '';
+  document.getElementById('li-engine-go').disabled = true;
+  document.getElementById('li-engine').style.display = 'none';
   document.querySelectorAll('.li-ver.chosen').forEach(b=>b.classList.remove('chosen'));
   btn.classList.add('chosen');
   document.getElementById('li-engine-src').textContent = source || 'Selected source';
@@ -1090,16 +1125,19 @@ window.pickInstallVersion = async function(btn){
   const kind = magnet.startsWith('magnet:') ? 'magnet' : 'http';
   let list = [];
   try { const d = await _bibGET('/api/download/engines?uri='+encodeURIComponent(magnet)); list = (d&&d.engines)||[]; } catch(_){}
+  if(_pendingVer !== selection) return;
   // Todos os que servem para este tipo de link, incluindo os que nao dao --
   // apagados e com o motivo. Filtra-los para fora era o que deixava os magnets
   // com um botao so (ver o mesmo painel em js/details_game.js).
   // So o que e accionavel (ver a mesma linha em js/details_game.js).
   const doTipo = list.filter(e => (!e.kind || e.kind===kind) && e.oferecer!==false);
   const usable = doTipo.filter(e => e.available!==false);
-  const opts = doTipo.length ? doTipo : list;
+  const opts = doTipo;
   // O escolhido sai de entre os que correm, nunca de entre os apagados.
-  const rec = (usable.find(e=>e.recommended)||usable[0]||{}).id || (kind==='magnet'?'ancora':'turbo');
+  const rec = (usable.find(e=>e.recommended)||usable[0]||{}).id || '';
   _installEngine = rec;
+  document.getElementById('li-engine-go').disabled = !rec;
+  if(!rec) document.getElementById('li-engine-src').textContent = 'Sem motor disponível. Escolhe outra fonte ou tenta novamente.';
   document.getElementById('li-engine-opts').innerHTML = opts.map(e => {
     const fora = e.available===false;
     // Uma <div> e nao um <button disabled>: um botao desactivado nao deixa
@@ -1157,14 +1195,15 @@ window.clearInstallChoice = function(){
 };
 
 window.confirmInstall = async function(){
-  if(!_pendingVer || !_installGame) return;
+  if(!_pendingVer || !_installGame || !_installEngine) return;
   const go = document.getElementById('li-engine-go');
   go.disabled = true; go.textContent = 'Starting…';
   try {
     const r = await _bibJSON('/api/download', {
       magnet:_pendingVer.magnet, gameName:_installGame.name, steamId:_installGame.steamId||_installGame.id,
+      downloadDir:LudusTransferencias.pasta(document.getElementById('li-dir').value),
       source:_pendingVer.sid, method:_installEngine });
-    if(r && r.ok === false){ alert('Error: '+(r.error||'unknown')); }
+    if(!r || !r.id || r.error){ alert(r?.error || 'Não foi possível iniciar a transferência.'); }
     else { _activeDlId = r && r.id; closeInstallModal(); _startDlPoll(); }
   } catch(e){ alert('Failed to start: '+(e.message||e)); }
   finally { go.disabled=false; go.textContent='Start download'; }
@@ -1224,7 +1263,8 @@ async function _pollDownloadsOnce(){
   const dl = _dlForGame(list);
   if(!dl){ return; }
   _activeDlId = dl.id;
-  const pct = _dlAEsperar(dl) ? 0 : Math.round(dl.percent??dl.progress??0);
+  const pct = _dlAEsperar(dl) ? 0 : (dl.percentExact??dl.percent??dl.progress??0);
+  const numero = !pct && dl.doneBytes && dl.totalBytes && !_dlAEsperar(dl) ? '<0.01' : pct;
   if(dl.status==='downloaded'){
     _showDlProgress(false);
     _stopDlPoll();
@@ -1239,17 +1279,16 @@ async function _pollDownloadsOnce(){
   if(g && String(g.steamId||g.id)===String(dl.steamId)){
     _showDlProgress(true);
     document.getElementById('dp-dl-phase').textContent = _dlPhaseText(dl);
-    document.getElementById('dp-dl-pct').textContent = pct+'%';
+    document.getElementById('dp-dl-pct').textContent = numero+'%';
     document.getElementById('dp-dl-fill').style.width = Math.min(pct,100)+'%';
     const speed = dl.speed || '';
     const meta = [speed, dl.doneBytes&&dl.totalBytes?(_fmtBytes(dl.doneBytes)+' / '+_fmtBytes(dl.totalBytes)):''].filter(Boolean).join(' · ');
     document.getElementById('dp-dl-meta').textContent = meta || '—';
   }
-  _markCardDownloading(String(dl.steamId), pct);
+  _markCardDownloading(String(dl.steamId), numero);
 }
 
 function _markCardDownloading(sid, pct){
-  document.querySelectorAll('[data-gid="'+sid+'"] .gc-dl, .game-card[data-sid="'+sid+'"]').forEach(()=>{});
   const badge = document.getElementById('dl-badge-'+sid);
   if(badge) badge.textContent = pct+'%';
 }
@@ -1306,7 +1345,8 @@ window.uninstallGameById = async function(id, name){
   const pasta = (g && g.installDir) || '';
   const ok = await slConfirm(
     'Uninstall ' + nome + '?',
-    'The game files will be deleted from disk. This action cannot be undone.'
+    (g && g.external ? 'Ludus did not install this game, so it only forgets where it is. The files stay on your PC.'
+                     : 'The game files will be deleted from disk. This action cannot be undone.')
       + (pasta ? '\n\n' + pasta : ''),
     'Uninstall');
   if(!ok) return;
@@ -1476,6 +1516,13 @@ window.launchGameById = async function(id){
     await stopPlaying();
   }
   const res  = await _bibPost('/api/biblioteca/launch/'+id);
+  // Não abriu: diz-se porquê, em vez de ficar a contar tempo de um jogo fechado.
+  if(!res || res.ok === false){
+    const erro = (res && res.error) || 'The server did not respond. Please try again.';
+    if(res && res.canChoose) localizarJogo(id, erro);
+    else await slAlert('The game did not open', erro);
+    return;
+  }
   const base = (res && res.game && (res.game.play_seconds||0)) || (g && g.play_seconds) || 0;
   _play = { id:String(id), name, base, t0:Date.now(), hb:null, ui:null };
   const nameEl = document.getElementById('pb-name');

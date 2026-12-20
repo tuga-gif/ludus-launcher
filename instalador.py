@@ -11,6 +11,7 @@ import re
 import subprocess
 import platform
 import shutil
+import signal
 import tempfile
 import time
 import uuid
@@ -34,7 +35,22 @@ _NOMES_A_IGNORAR = (
     "setup", "install", "unins", "uninstall", "redist", "vcredist", "dxsetup",
     "dotnet", "quicksfv", "unarc", "isdone", "fitgirl", "directx", "physx",
     "oalinst", "vc_redist", "crashreport", "updater", "7z", "winrar",
+    # O do Unity (`UnityCrashHandler64.exe`) vem em todos os jogos feitos nele e
+    # é maior do que o próprio jogo: era ele que o botão Jogar abria.
+    "crashhandler", "crashpad", "crashsender", "bugsplat", "ueprereq",
+    "prereq", "easyanticheat", "beservice", "battleye", "touchup",
+    "notification_helper", "cefprocess", "subprocess", "dxwebsetup",
 )
+
+# Pastas com programas que vêm com o jogo mas não são o jogo.
+_PASTAS_A_IGNORAR = {
+    "_commonredist", "commonredist", "_redist", "redist", "redistributables",
+    "directx", "dotnet", "vcredist", "__installer", "easyanticheat", "battleye",
+}
+
+# Abrem outra coisa antes do jogo. Só servem se não houver mais nenhum.
+_ULTIMO_RECURSO = ("config", "settings", "benchmark", "editor", "server", "language",
+                   "tool", "report", "diagnos")
 
 _TAMANHO_MINIMO_EXECUTAVEL = 50 * 1024
 
@@ -134,7 +150,7 @@ def _maior_setup_gog(pasta, nomes):
     return None
 
 
-def procurar_executaveis(pasta, nome_jogo=None):
+def procurar_executaveis(pasta, nome_jogo=None, *, importar=False):
     """Executáveis candidatos a ser o jogo, do mais provável para o menos.
 
     Numa pasta que ainda é um jogo do GameLibrary por instalar não há executável do jogo —
@@ -142,13 +158,13 @@ def procurar_executaveis(pasta, nome_jogo=None):
     downloads e do catálogo continuar a abrir o instalador como sempre fez;
     sem este atalho o "setup" cai nos _NOMES_A_IGNORAR e a pasta parece vazia.
     """
-    e_gamelibrary, setup_do_gamelibrary = detectar_gamelibrary(pasta)
+    e_gamelibrary, setup_do_gamelibrary = (False, None) if importar else detectar_gamelibrary(pasta)
     if e_gamelibrary and setup_do_gamelibrary:
         return [setup_do_gamelibrary]
 
     nome_limpo = _so_letras_e_numeros(nome_jogo)
     raiz = pasta
-    if nome_limpo:
+    if nome_limpo and not importar:
         try:
             for entrada in os.scandir(pasta):
                 if entrada.is_dir():
@@ -162,7 +178,14 @@ def procurar_executaveis(pasta, nome_jogo=None):
     vistos = set()
     encontrados = []
     for procurar_em in ([raiz, pasta] if raiz != pasta else [pasta]):
-        for actual, _pastas, ficheiros in os.walk(procurar_em):
+        for actual, pastas, ficheiros in os.walk(procurar_em):
+            pastas[:] = [p for p in pastas if p.lower() not in _PASTAS_A_IGNORAR]
+            if importar:
+                # Não atravessar junções para outras bibliotecas ou volumes.
+                profundidade = actual[len(procurar_em):].count(os.sep)
+                pastas[:] = [p for p in pastas if profundidade < 5
+                             and not os.path.islink(os.path.join(actual, p))
+                             and not getattr(os.path, "isjunction", os.path.islink)(os.path.join(actual, p))]
             for ficheiro in ficheiros:
                 minusculo = ficheiro.lower()
                 if not minusculo.endswith(".exe"):
@@ -174,7 +197,10 @@ def procurar_executaveis(pasta, nome_jogo=None):
                     continue
                 vistos.add(caminho)
                 try:
-                    if os.path.getsize(caminho) >= _TAMANHO_MINIMO_EXECUTAVEL:
+                    # O executável do Unity é só um arranque e pode ser pequeno:
+                    # a pasta `_Data` ao lado diz que é ele.
+                    if os.path.getsize(caminho) >= _TAMANHO_MINIMO_EXECUTAVEL \
+                            or os.path.isdir(caminho[:-4] + "_Data"):
                         encontrados.append(caminho)
                 except OSError:
                     pass
@@ -184,6 +210,11 @@ def procurar_executaveis(pasta, nome_jogo=None):
         limpo = _so_letras_e_numeros(nome)
         if nome_limpo and limpo == nome_limpo:
             return (0, nome)
+        if any(p in nome for p in _ULTIMO_RECURSO):
+            return (5, nome)
+        # O Unity põe ao lado de `Jogo.exe` a pasta `Jogo_Data`: é mesmo ele.
+        if os.path.isdir(caminho[:-4] + "_Data"):
+            return (1, nome)
         if nome_limpo and nome_limpo in limpo:
             return (1, nome)
         if nome_limpo and limpo in nome_limpo and len(limpo) > 3:
@@ -406,6 +437,13 @@ def garantir_7zip():
     global _7zip_memoizado
     if _7zip_memoizado is not _POR_DETERMINAR:
         return _7zip_memoizado
+    if platform.system() == "Linux":
+        for nome in ("7zz", "7z", "7za"):
+            ferramenta = shutil.which(nome)
+            if ferramenta and _e_7zip_utilizavel(ferramenta):
+                _7zip_memoizado = ferramenta
+                return ferramenta
+        return None
     try:
         for caminho in _CAMINHOS_7ZIP:
             if _e_7zip_utilizavel(caminho):
@@ -710,6 +748,8 @@ def percentagem(bytes_instalados, total_estimado):
 def _pastas_de_sistema():
     """Pastas onde nem elas nem nada lá dentro pode receber uma instalação."""
     pastas = set()
+    if platform.system() == "Linux":
+        pastas.update(("/etc", "/usr", "/sys", "/proc", "/dev", "/boot", "/root", "/var/lib"))
     for variavel in ("SystemRoot", "ProgramFiles", "ProgramFiles(x86)", "ProgramData"):
         valor = os.environ.get(variavel)
         if valor:
@@ -779,6 +819,8 @@ def validar_destino(destino, bytes_necessarios=0):
         existente = pai
     if not existente or not os.path.isdir(existente):
         return False, "That folder does not exist and cannot be created."
+    if platform.system() == "Linux" and not os.access(existente, os.W_OK | os.X_OK):
+        return False, "Sem permissão para instalar nessa pasta. Escolha uma pasta gravável."
 
     if bytes_necessarios:
         try:
@@ -839,6 +881,13 @@ class _Processo:
         return self._popen.returncode
 
     def matar(self):
+        if platform.system() == "Linux":
+            try:
+                os.killpg(self.pid, signal.SIGTERM)
+                self._popen.wait(timeout=5)
+                return True
+            except (OSError, subprocess.TimeoutExpired):
+                return False
         return _matar_arvore(self.pid)
 
     def fechar(self):
@@ -1004,8 +1053,24 @@ def _arrancar_elevado(caminho_setup, argumentos_texto, pasta_trabalho):
     return _ProcessoElevado(info.hProcess, pid)
 
 
+def caminho_wine(caminho):
+    return "Z:" + os.path.abspath(caminho).replace("/", "\\")
+
+
 def _arrancar_processo(argumentos, caminho_setup, pasta_trabalho):
     """Arranca o instalador, pedindo elevação só se o Windows a exigir."""
+    if platform.system() == "Linux":
+        import arranque_jogos
+        destino = next(a[5:] for a in argumentos if a.startswith("/DIR="))
+        comando, ambiente = arranque_jogos.comando_linux(caminho_setup, destino)
+        if identificar_instalador(caminho_setup) == TIPO_INNO:
+            for arg in argumentos[1:]:
+                chave, sep, caminho = arg.partition("=")
+                comando.append(chave + sep + caminho_wine(caminho)
+                               if chave in ("/DIR", "/LOG") else arg)
+        return _Processo(subprocess.Popen(
+            comando, cwd=pasta_trabalho, env=ambiente, start_new_session=True,
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
     try:
         popen = subprocess.Popen(argumentos, cwd=pasta_trabalho)
         return _Processo(popen)
@@ -1132,6 +1197,9 @@ def instalar(caminho_setup, destino, nome_jogo="", origem_bytes=0,
 
         if codigo != 0:
             mensagem = mensagem_codigo_saida(codigo).capitalize() + "."
+            if platform.system() == "Linux":
+                mensagem = (f"O instalador saiu com código {codigo}. Verifique a compatibilidade "
+                            "com Proton ou Wine e o espaço disponível no disco.")
             _log(mensagem)
             return {"ok": False, "codigo": codigo, "mensagem": mensagem,
                     "destino": destino, "executaveis": executaveis, "cancelado": False}
@@ -1163,6 +1231,9 @@ def abrir_instalador_manual(caminho_setup):
             )
             if resultado <= 32:
                 subprocess.Popen([caminho_setup], cwd=os.path.dirname(caminho_setup))
+        elif platform.system() == "Linux":
+            import arranque_jogos
+            arranque_jogos.abrir(caminho_setup)
         else:
             subprocess.Popen([caminho_setup])
         return True

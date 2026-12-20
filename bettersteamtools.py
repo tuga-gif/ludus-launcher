@@ -89,6 +89,8 @@ def _candidatos_steam():
         candidatos.extend([
             os.path.expanduser("~/.steam/steam"),
             os.path.expanduser("~/.local/share/Steam"),
+            os.path.expanduser("~/.steam/root"),
+            os.path.expanduser("~/.var/app/com.valvesoftware.Steam/.local/share/Steam"),
             "/usr/local/lib/steam",
         ])
     return candidatos

@@ -167,6 +167,7 @@ function toggleBackground(){
   if(!chip || !api || !api.versaoDaApp) return;
   Promise.resolve(api.versaoDaApp()).then(function(versao){
     if(!versao) return;
+    versao=String(versao).replace(/^(\d+\.\d+)\.0$/, '$1');
     var escrita = (chip.textContent || '').trim().replace(/^v/, '');
     if(versao === escrita) return;
     // O `<span class="d">` é o ponto colorido do chip; só se troca o texto.

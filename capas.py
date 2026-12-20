@@ -22,6 +22,9 @@ LIMITE_BYTES = 500 * 1024 * 1024
 FORMAS = {
     "portrait":  (600, 900),
     "landscape": (1232, 706),
+    # Os cartões da Loja, que têm até uns 350 px de largura. A de 600x900
+    # ocupava mais do dobro da memória por capa para se ver exactamente igual.
+    "cartao":    (400, 600),
 }
 
 QUALIDADE = 90
@@ -100,7 +103,11 @@ def ler(appid, forma):
         with open(caminho, "rb") as ficheiro:
             dados = ficheiro.read()
     except OSError:
-        return None
+        if forma != "cartao":
+            return None
+        # A capa grande já cá está: a do cartão sai dela, sem ir à internet.
+        grande = ler(appid, "portrait")
+        return guardar(appid, forma, grande) if grande else None
     try:
         agora = time.time()
         os.utime(caminho, (agora, agora))
@@ -273,7 +280,9 @@ def aquecer(pedidos, buscar_imagem):
     with _ha_trabalho:
         for appid, forma in pedidos:
             appid = str(appid)
-            if os.path.isfile(caminho_em_cache(appid, forma)):
+            if os.path.isfile(caminho_em_cache(appid, forma)) or (
+                    forma == "cartao"
+                    and os.path.isfile(caminho_em_cache(appid, "portrait"))):
                 em_cache.append(appid)
                 continue
             falhou = _sem_capa.get((appid, forma))

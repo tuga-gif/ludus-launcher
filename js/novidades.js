@@ -1,4 +1,4 @@
-/* Novidades da 2.0: um tour por capítulos, com uma demonstração em cada um.
+/* Novidades da 2.1: um tour por capítulos, com uma demonstração em cada um.
  *
  * A marca de "já vi" vive no localStorage, e não na conta: pediu-se que isto
  * aparecesse a toda a gente, contas antigas incluídas, e uma marca guardada no
@@ -11,7 +11,7 @@
 (function(){
 'use strict';
 
-const CHAVE = 'ludus_novidades_2_0_tour';
+const CHAVE = 'ludus_novidades_2_1_tour';
 
 const fundo  = document.getElementById('upd-back');
 if(!fundo) return;
@@ -337,7 +337,7 @@ function mostrar(forcar){
   fundo.classList.remove('a-fechar');
   fundo.hidden = false;
   document.addEventListener('keydown', teclado);
-  // Começa sempre pela entrada, para o 1.9 rodar até ao 2.0 à frente de quem abre.
+  // Começa sempre pela entrada, para o 2.0 rodar até ao 2.1 à frente de quem abre.
   const antes = atual;
   atual = -1;
   slides[antes].hidden = true;

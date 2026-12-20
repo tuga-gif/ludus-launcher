@@ -337,21 +337,35 @@ function pedirEmuladorExterno(chave, depois){
 
 // O PCSX2 e o Dolphin precisam das bibliotecas do Visual C++, que num Windows
 // acabado de instalar podem não estar lá. O instalador é da Microsoft e pede
-// permissão de administrador, por isso é a pessoa que o corre.
-function pedirVisualCpp(nome, endereco, depois){
+// permissão de administrador. Só avançar depois da confirmação.
+function pedirVisualCpp(nome, endereco, depois, chave){
   var corpo = abrirDialogo('Falta o Visual C++ da Microsoft');
   corpo.appendChild(elemento('p', 'em-dialogo-texto',
     'O ' + (nome || 'emulador') + ' precisa dele para abrir e este PC ainda não o tem. É gratuito e instala-se uma vez.'));
   var botoes = elemento('div', 'em-dialogo-botoes');
-  var abrir = botao('em-botao principal', 'Descarregar da Microsoft');
+  var auto = botao('em-botao principal', 'Baixar, instalar e jogar');
+  var abrir = botao('em-botao', 'Descarregar da Microsoft');
+  var progresso = elemento('p','em-dialogo-texto','O Ludus verifica a assinatura da Microsoft. O Windows pode pedir autorização.');
+  corpo.appendChild(progresso);
   var pronto = botao('em-botao', 'Já instalei');
   var nao = botao('em-botao fantasma', 'Cancelar');
-  [abrir, pronto, nao].forEach(function(b){ botoes.appendChild(b); });
+  const opcoes=[auto, abrir, pronto, nao];
+  opcoes.forEach(function(b){ botoes.appendChild(b); });
+  auto.addEventListener('click',async function(){
+    opcoes.forEach(b=>b.disabled=true);
+    progresso.textContent='Baixando e instalando o Visual C++…';
+    try {
+      await window.LudusEmulador.instalarRuntime(chave);
+      if(!progresso.isConnected || corpo.closest('[hidden]')) return;
+      fecharDialogo();
+      depois();
+    }catch(e){progresso.textContent=e.message;opcoes.forEach(b=>b.disabled=false);}
+  });
   corpo.appendChild(botoes);
   abrir.addEventListener('click', function(){ window.open(endereco, '_blank'); });
   pronto.addEventListener('click', function(){ fecharDialogo(); depois(); });
   nao.addEventListener('click', fecharDialogo);
-  abrir.focus();
+  auto.focus();
 }
 
 // O PCSX2 não arranca sem a BIOS da PS2, que é da Sony: o Ludus não a pode
@@ -412,7 +426,7 @@ async function prepararExterno(j){
   if(/\.(zip|7z|rar)$/i.test(j.file || '')) avisar('A extrair ' + j.name + '. Pode demorar uns minutos…', 'info');
   var d = await pedir('/api/emulador/lancar/' + encodeURIComponent(j.id), {method: 'POST'});
   if(!d.ok && d.needsEmulator){ pedirEmuladorExterno(d.needsEmulator, function(){ lancarNoExterno(j); }); return; }
-  if(!d.ok && d.needsRuntime){ pedirVisualCpp(e.name, d.needsRuntime, function(){ lancarNoExterno(j); }); return; }
+  if(!d.ok && d.needsRuntime){ pedirVisualCpp(e.name, d.needsRuntime, function(){ lancarNoExterno(j); },j.emulator); return; }
   if(!d.ok && d.needsBios){ pedirBios(d.biosGuide, function(){ lancarNoExterno(j); }); return; }
   if(d.ok){ fecharDialogo(); lembrar(j); desenharTudo(); avisar('A abrir ' + j.name + ' no ' + (e.name || 'emulador'), 'ok'); }
   else avisar(d.error || 'Não foi possível abrir o jogo.', 'err');

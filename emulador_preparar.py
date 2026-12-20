@@ -249,7 +249,50 @@ ARGUMENTOS_DO_DOLPHIN = ("-C", "Dolphin.Analytics.PermissionAsked=True")
 # ── O Visual C++ da Microsoft ───────────────────────────────────────────────
 
 # Versão actual para Windows de 64 bits, no endereço permanente da Microsoft.
-SITE_DO_VISUAL_CPP = "https://aka.ms/vs/17/release/vc_redist.x64.exe"
+SITE_DO_VISUAL_CPP = "https://aka.ms/vc14/vc_redist.x64.exe"
+
+
+def instalar_visual_cpp():
+    """Instalador da Microsoft com assinatura válida, sem reiniciar o PC."""
+    import tempfile
+    import urllib.request
+    from urllib.parse import urlparse
+    if platform.system() != "Windows":
+        raise ValueError("O Visual C++ só é necessário no Windows.")
+    from arranque_jogos import ambiente_do_jogo
+    ambiente = ambiente_do_jogo()
+    with tempfile.TemporaryDirectory(prefix="ludus-vc-") as pasta:
+        exe = os.path.join(pasta, "vc_redist.x64.exe")
+        with urllib.request.urlopen(SITE_DO_VISUAL_CPP, timeout=60) as resposta:
+            alvo = urlparse(resposta.geturl())
+            host = alvo.hostname or ""
+            if alvo.scheme != "https" or not (host.endswith(".microsoft.com") or host == "aka.ms"):
+                raise ValueError("Origem do Visual C++ não reconhecida.")
+            with open(exe, "xb") as f:
+                while True:
+                    bloco = resposta.read(256 * 1024)
+                    if not bloco:
+                        break
+                    if f.tell() + len(bloco) > 80 * 1024**2:
+                        raise ValueError("O instalador excede o tamanho esperado.")
+                    f.write(bloco)
+        powershell = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"),
+                                  "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+        verificar = ("$s=Get-AuthenticodeSignature -LiteralPath '.\\vc_redist.x64.exe'; "
+                     "if ($s.Status -ne 'Valid' -or $s.SignerCertificate.Subject "
+                     "-notmatch '(^|, )CN=Microsoft Corporation(,|$)') {exit 1}")
+        with PastaDeDllsLimpa():
+            resultado = subprocess.run([powershell, "-NoProfile", "-NonInteractive", "-Command", verificar],
+                                       cwd=pasta, env=ambiente, timeout=60, capture_output=True,
+                                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            if resultado.returncode:
+                raise ValueError("Não foi possível confirmar a assinatura da Microsoft.")
+            codigo = subprocess.run([exe, "/install", "/passive", "/norestart"],
+                                    cwd=pasta, env=ambiente, timeout=900).returncode
+        if codigo == 3010:
+            raise ValueError("Visual C++ instalado. Reinicie o Windows antes de jogar.")
+        if codigo not in (0, 1638):
+            raise ValueError(f"O instalador do Visual C++ não terminou (código {codigo}).")
 _BIBLIOTECAS = {
     "pcsx2": ("msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll"),
     "dolphin": ("msvcp140.dll", "msvcp140_atomic_wait.dll",

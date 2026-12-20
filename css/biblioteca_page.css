@@ -92,6 +92,20 @@ html,body{width:100%;height:100%;overflow:hidden;}
 #sb-import-steam:hover{background:color-mix(in srgb,var(--sl-accent) 22%,transparent);
   border-color:var(--sl-accent);}
 #sb-import-steam:disabled{opacity:.6;cursor:default;}
+#sb-import-disco,#jogos-disco button{border:1px solid var(--sl-line-h);border-radius:4px;padding:10px 12px;color:var(--sl-fg);background:var(--sl-surface);cursor:pointer;font:inherit}
+#sb-import-disco{margin:8px 12px 0;flex-shrink:0;font:400 13px 'Inter',sans-serif}
+#sb-import-disco:hover,#jogos-disco button:hover{background:var(--sl-surface-h)}
+#jogos-disco{margin:auto;padding:24px;width:min(560px,92vw);max-height:85vh;color:var(--sl-fg);background:var(--sl-bg-raise);border:1px solid var(--sl-line-h);border-radius:10px;font-size:14px}
+#jogos-disco::backdrop{background:rgba(0,0,0,.68)}
+#jogos-disco p{line-height:1.55;margin:12px 0;color:var(--sl-fg-2)}
+#jogos-disco button:disabled{opacity:.45;cursor:default}
+#jogos-disco #disco-confirmar{background:var(--sl-accent);color:var(--sl-on-accent,#fff)}
+.disco-opcoes{display:flex;flex-wrap:wrap;gap:8px}
+.disco-fim{justify-content:flex-end;margin-top:16px}
+#disco-lista{max-height:40vh;overflow:auto}
+#disco-lista>div{display:grid;grid-template-columns:20px 1fr;gap:6px;align-items:center;margin-bottom:14px}
+#disco-lista input[type=text]{min-width:0;background:var(--sl-surface);color:inherit;border:1px solid var(--sl-line-h);padding:7px}
+#disco-lista small{grid-column:2;overflow-wrap:anywhere;color:var(--sl-fg-2)}
 .sb-row{display:flex;align-items:center;gap:9px;padding:5px 14px;cursor:pointer;
   border-left:2px solid transparent;transition:background .12s ease;}
 .sb-row:hover{background:var(--hover);}
@@ -502,6 +516,8 @@ html,body{width:100%;height:100%;overflow:hidden;}
   color:var(--text-3);font-family:inherit;font-size:10.5px;font-weight:600;cursor:pointer;}
 .li-engine-back:hover{color:var(--text);border-color:var(--sl-line-a);}
 .li-engine-opts{display:flex;flex-direction:column;gap:7px;}
+.li-destino{display:flex;gap:8px;margin-top:12px}
+.li-destino input{flex:1;min-width:0;padding:8px;color:var(--sl-fg);background:var(--sl-surface);border:1px solid var(--sl-line-h);border-radius:4px}
 .li-eng{text-align:left;padding:10px 12px;border-radius:9px;border:1px solid var(--sl-line-h);background:var(--sl-surface);
   cursor:pointer;display:flex;flex-direction:column;gap:3px;font-family:inherit;transition:background .14s,border-color .14s;}
 .li-eng:hover{background:var(--sl-surface-h);}

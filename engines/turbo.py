@@ -8,14 +8,14 @@ from . import prealocar
 from . import retoma
 
 try:
-    from curl_cffi import requests as _http
-    _IMPERSONATE = "chrome"
+    import requests as _http
 except Exception:
-    try:
-        import requests as _http
-    except Exception:
-        _http = None
-    _IMPERSONATE = None
+    _http = None
+
+try:
+    from curl_cffi import requests as _curl
+except Exception:
+    _curl = None
 
 import urllib.request as _urllib
 
@@ -33,6 +33,7 @@ RECUSAS = (403, 429, 503, 509)
 
 # O que `_descarregar_segmento` devolve quando o servidor recusou a ligação.
 _RECUSADO = "recusado"
+_transporte = threading.local()
 
 
 def _headers(extra=None):
@@ -43,11 +44,15 @@ def _headers(extra=None):
 
 
 def _get(url, headers, timeout=30):
+    # Para ficheiros diretos, ler no próprio trabalhador em blocos grandes.
+    # O adaptador curl usa uma fila e outra thread por ligação em streaming.
+    # Manter a sessão de navegador quando o resolvedor forneceu cookies.
+    if _curl and ("Cookie" in headers or _http is None):
+        return _curl.get(url, headers=headers, stream=True, timeout=timeout,
+                         allow_redirects=True, impersonate="chrome")
     if _http is not None:
-        kw = {"headers": headers, "stream": True, "timeout": timeout, "allow_redirects": True}
-        if _IMPERSONATE:
-            kw["impersonate"] = _IMPERSONATE
-        return _http.get(url, **kw)
+        cliente = getattr(_transporte, "cliente", None) or _http
+        return cliente.get(url, headers=headers, stream=True, timeout=timeout, allow_redirects=True)
     req = _urllib.Request(url, headers=headers)
     return _UrllibResp(_urllib.urlopen(req, timeout=timeout))
 
@@ -126,9 +131,8 @@ class Travao:
     tempo que falta para ele voltar a ter o que precisa.
 
     O balde e **um so para o download todo**, e nao um por ligacao. O Turbo
-    abre ate 24 ligacoes ao mesmo tempo: um travao por ligacao dava vinte e
-    quatro vezes o limite, que e a maneira mais discreta de um limite nao
-    existir.
+    abre varias ligacoes ao mesmo tempo. Cada uma consome parte do mesmo
+    limite.
 
     Com `limite` a zero nao ha balde nenhum e o `gastar` nao chega a tocar no
     relogio -- o caminho sem limite e o normal e nao pode custar nada.
@@ -141,26 +145,31 @@ class Travao:
         # de 1 MB/s para nao afogar a ligacao de casa via, no primeiro segundo,
         # exactamente o que queria evitar.
         self._disponivel = 0.0
-        self._ultimo = time.time()
+        self._ultimo = time.monotonic()
         self._lock = threading.Lock()
 
-    def gastar(self, bytes_escritos):
+    def gastar(self, bytes_escritos, cancelar=None):
         if not self.limite:
-            return
-        while True:
+            return True
+        while bytes_escritos > 0:
+            if cancelar and cancelar():
+                return False
             with self._lock:
-                agora = time.time()
+                agora = time.monotonic()
                 self._disponivel = min(
                     float(self.limite),
                     self._disponivel + (agora - self._ultimo) * self.limite)
                 self._ultimo = agora
-                if self._disponivel >= bytes_escritos:
-                    self._disponivel -= bytes_escritos
-                    return
-                # Um pedaco maior do que o balde cheio nunca cabia: gasta-se o
-                # balde todo e espera-se pelo resto, em vez de ficar aqui.
-                espera = (bytes_escritos - self._disponivel) / self.limite
+                # Descontar também o crédito parcial. Esperar pelo bloco todo
+                # bloqueava para sempre se fosse maior do que um segundo.
+                gasto = min(bytes_escritos, int(self._disponivel))
+                self._disponivel -= gasto
+                bytes_escritos -= gasto
+                if not bytes_escritos:
+                    return True
+                espera = bytes_escritos / self.limite
             time.sleep(min(espera, 0.25))
+        return True
 
 
 class _Job:
@@ -175,13 +184,16 @@ class _Job:
         self.url = url
         self.dest = dest
         self.connections = max(1, min(32, connections))
-        self.chunk = 1024 * 1024
+        self.chunk = 256 * 1024
         self.min_segment = 4 * 1024 * 1024
         self.headers = headers or {}
         self.on_progress = on_progress
         self.should_stop = should_stop or (lambda: False)
         self.is_paused = is_paused or (lambda: False)
         self.travao = Travao(limite_bps)
+        if self.travao.limite:
+            self.chunk = min(self.chunk, max(1024, self.travao.limite // 4))
+            self.connections = min(self.connections, max(1, self.travao.limite // self.chunk))
         self.total = 0
         self.done = 0
         self.live = 0
@@ -240,11 +252,13 @@ class _Job:
             return {"ok": False, "error": erro}
 
         stop = threading.Event()
-        threading.Thread(target=self._pulse, args=(stop,), daemon=True).start()
+        monitor = threading.Thread(target=self._pulse, args=(stop,), daemon=True)
+        monitor.start()
         try:
             ok = self._segmented() if segmented else self._stream()
         finally:
             stop.set()
+            monitor.join()
             self._guardar_estado()
 
         if self._stopped():
@@ -319,11 +333,10 @@ class _Job:
         retoma.guardar(self.dest, copia)
 
     def _pulse(self, stop):
-        last, last_t = 0, time.time()
+        last, last_t = self.done, time.monotonic()
         tiques = 0
-        while not stop.is_set():
-            time.sleep(0.5)
-            now = time.time()
+        while not stop.wait(0.5):
+            now = time.monotonic()
             with self.lock:
                 done, conns = self.done, self.live
             dt = now - last_t
@@ -345,6 +358,20 @@ class _Job:
         with self.lock:
             if not self.estado["segmentos"]:
                 self.estado["segmentos"] = self._fatias_iniciais()
+            else:
+                # Uma retoma pode ter só um intervalo grande por acabar.
+                # Redistribuir o que falta sem voltar a pedir os bytes já gravados.
+                segmentos = self.estado["segmentos"]
+                pendentes = [s for s in segmentos if s[0] + s[2] <= s[1]]
+                while pendentes and len(pendentes) < self.connections:
+                    maior = max(pendentes, key=lambda s:s[1]-s[0]-s[2])
+                    resto = maior[1] - maior[0] - maior[2] + 1
+                    if resto < 2 * self.min_segment:
+                        break
+                    novo = [maior[1] - resto // 2 + 1, maior[1], 0]
+                    maior[1] = novo[0] - 1
+                    segmentos.append(novo)
+                    pendentes.append(novo)
             self.fila = [
                 indice
                 for indice, (inicio, fim, escritos) in enumerate(self.estado["segmentos"])
@@ -364,7 +391,7 @@ class _Job:
 
     def _fatias_iniciais(self):
         """Parte o ficheiro em fatias iguais, uma por ligação."""
-        quantas = self.connections
+        quantas = min(self.connections, max(1, self.total // self.min_segment))
         tamanho = self.total // quantas
         fatias, inicio = [], 0
         for numero in range(quantas):
@@ -435,6 +462,17 @@ class _Job:
             return len(self.estado["segmentos"]) - 1
 
     def _obreiro(self):
+        if _http is None or "Cookie" in self.headers:
+            return self._trabalhar()
+        # Reutilizar a ligação TLS para intervalos adicionais deste download.
+        with _http.Session() as cliente:
+            _transporte.cliente = cliente
+            try:
+                return self._trabalhar()
+            finally:
+                del _transporte.cliente
+
+    def _trabalhar(self):
         while True:
             indice = self._proximo_indice()
             if indice is None:
@@ -493,6 +531,15 @@ class _Job:
                 continue
 
             codigo = getattr(resposta, "status_code", 206)
+            intervalo = (getattr(resposta, "headers", {}) or {}).get("Content-Range") or (
+                getattr(resposta, "headers", {}) or {}).get("content-range")
+            if codigo == 206 and intervalo:
+                m = re.fullmatch(r"bytes (\d+)-(\d+)/(\d+|\*)", intervalo.strip(), re.I)
+                if (not m or int(m[1]) != posicao or not posicao <= int(m[2]) <= fim
+                        or m[3] != "*" and int(m[3]) != self.total):
+                    self._fechar(resposta)
+                    self.err = "O servidor devolveu uma parte diferente da solicitada."
+                    return
             if codigo != 206:
                 # Só um 206 traz os bytes que se pediram. Um 200 é o ficheiro
                 # inteiro desde o início, e um 429 é uma página de erro: escrever
@@ -537,7 +584,8 @@ class _Job:
                         if len(pedaco) > sobra:
                             pedaco = pedaco[:sobra]
                         ficheiro.write(pedaco)
-                        self.travao.gastar(len(pedaco))
+                        if not self.travao.gastar(len(pedaco), self._stopped):
+                            return
                         posicao += len(pedaco)
                         with self.lock:
                             self.estado["segmentos"][indice][2] += len(pedaco)
@@ -648,7 +696,8 @@ class _Job:
                         if self._stopped():
                             return False
                     f.write(chunk)
-                    self.travao.gastar(len(chunk))
+                    if not self.travao.gastar(len(chunk), self._stopped):
+                        return False
                     with self.lock:
                         self.done += len(chunk)
             return True
@@ -662,9 +711,14 @@ class _Job:
                 pass
 
 
+def ligacoes_para_tamanho(total):
+    if total >= 512 * 1024**2:
+        return 32
+    return 24 if total >= 96 * 1024**2 else 16
+
+
 def fetch(url, dest, connections=16, headers=None,
           on_progress=None, should_stop=None, is_paused=None, info=None,
           limite_bps=0):
-    conns = 24 if connections >= 24 else connections
-    return _Job(url, dest, conns, headers, on_progress, should_stop,
+    return _Job(url, dest, connections, headers, on_progress, should_stop,
                 is_paused, info, limite_bps).run()

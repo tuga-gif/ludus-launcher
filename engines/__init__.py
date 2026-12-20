@@ -139,6 +139,23 @@ def link_kind(uri):
     return "http"
 
 
+BROWSER_DOMAINS = frozenset({
+    "1fichier.com", "vikingfile.com", "vik1ngfile.site", "multiup.io",
+    "multiup.us", "racaty.fun", "racaty.net", "send.cm",
+})
+
+
+def browser_only(uri):
+    try:
+        host = (urlparse(uri or "").hostname or "").lower().rstrip(".")
+    except ValueError:
+        return True
+    # O Datanodes tem um resolvedor legado, mas uma página de espera não
+    # é um ficheiro. A pesquisa e a escolha do motor têm de concordar.
+    return any(host == d or host.endswith("." + d)
+               for d in BROWSER_DOMAINS | {"datanodes.to"})
+
+
 def recommendation(uri):
     """Heurística pelo protocolo e alojamento; não afirma medir velocidade."""
     if link_kind(uri) == "magnet":
@@ -150,10 +167,10 @@ def recommendation(uri):
         # cópia está incompleta, e dizê-lo é o que leva a resolver.
         return None, ("Faltam o motor de torrents e o aria2 nesta cópia do Ludus, por isso "
                       "não dá para descarregar magnets. Reinstala o Ludus para os repor.")
+    if browser_only(uri):
+        return None, "Este link abre no navegador. Escolhe outra fonte para transferir pelo Ludus."
     host = (urlparse(uri or "").hostname or "").lower()
     matches = lambda domains: any(host == d or host.endswith("." + d) for d in domains)
-    if matches(("1fichier.com", "vikingfile.com", "vik1ngfile.site", "multiup.io", "multiup.us", "datanodes.to")):
-        return None, "Este alojamento requer o navegador ou não tem resolução automática fiável. Escolhe outro link."
     if matches(("gofile.io", "pixeldrain.com", "pixeldra.in", "qiwi.gg")):
         return "turbo", ("Este alojamento pode limitar ligações simultâneas; o Turbo "
                          "começa com várias e reduz sozinho se forem recusadas.")

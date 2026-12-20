@@ -252,7 +252,7 @@
     });
   }
   function ligarHls(media, url, aoFalhar) {
-    var h = new window.Hls({ maxBufferLength: 20 });
+    var h = new window.Hls({ maxBufferLength: 12, maxBufferSize: 20e6, backBufferLength: 4, capLevelToPlayerSize: true });
     h.on(window.Hls.Events.ERROR, function (_e, d) { if (d && d.fatal) aoFalhar(); });
     h.loadSource(url);
     h.attachMedia(media);

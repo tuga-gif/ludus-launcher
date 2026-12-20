@@ -1297,10 +1297,37 @@
       var d = await pedir('/api/emulador/lancar/' + encodeURIComponent(i.jogo.id), {});
       if (d.ok) { som('abrir'); avisar('Opening in the emulator'); }
       else if (d.needsEmulator) {
+        var chave=d.needsEmulator;
+        var emu=d.suggested;
+        if(emu?.auto){
+          abrirPainel({titulo:i.nome,texto:emu.name+' · '+emu.autoSizeMB+' MB · Baixar a versão oficial, verificar e abrir o jogo?',
+            opcoes:[{nome:'Instalar e jogar',fazer:async function(){
+              fecharPainel();
+              if(aLancar) return;
+              aLancar=true;
+              try{
+                await window.LudusEmulador.instalarExterno(chave,(n,total,fase)=>avisar(emu.name+' · '+(total?Math.round(n*100/total)+'%':fase)));
+              }catch(e){avisar(e.message,true);return;}
+              finally{aLancar=false;}
+              jogarConsola(i);
+            }},{nome:'Cancel',fazer:fecharPainel}]});
+          return;
+        }
         abrirPainel({
           titulo: i.nome, texto: t('This console needs an external emulator. Set it up once and the game opens from here.'),
           opcoes: [{ nome: 'Set up the emulators', fazer: function () { fecharPainel(); abrir('emuladores'); } }, { nome: 'Cancel', fazer: fecharPainel }]
         });
+      } else if(d.needsRuntime){
+        abrirPainel({titulo:i.nome,texto:'O emulador precisa do Visual C++ da Microsoft. Baixar, verificar e instalar agora?',
+          opcoes:[{nome:'Instalar e jogar',fazer:async function(){
+            fecharPainel();
+            if(aLancar) return;
+            aLancar=true;
+            try{await window.LudusEmulador.instalarRuntime(i.jogo.emulator);}
+            catch(e){avisar(e.message,true);return;}
+            finally{aLancar=false;}
+            jogarConsola(i);
+          }},{nome:'Cancel',fazer:fecharPainel}]});
       } else if (d.needsBios) {
         // A BIOS da PS2 é da Sony: copia-se da consola da pessoa, não se descarrega.
         abrirPainel({

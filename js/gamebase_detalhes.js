@@ -243,7 +243,7 @@ async function procurarNoDisco(actualizar){
     emuladores = d.emulators || {};
     var alvo = normalizar(jogo.name);
     noDisco = (d.games || []).find(function(j){
-      return j.system === consola && normalizar(j.name) === alvo;
+      return j.system === consola && (jogo.local ? j.id === jogo.id : normalizar(j.name) === alvo);
     }) || null;
   }catch(e){ noDisco = null; }
   desenharEtiquetas(ficha); desenharMeta(ficha); desenharFicha(); desenharAccoes();
@@ -269,7 +269,8 @@ async function adicionarABiblioteca(){
                             genres: jogo.genres, speed: velocidade, save_dir: pastaActual || undefined})
     });
     if(d.status !== 'started' && d.status !== 'ok') throw new Error(d.error || d.message || 'Não foi possível começar o download.');
-    if(d.gid) await seguir(d.gid);
+    if(!d.gid) throw new Error('O servidor não identificou o download.');
+    await seguir(d.gid);
     progresso('Adicionado à biblioteca', null);
     avisar(jogo.name + ' está na biblioteca', 'ok');
   }catch(e){
@@ -283,19 +284,25 @@ async function adicionarABiblioteca(){
 
 function seguir(gid){
   return new Promise(function(resolver, rejeitar){
+    var falhas = 0;
     async function olhar(){
       try{
-        var d = await pedir('/api/gamebase/status?gid=' + encodeURIComponent(gid));
+        var d = await pedir('/api/gamebase/status?gid=' + encodeURIComponent(gid), {signal:AbortSignal.timeout(10000)});
+        if(d.status === 'not_found' || d.status === 'cancelled') throw new Error('Transferência indisponível.');
+        if(d.__status >= 400 || !d.status) throw new Error('Falha ao consultar o progresso.');
+        falhas = 0;
         if(d.status === 'searching') progresso('A procurar o jogo…', 8);
         else if(d.status === 'resolving') progresso('A preparar o download…', 15);
         else if(d.status === 'downloading'){
           var pct = d.progress || 0;
           progresso('A descarregar… ' + pct + '%' + (d.speed ? '  ·  ' + d.speed : ''), Math.max(15, pct));
         }
-        else if(d.status === 'complete'){ progresso('Concluído', 100); resolver(); return; }
+        else if(['complete','completed','done'].includes(d.status)){ progresso('Concluído', 100); resolver(); return; }
         else if(d.status === 'error'){ rejeitar(new Error(d.error ? 'O download falhou: ' + d.error : 'O download falhou.')); return; }
-      }catch(e){}
-      setTimeout(olhar, 1500);
+      }catch(e){
+        if(++falhas >= 3){ rejeitar(new Error('Não foi possível acompanhar a transferência. Confira os downloads.')); return; }
+      }
+      setTimeout(olhar, document.hidden ? 6000 : 1500);
     }
     olhar();
   });
@@ -389,7 +396,9 @@ $('gd-mudar-pasta').addEventListener('click', async function(){
   var b = this;
   b.disabled = true;
   try{
-    var escolha = await pedir('/api/gamebase/browse-folder', {method: 'POST'});
+    var escolha = window.electronAPI?.escolherPasta
+      ? {ok:true, path:await window.electronAPI.escolherPasta(pastaActual || '')}
+      : await pedir('/api/gamebase/browse-folder', {method: 'POST'});
     if(!escolha.ok || !escolha.path) return;
     var d = await pedir('/api/gamebase/save-dir', {
       method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({save_dir: escolha.path})
@@ -399,7 +408,8 @@ $('gd-mudar-pasta').addEventListener('click', async function(){
     $('gd-pasta').textContent = pastaActual;
     $('gd-pasta').title = pastaActual;
     await procurarNoDisco(true);
-  }finally{ b.disabled = false; }
+  }catch(e){ avisar('Não foi possível usar essa pasta.', 'err'); }
+  finally{ b.disabled = false; }
 });
 
 // ── Arranque ────────────────────────────────────────────────────────────────

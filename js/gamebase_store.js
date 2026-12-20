@@ -1,15 +1,4 @@
-/* Loja GameBase — mesma linguagem da loja principal do Ludus.
- *
- * Diferenças em relação à versão anterior:
- *  - as capas são carregadas só quando o cartão entra no ecrã e resolvidas em
- *    lote (antes era um pedido por cartão, cada um capaz de consultar cinco
- *    fontes externas);
- *  - a entrada da loja mostra clássicos e prateleiras por consola, em vez de
- *    30 mil títulos por ordem alfabética a começar em nomes obscuros;
- *  - o download acontece num modal, sem sair da página.
- */
-'use strict';
-
+/* GameBase · Loja, catálogo e ROMs do computador. */
 const PLAT = {
   PSP:  { name: 'PlayStation Portable', color: '#00a8e0', glow: 'rgba(0,168,224,.30)' },
   PS2:  { name: 'PlayStation 2',        color: '#6699ff', glow: 'rgba(102,153,255,.30)' },
@@ -63,15 +52,17 @@ function jumpTo(id) {
 }
 
 async function api(url, opts) {
-  const r = await fetch(url, opts);
-  return r.json();
+  const r = await fetch(url, {signal:AbortSignal.timeout(45000), ...opts});
+  const data = await r.json();
+  if (!r.ok || data.ok === false) throw Error(data.error || 'GameBase indisponível.');
+  return data;
 }
 
 // ── capas ──────────────────────────────────────────────────────────────────
 // O catálogo Libretro já traz a capa; só os jogos sem capa é que precisam de
 // ser resolvidos, e esses vão em lote para não fazer um pedido por cartão.
 const artCache = {};
-let artQueue = [], artTimer = null;
+let artQueue = [], artTimer = null, artBusy = false;
 
 function queueArtwork(game, coverWrap) {
   const key = romKey(game);
@@ -80,14 +71,16 @@ function queueArtwork(game, coverWrap) {
     return;
   }
   artQueue.push({ key: key, name: game.name, platform: game.platform || '', wrap: coverWrap });
-  if (artTimer) return;
+  if (artTimer || artBusy) return;
   artTimer = setTimeout(flushArtwork, 90);
 }
 
 async function flushArtwork() {
   artTimer = null;
-  const lote = artQueue.splice(0, 60);
+  artQueue = artQueue.filter(j => j.wrap.isConnected);
+  const lote = artQueue.splice(0, 24);
   if (!lote.length) return;
+  artBusy = true;
   const porChave = {};
   lote.forEach(j => { (porChave[j.key] = porChave[j.key] || []).push(j.wrap); });
   const items = [];
@@ -108,6 +101,7 @@ async function flushArtwork() {
       (porChave[k] || []).forEach(w => { if (art[k]) paintCover(w, art[k]); });
     });
   } catch (e) { /* fica sem capa; o placeholder mantém-se */ }
+  artBusy = false;
   if (artQueue.length) artTimer = setTimeout(flushArtwork, 90);
 }
 
@@ -122,6 +116,7 @@ function paintCover(wrap, url) {
     wrap.style.backgroundPosition = 'center';
     wrap.classList.add('cover-ready');
   };
+  im.onerror = () => wrap.classList.add('rs-no-cover');
   im.src = url;
 }
 
@@ -140,7 +135,7 @@ function observeCovers(container) {
         if (game.cover) paintCover(wrap, game.cover);
         else queueArtwork(game, wrap);
       });
-    }, { rootMargin: '900px 0px', threshold: 0 });
+    }, { rootMargin: '240px 120px', threshold: 0 });
   }
   container.querySelectorAll('.ls-card[data-rom-idx]').forEach(c => {
     if (c.dataset.romObs) return;
@@ -152,7 +147,7 @@ function observeCovers(container) {
 // ── cartões ────────────────────────────────────────────────────────────────
 function romCard(g, setName, idx) {
   const p = platInfo(g.platform);
-  const genre = g1(g);
+  const genre = g.local ? (g.size / 1048576).toFixed(1)+' MB' : g1(g);
   const gc = GCOL[genre] || '#9aa0aa';
   const jaTem = temRom(g);
   const have = jaTem ? '<div class="rs-have-badge">✓ Saved</div>' : '';
@@ -161,7 +156,7 @@ function romCard(g, setName, idx) {
   // linha de baixo, ao lado do género, como na loja principal.
   const inicial = esc(String(g.name || '?').trim().charAt(0).toUpperCase());
   return '<div class="ls-card' + (jaTem ? ' rs-have' : '') + '"'
-    + ' data-rom-set="' + esc(setName) + '" data-rom-idx="' + idx + '"'
+    + ' role="button" tabindex="0" data-rom-set="' + esc(setName) + '" data-rom-idx="' + idx + '"'
     + ' onclick="openRom(\'' + esc(setName) + '\',' + idx + ')">'
     + '<div class="cover-wrap" data-initial="' + inicial + '">'
     + have
@@ -175,6 +170,7 @@ function romCard(g, setName, idx) {
 }
 
 function mountCards(container, list, setName) {
+  if (coverObs) container.querySelectorAll('[data-rom-obs]').forEach(c => coverObs.unobserve(c));
   window['_ROMS_' + setName] = list;
   container.innerHTML = list.length
     ? list.map((g, i) => romCard(g, setName, i)).join('')
@@ -191,7 +187,12 @@ function initHero(list) {
     '<div class="ls-hdot' + (i === 0 ? ' active' : '') + '" onclick="event.stopPropagation();showHero(' + i + ')"></div>').join('');
   showHero(0);
   if (heroTimer) clearInterval(heroTimer);
-  heroTimer = setInterval(() => showHero((heroIdx + 1) % Math.max(heroList.length, 1)), 7000);
+  heroTimer = setInterval(() => {
+    if (document.hidden || mode !== 'home' || pesquisa?.ativa() || heroList.length < 2 ||
+        matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const hero=document.getElementById('rs-hero');
+    if (!hero.matches(':hover,:focus-within') && hero.getBoundingClientRect().bottom > 56) heroNext();
+  }, 8500);
 }
 function heroPrev() { if (heroList.length) showHero((heroIdx - 1 + heroList.length) % heroList.length); }
 function heroNext() { if (heroList.length) showHero((heroIdx + 1) % heroList.length); }
@@ -212,6 +213,17 @@ function showHero(i) {
     document.getElementById('rs-hero-chips').innerHTML =
       '<span class="ls-chip primary">' + esc(g.platform || '') + '</span>'
       + '<span class="ls-chip">' + esc(GENERO_PT[g1(g)] || g1(g)) + '</span>';
+    bg.style.backgroundImage = 'linear-gradient(120deg,'+p.glow+',var(--sl-bg))';
+    if (!g.cover) {
+      api('/api/gamebase/artwork?name='+encodeURIComponent(g.name)+'&platform='+encodeURIComponent(g.platform))
+        .then(d => {
+          if (!d.url) return;
+          g.cover = d.url;
+          if (meu !== heroGen) return;
+          paintCover(bg,d.url);
+          pintarPilha(i);
+        }).catch(()=>{});
+    }
     if (g.cover) {
       const im = new Image();
       im.onload = () => { if (meu === heroGen) bg.style.backgroundImage = "url('" + g.cover + "')"; };
@@ -222,7 +234,7 @@ function showHero(i) {
     pintarPilha(i);
     document.querySelectorAll('#rs-hero-dots .ls-hdot').forEach((d, j) => d.classList.toggle('active', j === i));
     bg.classList.remove('fading');
-  }, 300);
+  }, i===0 ? 0 : 180);
 }
 // A capa do jogo em destaque, nítida, com as dos dois seguintes por trás.
 // As consolas que o emulador do Ludus não corre (ver `emulador.py`).
@@ -252,8 +264,10 @@ function heroAction() {
 // ── destaques + prateleiras ────────────────────────────────────────────────
 async function loadFeatured() {
   let d = null;
-  try { d = await api('/api/gamebase/featured'); } catch (e) { return; }
-  if (!d || !d.ok) return;
+  try { d = await api('/api/gamebase/featured'); }
+  catch(e) { notice('Não foi possível carregar os destaques. Tente novamente.', loadFeatured); return; }
+  if (!d?.featured?.length) { notice('Destaques indisponíveis.', loadFeatured);return; }
+  notice('');
   shelves = d.shelves || [];
   featured = d.featured || [];
 
@@ -263,7 +277,7 @@ async function loadFeatured() {
   buildFeatTabs();
   renderFeatRow();
   renderTiles();
-  renderShelves();
+  if(mode === "home") renderShelves();
 }
 
 function buildFeatTabs() {
@@ -285,7 +299,7 @@ function renderTiles() {
   const el = document.getElementById('rs-tiles');
   el.innerHTML = PLAT_IDS.map(id => {
     const p = PLAT[id];
-    return '<div class="rs-tile" data-code="' + id + '" style="--rs-color:' + p.color + ';--rs-glow:' + p.glow + '"'
+    return '<div class="rs-tile" tabindex="0" role="button" data-code="' + id + '" style="--rs-color:' + p.color + ';--rs-glow:' + p.glow + '"'
       + ' onclick="pickPlatform(\'' + id + '\')">'
       + '<div class="rs-tile-code">' + id + '</div>'
       + '<div class="rs-tile-name">' + esc(p.name) + '</div></div>';
@@ -309,9 +323,17 @@ function renderShelves() {
     + '<div class="ls-row" id="rs-shelf-' + i + '"></div>'
     + '<button type="button" class="ls-row-nav" data-row-direction="1" aria-label="Scroll right" aria-controls="rs-shelf-' + i + '" disabled>' + SETA_DIR + '</button>'
     + '</div></div>').join('');
+  const near = new IntersectionObserver(entries=>{
+    for(const entry of entries){
+      if(!entry.isIntersecting) continue;
+      near.unobserve(entry.target);
+      const i=Number(entry.target.dataset.shelf);
+      mountCards(entry.target,shelves[i].games,'shelf'+i);
+    }
+  },{rootMargin:'320px 0px'});
   shelves.forEach((s, i) => {
     const row = document.getElementById('rs-shelf-' + i);
-    if (row) mountCards(row, s.games, 'shelf' + i);
+    if(row){ row.dataset.shelf=i; near.observe(row); }
   });
   // Estas filas nascem depois de a página abrir: liga-se as setas agora.
   if (window.LojaFilas) window.LojaFilas.ligar(host);
@@ -322,8 +344,7 @@ function pickPlatform(p) {
   curPlat = p;
   curGenre = 'all';
   buildPlatTabs();
-  fetchGrid(true);
-  jumpTo('rs-grid-anchor');
+  setMode('catalog',true);
 }
 
 function buildPlatTabs() {
@@ -337,43 +358,61 @@ function buildPlatTabs() {
   titulo.textContent = curPlat === 'all' ? 'All games' : platInfo(curPlat).name;
 }
 
+let counts={}, gridController;
 function buildGenreTabs() {
-  const cont = {};
-  gridGames.forEach(g => (g.genres || []).forEach(x => { cont[x] = (cont[x] || 0) + 1; }));
-  const ordenados = Object.keys(cont).sort((a, b) => cont[b] - cont[a] || a.localeCompare(b)).slice(0, 10);
-  const el = document.getElementById('rs-genre-tabs');
-  if (!ordenados.length) { el.innerHTML = ''; return; }
-  el.innerHTML = [['all', 'All genres']].concat(ordenados.map(g => [g, g + ' (' + cont[g] + ')']))
-    .map(([id, label]) =>
-      '<button class="ls-pill' + (curGenre === id ? ' active' : '') + '" onclick="pickGenre(\'' + esc(id) + '\')">'
-      + esc(label) + '</button>').join('');
+  const tabs=document.getElementById('rs-genre-tabs');
+  const genres=Object.keys(counts).sort((a,b)=>counts[b]-counts[a] || a.localeCompare(b));
+  tabs.replaceChildren();
+  if(!genres.length) return;
+  for(const id of ['all',...genres]){
+    const b=document.createElement('button');
+    b.className='ls-pill'+(curGenre===id?' active':'');
+    b.textContent=id==='all'?'All genres':(window.LudusI18n?.t(id)||id)+' ('+counts[id]+')';
+    b.onclick=()=>pickGenre(id);
+    tabs.append(b);
+  }
 }
-function pickGenre(g) { curGenre = g; buildGenreTabs(); renderGrid(); }
+function pickGenre(g) { curGenre=g; buildGenreTabs(); fetchGrid(true); }
 
 async function fetchGrid(reset) {
   if (gridLoading && !reset) return;
   gridLoading = true;
-  if (reset) { gridOffset = 0; gridGames = []; }
+  if (reset) { gridController?.abort(); gridOffset = 0; gridGames = []; gridTotal=0; }
+  gridController = new AbortController();
   const meu = ++reqSeq;
   const plat = curPlat === 'all' ? 'ALL' : curPlat;
   const url = '/api/gamebase/games?platform=' + encodeURIComponent(plat)
     + '&q=' + encodeURIComponent(curSearch)
+    + '&genre=' + encodeURIComponent(curGenre) + '&order=' + document.getElementById('rs-sort').value
     + '&limit=' + PAGE + '&offset=' + gridOffset;
   if (reset) renderGridLoading();
   let d = null;
-  try { d = await api(url); } catch (e) { /* ignorado */ }
+  try { d = await api(url,{signal:AbortSignal.any([gridController.signal,AbortSignal.timeout(55000)])}); }
+  catch (e) {
+    if(meu!==reqSeq) return;
+    gridLoading=false;
+    if(reset) document.getElementById('rs-grid').replaceChildren();
+    const host=document.getElementById('rs-more-wrap');
+    host.className='rs-more';
+    host.innerHTML='<button type="button">Falha ao carregar. Tentar de novo</button>';
+    host.firstChild.onclick=()=>fetchGrid(reset);
+    return;
+  }
   if (meu !== reqSeq) return;                 // resposta de um pedido antigo
   gridLoading = false;
   if (!d) { renderGrid(); return; }
+  counts=d.genres||{};
   gridTotal = d.total || 0;
   gridGames = gridGames.concat(d.games || []);
   gridOffset = gridGames.length;
   buildGenreTabs();
-  renderGrid();
+  renderGrid(!reset);
 }
 
 function renderGridLoading() {
   const grid = document.getElementById('rs-grid');
+  document.getElementById('rs-grid-count').textContent='…';
+  if(coverObs) grid.querySelectorAll('[data-rom-obs]').forEach(c=>coverObs.unobserve(c));
   grid.innerHTML = Array.from({ length: 12 }, () =>
     '<div class="ls-card"><div class="cover-wrap"></div>'
     + '<div class="ls-card-info"><div class="ls-card-title">&nbsp;</div></div></div>').join('');
@@ -381,13 +420,8 @@ function renderGridLoading() {
   document.getElementById('rs-more-wrap').innerHTML = '';
 }
 
-function gridList() {
-  if (curGenre === 'all') return gridGames;
-  return gridGames.filter(g => (g.genres || []).includes(curGenre));
-}
-
-function renderGrid() {
-  const lista = gridList();
+function renderGrid(append=false) {
+  const lista = gridGames;
   const grid = document.getElementById('rs-grid');
   const vazio = document.getElementById('rs-grid-empty');
   document.getElementById('rs-grid-count').textContent = gridTotal;
@@ -399,10 +433,15 @@ function renderGrid() {
     return;
   }
   vazio.classList.add('ls-hidden');
-  mountCards(grid, lista, 'grid');
+  if(append && grid.childElementCount){
+    const from = grid.childElementCount;
+    window._ROMS_grid=lista;
+    grid.insertAdjacentHTML('beforeend',lista.slice(from).map((g,i)=>romCard(g,'grid',i+from)).join(''));
+    observeCovers(grid);
+  } else mountCards(grid, lista, 'grid');
 
   const wrap = document.getElementById('rs-more-wrap');
-  if (curGenre === 'all' && gridGames.length < gridTotal) {
+  if (gridGames.length < gridTotal) {
     wrap.className = 'rs-more';
     wrap.innerHTML = '<button id="rs-more-btn">Load more ('
       + (gridTotal - gridGames.length) + ' left)</button>';
@@ -477,11 +516,7 @@ function criarPesquisa() {
       if (g.cover) paintCover(el, g.cover);
       else queueArtwork(g, el);
     },
-    abrir: g => abrirDetalhes(g),
-    bloqueado: () => {
-      const m = document.getElementById('rs-modal');
-      return !!(m && m.classList.contains('open'));
-    }
+    abrir: g => abrirDetalhes(g)
   });
 }
 
@@ -492,24 +527,89 @@ let downloaded = {};
 function normRom(s) {
   return String(s || '')
     .replace(/\([^)]*\)/g, ' ').replace(/\[[^\]]*\]/g, ' ')
-    .toLowerCase().replace(/&/g, ' and ')
+    .normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g, ' and ')
     .replace(/[^a-z0-9]+/g, '');
 }
-async function loadDownloaded() {
-  try {
-    const d = await api('/api/gamebase/downloaded');
-    downloaded = {};
-    ((d && d.names) || []).forEach(n => { downloaded[n] = true; });
-  } catch (e) { downloaded = {}; }
+let mode='home', localGames=[], featuredStarted=false;
+function localKey(g){ return g.platform+'|'+normRom(g.name); }
+function temRom(g){ return !!downloaded[localKey(g)]; }
+function notice(text,retry){
+  const n=document.getElementById('rs-notice');
+  n.hidden=!text; n.textContent=text;
+  if(retry){
+    const button=document.createElement('button');
+    button.className='ls-pill'; button.textContent='Tentar de novo';button.onclick=retry;
+    n.append(button);
+  }
 }
-function temRom(g) { return !!downloaded[normRom(g.name)]; }
-
-// ── modal de download ──────────────────────────────────────────────────────
-let romAtual = null, romSpeed = 'fast', romPoll = null, saveDir = '';
-
-// Abrir um jogo leva directamente à página dele, que tem a ficha, o botão de
-// adicionar à biblioteca e as opções de download. A janela de download ficou
-// só por trás do código antigo que ainda a chama.
+async function loadDownloaded() {
+  const d=await api('/api/gamebase/downloaded');
+  localGames=(d.games || []).map(g=>({...g,local:true}));
+  downloaded=Object.fromEntries(localGames.map(g=>[localKey(g),true]));
+  document.getElementById('rs-local-count').textContent=localGames.length;
+  document.querySelectorAll('.ls-card[data-rom-idx]').forEach(c=>{
+    const game=window['_ROMS_'+c.dataset.romSet]?.[Number(c.dataset.romIdx)];
+    if(!game || c.classList.contains('rs-have')===temRom(game))return;
+    c.classList.toggle('rs-have',temRom(game));
+    if(temRom(game)) c.querySelector('.cover-wrap').insertAdjacentHTML('beforeend','<div class="rs-have-badge">✓ Saved</div>');
+    else c.querySelector('.rs-have-badge')?.remove();
+  });
+  if(mode==='local') renderLocal();
+}
+function renderLocal(){
+  const grid=document.getElementById('rs-local-grid');
+  document.getElementById('rs-local-info').textContent=localGames.length?
+    'Abra um jogo para jogar ou gerenciar a ROM.':'Adicione arquivos do PC ou escolha um jogo no catálogo.';
+  if(localGames.length) mountCards(grid,localGames,'local');
+  else grid.replaceChildren();
+}
+async function refreshLocal(){
+  notice('');
+  try { await loadDownloaded(); }
+  catch(e){notice('Não foi possível ler os jogos do PC.',refreshLocal);}
+}
+async function importLocal(){
+  const b=document.getElementById('rs-import');
+  b.disabled=true;
+  try {
+    const res=await api('/api/emulador/adicionar',{method:'POST',signal:undefined});
+    if(res.cancelled || res.canceled) return;
+    setMode('local');
+    await refreshLocal();
+    if(res.rejected?.length) notice('Arquivos não reconhecidos pelo emulador · '+res.rejected.length);
+  } catch(e) { notice(e.message); }
+  finally { b.disabled=false; }
+}
+function setMode(next,reset=false){
+  mode=next;
+  if(mode!=='catalog' && gridLoading){
+    gridController.abort(); reqSeq++; gridLoading=false;
+    gridGames=[];gridOffset=0;
+  }
+  document.querySelectorAll('[data-mode]').forEach(b=>{
+    b.classList.toggle('active', b.dataset.mode===mode);
+    b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
+  });
+  for (const id of ['rs-hero','rs-feat-section','rs-consoles','rs-shelves'])
+    document.getElementById(id).hidden=mode!=='home';
+  document.getElementById('rs-local').hidden=mode!=='local';
+  document.getElementById('rs-grid-anchor').hidden=mode!=='catalog';
+  if(mode==='local') renderLocal();
+  if(mode==='home'){
+    if(!featuredStarted){
+      featuredStarted=true;
+      loadFeatured().then(()=>{if(pesquisa?.ativa()) pesquisa.redesenhar();});
+    } else if(shelves.length && !document.getElementById('rs-shelves').childElementCount) renderShelves();
+  }
+  if(mode==='catalog' && (reset || (!gridLoading && !gridGames.length))) fetchGrid(true);
+  const url = new URL(location.href);
+  if(mode==='catalog' && curPlat!=='all') url.searchParams.set('platform',curPlat);
+  else url.searchParams.delete('platform');
+  if(mode!=='home') url.searchParams.set('view',mode);
+  else url.searchParams.delete('view');
+  history.replaceState(history.state,'',url);
+  document.getElementById('ls-page').scrollTop=0;
+}
 function abrirDetalhes(g) {
   if (!g) return;
   const jogo = Object.assign({}, g);
@@ -523,171 +623,14 @@ function openRom(setName, idx) {
   abrirDetalhes((window['_ROMS_' + setName] || [])[idx]);
 }
 
-function openRomGame(g) {
-  romAtual = g;
-  romSpeed = 'fast';
-  const p = platInfo(g.platform);
-  document.getElementById('rs-modal-plat').textContent = p.name;
-  document.getElementById('rs-modal-title').textContent = g.name;
-  document.getElementById('rs-modal-genres').innerHTML =
-    (g.genres || []).map(x => '<span>' + esc(x) + '</span>').join('');
-  const cover = document.getElementById('rs-modal-cover');
-  cover.style.backgroundImage = g.cover ? "url('" + g.cover + "')" : 'none';
-  if (!g.cover) {
-    const key = romKey(g);
-    if (artCache[key]) cover.style.backgroundImage = "url('" + artCache[key] + "')";
+document.addEventListener('keydown', e=>{
+  if((e.key==='Enter'||e.key===' ') && e.target.matches('.ls-card[role=button],.rs-tile[role=button]')){
+    e.preventDefault();e.target.click();
   }
-  document.querySelectorAll('.rs-speed-opt').forEach(b =>
-    b.classList.toggle('active', b.dataset.speed === 'fast'));
-  setStatus('', '');
-  showProgress(false);
-  const go = document.getElementById('rs-go');
-  go.disabled = false;
-  go.textContent = 'Download';
-  document.getElementById('rs-modal').classList.add('open');
-  loadSaveDir();
-}
-
-function openRomDetails() {
-  if (!romAtual) return;
-  location.href = '/gamebase/details?game=' + encodeURIComponent(JSON.stringify(romAtual));
-}
-
-function closeRomModal() {
-  document.getElementById('rs-modal').classList.remove('open');
-  if (romPoll) { clearInterval(romPoll); romPoll = null; }
-}
-
-function pickSpeed(s, btn) {
-  romSpeed = s;
-  document.querySelectorAll('.rs-speed-opt').forEach(b => b.classList.remove('active'));
-  if (btn) btn.classList.add('active');
-}
-
-async function loadSaveDir() {
-  try {
-    const d = await api('/api/gamebase/save-dir');
-    saveDir = (d && d.save_dir) || '';
-  } catch (e) { saveDir = ''; }
-  document.getElementById('rs-savedir').value = saveDir || '';
-  document.getElementById('rs-savedir').placeholder = 'Default folder';
-}
-
-async function chooseSaveDir() {
-  try {
-    const d = await api('/api/gamebase/browse-folder', { method: 'POST' });
-    if (!d || d.cancelled || !d.path) return;
-    const r = await api('/api/gamebase/save-dir', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ save_dir: d.path })
-    });
-    if (r && r.ok === false) { setStatus(r.error || 'Invalid folder.', 'err'); return; }
-    saveDir = d.path;
-    document.getElementById('rs-savedir').value = saveDir;
-    loadDownloaded().then(renderGrid);
-  } catch (e) {
-    setStatus('Could not choose the folder.', 'err');
-  }
-}
-
-function setStatus(txt, tipo) {
-  const el = document.getElementById('rs-status');
-  el.textContent = txt || '';
-  el.className = 'rs-status' + (txt ? ' show' : '') + (tipo ? ' ' + tipo : '');
-}
-function showProgress(on) {
-  document.getElementById('rs-prog').classList.toggle('show', !!on);
-}
-
-async function startRomDownload() {
-  if (!romAtual) return;
-  const go = document.getElementById('rs-go');
-  go.disabled = true;
-  go.textContent = 'Preparing…';
-  setStatus('Looking for the game at the source…', '');
-  showProgress(false);
-
-  let d = null;
-  try {
-    d = await api('/api/gamebase/download', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        game_id: romAtual.id || 0,
-        game_name: romAtual.name,
-        platform: romAtual.platform,
-        platform_slug: romAtual.platform_slug || '',
-        genres: romAtual.genres || [],
-        speed: romSpeed,
-        save_dir: saveDir || null
-      })
-    });
-  } catch (e) {
-    setStatus('Failed to reach the server.', 'err');
-    go.disabled = false; go.textContent = 'Download';
-    return;
-  }
-
-  if (!d || d.status === 'error' || d.error) {
-    setStatus((d && d.error) || 'Could not start the download.', 'err');
-    go.disabled = false; go.textContent = 'Download';
-    return;
-  }
-
-  const gid = d.gid || d.id;
-  if (!gid) {
-    setStatus('The server did not return a download identifier.', 'err');
-    go.disabled = false; go.textContent = 'Download';
-    return;
-  }
-  setStatus('', '');
-  showProgress(true);
-  go.textContent = 'Downloading…';
-  pollRom(gid);
-}
-
-function pollRom(gid) {
-  if (romPoll) clearInterval(romPoll);
-  const tick = async () => {
-    let s = null;
-    try { s = await api('/api/gamebase/status?gid=' + encodeURIComponent(gid)); } catch (e) { return; }
-    if (!s) return;
-    const pct = Math.max(0, Math.min(100, Math.round(Number(s.progress) || 0)));
-    document.getElementById('rs-prog-pct').textContent = pct + '%';
-    document.getElementById('rs-prog-fill').style.width = pct + '%';
-    document.getElementById('rs-prog-phase').textContent = faseRom(s.status);
-    document.getElementById('rs-prog-meta').textContent =
-      [s.speed || '', s.file || ''].filter(Boolean).join(' · ') || '—';
-
-    if (s.status === 'complete' || s.status === 'completed' || s.status === 'done') {
-      clearInterval(romPoll); romPoll = null;
-      showProgress(false);
-      setStatus('Game saved to ' + (s.save_path || s.save_dir || saveDir || 'GameBase folder') + '.', 'ok');
-      const go = document.getElementById('rs-go');
-      go.disabled = false; go.textContent = 'Download again';
-      if (romAtual) downloaded[normRom(romAtual.name)] = true;
-      renderGrid();
-    } else if (s.status === 'error' || s.status === 'not_found') {
-      clearInterval(romPoll); romPoll = null;
-      showProgress(false);
-      setStatus(s.error || 'The download failed. Try the alternative connection.', 'err');
-      const go = document.getElementById('rs-go');
-      go.disabled = false; go.textContent = 'Try again';
-    }
-  };
-  tick();
-  romPoll = setInterval(tick, 1200);
-}
-
-function faseRom(st) {
-  if (st === 'searching') return 'Searching for the game…';
-  if (st === 'resolving') return 'Fetching the link…';
-  if (st === 'downloading') return 'Downloading';
-  if (st === 'starting') return 'Starting…';
-  return 'Downloading';
-}
-
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') closeRomModal();
+});
+window.addEventListener('pageshow',e=>{
+  document.getElementById('fo').classList.remove('go');
+  if(e.persisted) refreshLocal();
 });
 
 // ── arranque ───────────────────────────────────────────────────────────────
@@ -704,12 +647,6 @@ document.addEventListener('keydown', e => {
     pesquisa.pesquisar(p.get('q'));
   }
   buildPlatTabs();
-  loadDownloaded().then(() => {
-    // Com uma pesquisa aberta (reaberta ao voltar de um jogo), os clássicos e
-    // os jogos guardados só chegam agora: a vista reordena-se com eles.
-    loadFeatured().then(() => { if (pesquisa && pesquisa.ativa()) pesquisa.redesenhar(); });
-    fetchGrid(true).then(() => {
-      if (PLAT_IDS.includes(requestedPlatform)) jumpTo('rs-grid-anchor');
-    });
-  });
+  refreshLocal();
+  setMode(PLAT_IDS.includes(requestedPlatform)||p.get('view')==='catalog'?'catalog':p.get('view')==='local'?'local':'home');
 })();

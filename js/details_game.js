@@ -492,12 +492,24 @@ function renderActionStats(){
   bar.innerHTML=items.join('<div class="stat-sep"></div>');
 }
 
+// A loja mostra os últimos jogos que se espreitaram («Recently viewed»).
+function lembrarVisto(){
+  try{
+    const antes=JSON.parse(localStorage.getItem('ludus_vistos')||'[]');
+    localStorage.setItem('ludus_vistos',JSON.stringify([String(_gameId),...(Array.isArray(antes)?antes:[]).filter(x=>String(x)!==String(_gameId))].slice(0,14)));
+  }catch(_){}
+}
+
 async function checkLibraryStatus(){
   if(!_gameId)return;
+  lembrarVisto();
   try{
-    const d=await api('/api/biblioteca/status/'+_gameId);
+    const [d,e]=await Promise.all([api('/api/biblioteca/status/'+_gameId),
+      api('/api/games/installed-state',{method:'POST',body:JSON.stringify({ids:[String(_gameId)]})}).catch(()=>null)]);
     _inLibrary=!!d.in_library;
-    _instalado=!!(d.game&&d.game.installed);
+    const aqui=(e&&e.states&&e.states[String(_gameId)])||{};
+    _instalado=!!(d.game&&d.game.installed)||!!aqui.installed;
+    _pastaDoJogo=aqui.dir||(d.game&&d.game.installDir)||'';
   }catch(e){_inLibrary=false;_instalado=false;}
   _bibliotecaLida=true;
   renderLibraryButton();
@@ -505,20 +517,32 @@ async function checkLibraryStatus(){
 
 // Uma frase que diz onde o jogo está: teu ou não, instalado ou não, e quantas
 // fontes o têm. Antes isto estava espalhado por três sítios da página.
+let _pastaDoJogo='';
 let _instalado=false,_fontesComOJogo=null,_bibliotecaLida=false;
 function renderEstadoDoJogo(){
   const el=document.getElementById('estado-jogo');if(!el||!_bibliotecaLida)return;
   const titulo=document.getElementById('estado-titulo'),detalhe=document.getElementById('estado-detalhe');
   let tipo,t,d;
-  if(_inLibrary&&_instalado){tipo='pronto';t='Installed';d='Ready to play from your library.';}
+  if(_instalado){tipo='pronto';t='Installed';d='Ready to play on this PC.';}
   else if(_inLibrary){tipo='teu';t='In your library';d='Not installed yet. Use Download to get it.';}
   else{tipo='novo';t='Not in your library';d='Download it, or add it to your library to keep track of it.';}
   if(_fontesComOJogo===0&&!_instalado){tipo=_inLibrary?'teu':'sem';d='No source has this game yet. Try Refresh sources later.';}
   el.dataset.estado=tipo;
   titulo.textContent=t;
   detalhe.textContent=d;
+  document.getElementById('estado-jogar').hidden=!_instalado;
+  document.getElementById('estado-localizar').textContent=_instalado?'Change game file':'I already have this game';
   el.hidden=false;
 }
+function _nomeDoJogo(){return (_gameData&&_gameData.name)||document.getElementById('hero-title')?.textContent||'';}
+window.localizarEste=function(){
+  LudusLocalizar.abrir({id:_gameId,nome:_nomeDoJogo(),pasta:_pastaDoJogo,aoGuardar:checkLibraryStatus});
+};
+window.jogarEste=async function(){
+  const b=document.getElementById('estado-jogar');b.disabled=true;
+  await LudusLocalizar.jogar(_gameId,_nomeDoJogo(),checkLibraryStatus);
+  b.disabled=false;
+};
 
 function renderLibraryButton(){
   const btn=document.getElementById('btn-add-library');
@@ -638,7 +662,7 @@ function renderInfo(info){
   _galleryIdx=0;
   const mainImg=document.getElementById('gallery-main');if(mainImg){mainImg.style.opacity='1';if(_galleryImgs.length)mainImg.src=_galleryImgs[0];else mainImg.removeAttribute('src');mainImg.alt=g.name||'';}
   const counter=document.getElementById('gallery-counter');if(counter)counter.textContent=_galleryImgs.length?'1 / '+_galleryImgs.length:'';
-  document.getElementById('gallery-thumbs').innerHTML=_galleryImgs.map((img,i)=>`<img class="g-thumb${i===0?' active':''}" src="${esc(img)}" loading="lazy" onclick="setGallery(${i})" onerror="this.style.display='none'">`).join('');
+  document.getElementById('gallery-thumbs').innerHTML=_galleryImgs.map((img,i)=>`<img class="g-thumb${i===0?' active':''}" src="${esc(_capturaPequena(img))}" loading="lazy" onclick="setGallery(${i})" onerror="this.style.display='none'">`).join('');
   document.getElementById('tab-galeria').style.display=_galleryImgs.length?'':'none';
   // Carrossel grande "sobre": trailer (se houver) como 1º slide, depois as screenshots.
   const sobreCarousel=document.getElementById('sobre-gallery-carousel');
@@ -674,7 +698,7 @@ function renderInfo(info){
       // lugar, porque o primeiro slide existia e a contagem nao contava com
       // ele. As duas linhas tem de usar a mesma condicao que o video usou.
       if(_sobreTrailer)h+=`<div class="sobre-thumb sobre-thumb-vid" onclick="sobreSetGallery(0)"><img src="${esc(_tp||_galleryImgs[0]||'')}" alt="" onerror="this.style.display='none'"><span class="sobre-thumb-play">▶</span></div>`;
-      h+=_galleryImgs.slice(0,5).map((img,i)=>`<img class="sobre-thumb" src="${esc(img)}" alt="" loading="lazy" onclick="sobreSetGallery(${_sobreTrailer?i+1:i})" onerror="this.style.display='none'">`).join('');
+      h+=_galleryImgs.slice(0,5).map((img,i)=>`<img class="sobre-thumb" src="${esc(_capturaPequena(img))}" alt="" loading="lazy" onclick="sobreSetGallery(${_sobreTrailer?i+1:i})" onerror="this.style.display='none'">`).join('');
       sr.innerHTML=h;
     }
     document.getElementById('gallery-thumb-widget').style.display=_galleryImgs.length?'':'none';
@@ -709,10 +733,13 @@ function renderInfo(info){
   }
 }
 
+// A Steam tem cada captura em 1920x1080 e em 600x338. As miniaturas usam a
+// pequena: a grande só se pede para a imagem que está aberta.
+function _capturaPequena(url){return String(url||'').replace(/\.1920x1080\.(jpg|png|webp)/i,'.600x338.$1');}
 function renderGalleryWidget(){
   const g=document.getElementById('screens-grid-widget');
   if(!g||!_galleryImgs.length)return;
-  g.innerHTML=_galleryImgs.slice(0,4).map((src,i)=>`<img class="screen-img" src="${esc(src)}" alt="" onclick="openLightboxAt(${i})" onerror="this.style.display='none'">`).join('');
+  g.innerHTML=_galleryImgs.slice(0,4).map((src,i)=>`<img class="screen-img" src="${esc(_capturaPequena(src))}" alt="" onclick="openLightboxAt(${i})" onerror="this.style.display='none'">`).join('');
 }
 
 const SRC_ICONS={fitgirl:'FG',onlinefix:'OF',xatab:'XT',dodi:'DD',kaos:'KS',steamrip:'SR',goggames:'GG',empress:'EM',tinyrepacks:'TR',steamgg:'SG',rutracker:'RT',kazumi:'KZ',bumyy:'BY',rexagames:'RX',atopgames:'AG'};
@@ -798,7 +825,7 @@ function renderDownloadSources(versions,preserveChoice=false){
       const size=fmtSize(v.fileSize),date=fmtVerDate(v.date||v.uploadDate);
       const extraMeta=v.title&&!isPrimary?v.title.slice(0,40):'';
       const chips2=[];if(extraMeta)chips2.push(extraMeta);if(chipsHtml)chips2.push(chipsHtml);
-      const btnLabel=unsup?'Open':(free?'I DOWNLOAD':`Premium`);
+      const btnLabel=unsup?'Abrir no navegador':(free?'Transferir':'Premium');
       return`<div class="ver-entry${unsup?' unsupported':''}${estaFoi?' is-last':''}">
         <div class="ver-left">
           ${estaFoi?'<div class="ver-last" title="The exact version you downloaded last time"><span>You downloaded this one</span></div>':''}
@@ -814,6 +841,7 @@ function renderDownloadSources(versions,preserveChoice=false){
     return`<div class="src-block${key===ultimaKey?' is-last':''}" id="src-${esc(key)}"><div class="src-header" onclick="toggleSrc(this.parentElement)"><span class="src-ico">${esc(icon)}</span><div style="flex:1;min-width:0"><div class="src-name-row"><span class="src-name">${esc(src.name)}</span>${key===ultimaKey?'<span class="src-last" title="The source you last downloaded this game from">Last used</span>':''}</div><div class="src-meta">${src.versions.length} vers${src.versions.length===1?'ão':'ões'}</div></div><div class="src-arrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div></div><div class="src-versions">${versHtml}</div></div>`;
   }).join('');
   list.style.display='';empty.style.display='none';
+  if(_drawerOpen)LudusSementes.marcar(list);
   if(!preserveChoice)clearVersionChoice();
   else if(_pendingVersion){
     document.querySelectorAll('.btn-dl').forEach(button=>{
@@ -894,7 +922,7 @@ async function chooseVersion(btn){
   const magnet=btn.getAttribute('data-magnet')||'',source=btn.getAttribute('data-source')||'';
   const sourceId=btn.getAttribute('data-source-id')||source,unsup=btn.getAttribute('data-unsup')==='true';
   const host=btn.getAttribute('data-host')||'',free=btn.getAttribute('data-free')!=='false';
-  if(unsup){if(confirm('Este link requer o browser.\nAbrir no browser?')){try{window.open(magnet,'_blank');}catch(e){}}return;}
+  if(unsup){LudusTransferencias.navegador(magnet);return;}
   if(!magnet){alert('Download link not available.');return;}
   if(!free){const hl=(HOST_META[host]&&HOST_META[host].label)||host;if(!confirm(hl+' é um serviço Premium.\n\nQueres tentar mesmo assim?'))return;}
 
@@ -928,7 +956,7 @@ async function chooseVersion(btn){
   // paragrafo sobre versoes de Python no meio de uma caixa de download.
   const doTipo=list.filter(e=>(!e.kind||e.kind===kind)&&e.oferecer!==false);
   const usable=doTipo.filter(e=>e.available!==false);
-  const options=doTipo.length?doTipo:list;
+  const options=doTipo;
   // O escolhido sai sempre de entre os que correm. Sem isto, um motor apagado
   // podia ficar como escolha por omissao e o download arrancava nele.
   // A análise deste link tem prioridade; o utilizador pode escolher outro motor.
@@ -993,7 +1021,7 @@ async function confirmDownload(){
   _dlStarting=true;
   const go=document.getElementById('dl-engine-go');
   if(go){go.disabled=true;go.textContent='A iniciar…';}
-  const dir=document.getElementById('dl-dir-input').value||_dlDir||_downloadConfigSettings.defaultDir;
+  const dir=LudusTransferencias.pasta(document.getElementById('dl-dir-input').value||_dlDir||_downloadConfigSettings.defaultDir);
   const engine=_dlEngine;
   try{
     // O limite de velocidade nao vai no pedido: o backend le-o das definicoes,
@@ -1104,7 +1132,7 @@ function renderActiveDl(list){
   emptyEl.style.display='none';listEl.style.display='';
   const STATUS={downloading:'Downloading',downloaded:'Done',paused:'Paused',error:'Error',starting:'Starting',resolving:'Resolving',cancelled:'Cancelled'};
   listEl.innerHTML=list.map(dl=>{
-    const aInstalar=dl.installState==='running';const pct=aInstalar?Math.round(dl.installPercent??0):Math.round(dl.percent??dl.progress??0),done=dl.status==='downloaded',actions=[];
+    const aInstalar=dl.installState==='running';const pct=aInstalar?Math.round(dl.installPercent??0):(dl.percentExact??dl.percent??dl.progress??0),done=dl.status==='downloaded',actions=[];
     const phase=dlPhase(dl),statusLabel=aInstalar?'Installing':(done?(dl.installState==='done'?'Installed':STATUS.downloaded):(phase.settling?phase.title:(STATUS[dl.status]||dl.status)));
     if(dl.status==='downloading'){actions.push(`<button class="dl-action-btn" onclick="dlAction('${dl.id}','pause')">Pause</button>`);actions.push(`<button class="dl-action-btn danger" onclick="dlAction('${dl.id}','cancel')">Cancel</button>`);}
     else if(dl.status==='paused'){actions.push(`<button class="dl-action-btn" onclick="dlAction('${dl.id}','resume')">Resume</button>`);actions.push(`<button class="dl-action-btn danger" onclick="dlAction('${dl.id}','cancel')">Cancel</button>`);}
@@ -1140,26 +1168,27 @@ async function dlAction(id,action){
 // do servidor) falhava calado: o botão "Pasta" não fazia nada.
 async function _escolherPasta(actual){
   try{
-    if(window.electronAPI&&window.electronAPI.escolherPasta)return await window.electronAPI.escolherPasta(actual||'');
+    if(window.electronAPI&&window.electronAPI.escolherPasta)return LudusTransferencias.pasta(await window.electronAPI.escolherPasta(actual||''));
   }catch(e){}
   return '';
 }
 
-async function _pickInstallDir(){
-  return _escolherPasta(_downloadConfigSettings.defaultDir||'');
+async function _pickInstallDir(dl){
+  return _escolherPasta(dl.downloadDir||_downloadConfigSettings.defaultDir||'');
 }
 
 async function instalarJogo(id){
   const dl=_dlState[id]||{};
-  let destino=dl.installDirFinal||'';
+  let destino=dl.installDirFinal||'', baseDir='';
   const msg=destino?`Instalar em: ${destino}?\n\nOK para instalar aí, Cancelar para escolher outra pasta.`:'Vai ser usada a pasta de instalação habitual do Ludus.\n\nOK para continuar, Cancelar para escolher outra pasta.';
   if(!confirm(msg)){
-    const escolhida=await _pickInstallDir();
+    const escolhida=await _pickInstallDir(dl);
     if(!escolhida)return;
-    destino=escolhida;
+    destino='';
+    baseDir=escolhida;
   }
   try{
-    const r=await api(`/api/download/${id}/install`,{method:'POST',body:JSON.stringify({dir:destino})});
+    const r=await api(`/api/download/${id}/install`,{method:'POST',body:JSON.stringify({dir:destino,baseDir})});
     if(r&&r.ok===false){alert('Could not install:\n\n'+(r.error||'unknown error'));return;}
     if(r&&r.manual)alert('This installer does not support automation. I opened its window — follow the steps, then press Folder so Ludus can find the game.');
     await pollDownloads();
@@ -1392,6 +1421,24 @@ function sobreNav(dir){sobreSetGallery(_sobreIdx+dir);}
 // mais e pior do que o desvio: cada correcção ouve-se como um salto.
 var TRAILER_DESVIO_MAX = 0.18;
 
+/* O que o leitor de trailers pode guardar.
+ *
+ * Com os valores de origem, abrir a página de um jogo descarregava logo 20
+ * segundos em 1080p e guardava tudo o que já tinha passado: perto de 120 MB por
+ * um vídeo que quase sempre ninguém põe a tocar. Agora só se lê o manifesto; o
+ * vídeo em si começa a descer no play, no tamanho da caixa onde se vê.
+ */
+function trailerOpcoesHls(){
+  return {
+    autoStartLoad:false,
+    capLevelToPlayerSize:true,
+    maxBufferLength:10,
+    maxMaxBufferLength:15,
+    maxBufferSize:12*1000*1000,
+    backBufferLength:4
+  };
+}
+
 function trailerLargarAudio(v){
   if(!v||!v._audio)return;
   try{if(v._audio._hls){v._audio._hls.destroy();}}catch(_e){}
@@ -1411,7 +1458,7 @@ function trailerLigarAudio(v){
   document.body.appendChild(a);
 
   if(window.Hls&&window.Hls.isSupported()){
-    var h=new window.Hls({maxBufferLength:20});
+    var h=new window.Hls(Object.assign(trailerOpcoesHls(),{autoStartLoad:true}));
     // Se o audio falhar, o trailer continua a ver-se. Um trailer mudo e pior
     // do que um com som, mas e muito melhor do que nenhum.
     h.on(window.Hls.Events.ERROR,function(_e,d){if(d&&d.fatal)trailerLargarAudio(v);});
@@ -1490,10 +1537,16 @@ function trailerUseHls(v,url){
   if(!url)return false;
   if(window.Hls&&window.Hls.isSupported()){
     v.removeAttribute('src');
-    const h=new window.Hls({maxBufferLength:20});
+    const h=new window.Hls(trailerOpcoesHls());
     h.on(window.Hls.Events.ERROR,function(_ev,d){if(d&&d.fatal)sobreTrailerFailed();});
     h.loadSource(url);h.attachMedia(v);
     v._hls=h;v._usingHls=true;
+    const arrancar=function(){
+      v.removeEventListener('play',arrancar);
+      if(v._hls===h)h.startLoad(-1);
+    };
+    v.addEventListener('play',arrancar);
+    if(!v.paused)arrancar();
     // O áudio não se descarrega antes de alguém querer ver o trailer, mas
     // liga-se seja qual for o play: o da capa ou o dos controlos do próprio
     // vídeo. Só com o da capa, quem usasse os controlos ficava sem som.
@@ -1541,7 +1594,7 @@ function sobreTrailerFailed(){
   const cov=document.getElementById('sobre-trailer-cover');
   if(cov)cov.style.display='none';
   const sr=document.getElementById('sobre-thumbs-row');
-  if(sr)sr.innerHTML=_galleryImgs.slice(0,5).map((img,i)=>`<img class="sobre-thumb" src="${esc(img)}" alt="" loading="lazy" onclick="sobreSetGallery(${i})" onerror="this.style.display='none'">`).join('');
+  if(sr)sr.innerHTML=_galleryImgs.slice(0,5).map((img,i)=>`<img class="sobre-thumb" src="${esc(_capturaPequena(img))}" alt="" loading="lazy" onclick="sobreSetGallery(${i})" onerror="this.style.display='none'">`).join('');
   sobreSetGallery(0);
 }
 
@@ -1726,7 +1779,7 @@ document.addEventListener('keydown',e=>{
     diskData.shift();diskData.push(diskBps);
 
     const primary=active[0];
-    const pct=Math.round(Number(primary.percent??primary.progress??0)*10)/10;
+    const pct=Number(primary.percentExact??primary.percent??primary.progress??0);
     const gameEl=document.getElementById('dl-hero-game');
     const barEl=document.getElementById('dl-hero-bar');
     const pctEl=document.getElementById('dl-hero-pct');
@@ -1741,7 +1794,7 @@ document.addEventListener('keydown',e=>{
     if(titleEl)titleEl.textContent=phase.title;
     if(gameEl)gameEl.textContent=primary.title||primary.game||primary.name||'—';
     if(barEl)barEl.style.width=`${Math.min(pct,100)}%`;
-    if(pctEl)pctEl.textContent=`${pct.toFixed(1)}%`;
+    if(pctEl)pctEl.textContent=pct===0 && primary.doneBytes && primary.totalBytes ? '<0.01%' : pct+'%';
     if(speedEl)speedEl.textContent=phase.settling?phase.detail:formatBitrate(netBps);
     if(etaEl)etaEl.textContent=primary.eta&&String(primary.eta).trim()?primary.eta:'—';
     if(countEl)countEl.textContent=`${active.length}`;
@@ -1788,8 +1841,6 @@ document.addEventListener('keydown',e=>{
     }
   };
 })();
-
-init();
 
 (function(){
   'use strict';
@@ -2702,29 +2753,31 @@ window.saveDownloadConfig = async function(){
   if(!dirEl || !speedEl || !unitEl) return;
 
   const settings = {
-    defaultDir: dirEl.value.trim(),
+    defaultDir: LudusTransferencias.pasta(dirEl.value),
     speedLimit: parseInt(speedEl.value) || 0,
     speedUnit: unitEl.value
   };
   
   try{
-    await api('/api/download-config',{
+    const saved=await api('/api/download-config',{
       method:'POST',
       body:JSON.stringify(settings)
     });
-    _downloadConfigSettings = {..._downloadConfigSettings,...settings};
+    _downloadConfigSettings = {..._downloadConfigSettings,...settings,...saved};
+    _dlDir = _downloadConfigSettings.defaultDir;
+    document.getElementById('dl-dir-input').value = _dlDir;
     toggleDownloadConfig();
   }catch(e){
     alert('Não deu para guardar as definições de download. Tenta outra vez.');
   }
 };
 
-// Load download config on page init
-const originalInit = init;
-init = async function(){
-  await originalInit();
-  await loadDownloadConfig();
-};
+// Carregar a pasta em paralelo com o catálogo, inclusive ao abrir pelo atalho.
+loadDownloadConfig().then(() => {
+  const campo = document.getElementById('dl-dir-input');
+  if(campo && !campo.value && !_dlDir) campo.value = _downloadConfigSettings.defaultDir;
+});
+init();
 
 // ── Revisões ────────────────────────────────────────────────────────────────
 //

@@ -274,6 +274,8 @@ def listar_jogos(pasta_do_gamebase):
             except OSError:
                 continue
             for ficheiro in ficheiros:
+                if os.path.exists(ficheiro.path + ".aria2"):
+                    continue
                 if ficheiro.is_file(follow_symlinks=False) and reconhecer(ficheiro.path, sistema):
                     juntar(ficheiro.path, sistema, "gamebase")
 
@@ -1393,8 +1395,12 @@ def registar_rotas(app, pasta_do_gamebase, politica_das_paginas):
     @app.route("/gamebase/jogar")
     def pagina_de_jogo():
         resposta = Response(PAGINA_DE_JOGO_HTML, content_type="text/html; charset=utf-8")
-        resposta.headers["Content-Security-Policy"] = (
-            politica_das_paginas() + "; frame-src " + _ORIGENS_DA_APP)
+        # O Chromium só aplica a primeira diretiva frame-src. A política
+        # comum já tem uma para os trailers, que aqui bloquearia o emulador.
+        diretivas = [d.strip() for d in politica_das_paginas().split(";")
+                     if d.strip() and d.split()[0].lower() != "frame-src"]
+        diretivas.append("frame-src " + _ORIGENS_DA_APP)
+        resposta.headers["Content-Security-Policy"] = "; ".join(diretivas)
         return resposta
 
     @app.route("/emulador/quadro")
@@ -1446,9 +1452,33 @@ def registar_rotas(app, pasta_do_gamebase, politica_das_paginas):
                          and preparar.falta_o_visual_cpp(jogo["emulator"], executavel))
         return jsonify({"ok": ok, "error": mensagem,
                         "needsEmulator": (not ok and not executavel) and jogo["emulator"] or "",
+                        "suggested": estado_dos_externos().get(jogo["emulator"]) if not executavel else None,
                         "needsRuntime": preparar.SITE_DO_VISUAL_CPP if falta_runtime else "",
                         "needsBios": "pcsx2" if falta_bios and not falta_runtime else "",
                         "biosGuide": GUIA_DA_BIOS if falta_bios else ""}), (200 if ok else 409)
+
+    runtime_lock = threading.Lock()
+
+    @app.route("/api/emulador/externos/<chave>/runtime", methods=["POST"])
+    def api_runtime(chave):
+        body = request.get_json(silent=True) or {}
+        if chave not in ("pcsx2", "dolphin") or body.get("confirm") is not True:
+            return jsonify(ok=False, error="Confirme a instalação do Visual C++."), 400
+        if not runtime_lock.acquire(blocking=False):
+            return jsonify(ok=False, error="O Visual C++ já está sendo instalado."), 409
+        try:
+            exe = caminho_do_externo(chave)
+            if not exe:
+                return jsonify(ok=False, error="Instale o emulador primeiro."), 409
+            if preparar.falta_o_visual_cpp(chave, exe):
+                preparar.instalar_visual_cpp()
+                if preparar.falta_o_visual_cpp(chave, exe):
+                    return jsonify(ok=False, error="O Visual C++ ainda está indisponível. Tente reparar a instalação."), 409
+            return jsonify(ok=True)
+        except (ValueError, OSError, subprocess.SubprocessError) as erro:
+            return jsonify(ok=False, error=str(erro)), 502
+        finally:
+            runtime_lock.release()
 
     @app.route("/api/emulador/externos/pcsx2/bios", methods=["POST"])
     def api_emulador_bios_do_pcsx2():

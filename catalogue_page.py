@@ -9,8 +9,10 @@ CATALOGUE_HTML = r'''<!DOCTYPE html>
 <script src="/js/hls.light.min.js" defer></script>
 <script src="/js/store_featured.js" defer></script>
 <script src="/js/pesquisa_steam.js" defer></script>
+<script src="/js/localizar_jogo.js" defer></script>
 <script src="/js/catalogue_page.js" defer></script>
 <script src="/js/loja_filas.js" defer></script>
+<script src="/js/loja_viva.js" defer></script>
 
 <link rel="preconnect" href="https://cdn.cloudflare.steamstatic.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,7 +21,8 @@ CATALOGUE_HTML = r'''<!DOCTYPE html>
 
 <link rel="stylesheet" href="/css/theme.css">
 <link rel="stylesheet" href="/css/catalogue_page.css">
-<link rel="stylesheet" href="/css/loja_store.css"><link rel="stylesheet" href="/css/gta6_page.css"><link rel="stylesheet" href="/css/consola.css">
+<link rel="stylesheet" href="/css/localizar_jogo.css">
+<link rel="stylesheet" href="/css/loja_store.css"><link rel="stylesheet" href="/css/loja_viva.css"><link rel="stylesheet" href="/css/gta6_page.css"><link rel="stylesheet" href="/css/consola.css">
 </head>
 <body class="ls-root">
 
@@ -41,12 +44,13 @@ CATALOGUE_HTML = r'''<!DOCTYPE html>
 <div class="ls-page" id="ls-page">
 
   <div class="ls-jumpbar" id="ls-jumpbar">
-    <button class="ls-jump" onclick="jumpTo('top')">Highlights</button>
-    <button class="ls-jump" onclick="jumpTo('ls-new-section')">New releases</button>
-    <button class="ls-jump" onclick="jumpTo('ls-light-section')">Award-winning indies</button>
-    <button class="ls-jump" onclick="jumpTo('ls-free-section')">Free to play</button>
-    <button class="ls-jump" onclick="jumpTo('ls-cat-section')">Categories</button>
-    <button class="ls-jump" onclick="jumpTo('ls-grid-anchor')">All games</button>
+    <button class="ls-jump" data-alvo="ls-main-hero" onclick="jumpTo('top')">Highlights</button>
+    <button class="ls-jump" data-alvo="ls-tempo-section" onclick="jumpTo('ls-tempo-section')">How long do you have?</button>
+    <button class="ls-jump" data-alvo="ls-free-section" onclick="jumpTo('ls-free-section')">Free to play</button>
+    <button class="ls-jump" data-alvo="ls-new-section" onclick="jumpTo('ls-new-section')">New releases</button>
+    <button class="ls-jump" data-alvo="ls-cat-section" onclick="jumpTo('ls-cat-section')">Categories</button>
+    <button class="ls-jump" data-alvo="ls-light-section" onclick="jumpTo('ls-light-section')">Award-winning indies</button>
+    <button class="ls-jump" data-alvo="ls-grid-anchor" onclick="jumpTo('ls-grid-anchor')">All games</button>
   </div>
 
   <!-- HERO -->
@@ -98,7 +102,7 @@ CATALOGUE_HTML = r'''<!DOCTYPE html>
           <div class="ls-hero-screenshots" id="ls-hero-screenshots"></div>
           <div class="ls-hero-btns">
             <button class="ls-btn-primary" onclick="event.stopPropagation();recAction('download')">Download now</button>
-            <button class="ls-btn-primary" onclick="event.stopPropagation();recAction('detail')">View details</button>
+            <button class="ls-btn-ghost" onclick="event.stopPropagation();recAction('detail')">View details</button>
           </div>
         </div>
       </div>
@@ -113,6 +117,20 @@ CATALOGUE_HTML = r'''<!DOCTYPE html>
     </div>
     <div class="ls-feature-dots" id="ls-hero-dots"></div>
   </section>
+
+  <!-- VISTOS HÁ POUCO -->
+  <div class="ls-section" id="ls-vistos-section" hidden>
+    <div class="ls-sec-head">
+      <div class="ls-sec-title">Recently viewed</div>
+      <div class="ls-spacer"></div>
+      <button type="button" class="ls-vistos-limpar" id="ls-vistos-limpar">Clear list</button>
+    </div>
+    <div class="ls-row-shell">
+      <button type="button" class="ls-row-nav" data-row-direction="-1" aria-label="Scroll left" aria-controls="ls-vistos-row" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+      <div class="ls-row" id="ls-vistos-row"></div>
+      <button type="button" class="ls-row-nav" data-row-direction="1" aria-label="Scroll right" aria-controls="ls-vistos-row" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+    </div>
+  </div>
 
   <!-- GAMEBASE -->
   <a class="ls-gamebase-banner" id="ls-gamebase-banner" href="/gamebase" lang="pt" aria-labelledby="ls-gamebase-title" aria-describedby="ls-gamebase-description">
@@ -142,8 +160,22 @@ CATALOGUE_HTML = r'''<!DOCTYPE html>
     </div>
   </div>
 
+  <!-- QUANTO TEMPO TENS -->
+  <div class="ls-section" id="ls-tempo-section">
+    <div class="ls-tempo-cabeca">
+      <div class="ls-sec-title">How long do you have?</div>
+      <p class="ls-tempo-frase" id="ls-tempo-frase" aria-live="polite"></p>
+    </div>
+    <div class="ls-tabs" id="ls-tempo-tabs"></div>
+    <div class="ls-row-shell">
+      <button type="button" class="ls-row-nav" data-row-direction="-1" aria-label="Scroll left" aria-controls="ls-tempo-row" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+      <div class="ls-row" id="ls-tempo-row"></div>
+      <button type="button" class="ls-row-nav" data-row-direction="1" aria-label="Scroll right" aria-controls="ls-tempo-row" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+    </div>
+  </div>
+
   <div class="ls-section" id="ls-free-section">
-    <div class="ls-sec-head"><div class="ls-sec-title">Free to play</div><span class="ls-sec-note">Find your next favourite</span></div>
+    <div class="ls-sec-head"><div class="ls-sec-title">Free to play</div></div>
     <div class="ls-row-shell">
       <button type="button" class="ls-row-nav" data-row-direction="-1" aria-label="Scroll left" aria-controls="ls-free-row" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
       <div class="ls-row" id="ls-free-row"></div>
@@ -167,17 +199,10 @@ CATALOGUE_HTML = r'''<!DOCTYPE html>
     <div class="ls-showcase" id="ls-showcase"></div>
   </div>
 
-  <!-- CATEGORIAS -->
-  <div class="ls-section" id="ls-cat-section">
-    <div class="ls-sec-head"><div class="ls-sec-title">Browse by category</div></div>
-    <div class="ls-tilegrid" id="ls-tiles"></div>
-  </div>
-
   <!-- NOVOS LANCAMENTOS -->
   <div class="ls-section" id="ls-new-section">
     <div class="ls-sec-head">
       <div class="ls-sec-title">New releases</div>
-      <span class="ls-sec-note">recently released</span>
     </div>
     <div class="ls-row-shell">
       <button type="button" class="ls-row-nav" data-row-direction="-1" aria-label="Scroll left" aria-controls="ls-new-row" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
@@ -186,17 +211,19 @@ CATALOGUE_HTML = r'''<!DOCTYPE html>
     </div>
   </div>
 
-  <!-- COLECOES -->
-  <div class="ls-section" id="ls-col-section">
-    <div class="ls-sec-head"><div class="ls-sec-title">Themed collections</div></div>
-    <div class="ls-colgrid" id="ls-collections"></div>
+  <!-- PALCO: quatro jogos que passam enquanto se desce (js/loja_viva.js) -->
+  <section class="ls-palco" id="ls-palco" aria-label="Worth getting to know" hidden><div class="palco-ecra"></div></section>
+
+  <!-- CATEGORIAS -->
+  <div class="ls-section" id="ls-cat-section">
+    <div class="ls-sec-head"><div class="ls-sec-title">Browse by category</div></div>
+    <div class="ls-tilegrid" id="ls-tiles"></div>
   </div>
 
   <!-- FONTES LEVES -->
   <div class="ls-section" id="ls-light-section">
     <div class="ls-sec-head">
       <div class="ls-sec-title">Award-winning indies</div>
-      <span class="ls-sec-note">award winners</span>
     </div>
     <div class="ls-row-shell">
       <button type="button" class="ls-row-nav" data-row-direction="-1" aria-label="Scroll left" aria-controls="ls-light-row" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
@@ -229,6 +256,7 @@ CATALOGUE_HTML = r'''<!DOCTYPE html>
     </div>
     <div class="ls-tabs" id="ls-grid-tabs"></div>
     <div class="ls-grid" id="ls-grid"></div>
+    <div class="ls-grid-fim" id="ls-grid-fim"><button type="button" class="ls-btn-ghost" id="ls-grid-mais" onclick="mostrarMaisJogos()" hidden>Show more games</button></div>
     <div class="ls-empty ls-hidden" id="ls-grid-empty">
       <div class="ls-empty-title">Nothing found</div>
       <div class="ls-empty-sub">Try another search or category.</div>

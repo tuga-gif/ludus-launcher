@@ -480,7 +480,7 @@ SETTINGS_HTML = r'''<!DOCTYPE html>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
       About
     </button>
-    <div class="side-foot">Ludus · v2.0.1<br>Changes apply across the whole app.</div>
+    <div class="side-foot">Ludus · v2.1<br>Changes apply across the whole app.</div>
   </div>
 
   <div id="main">
@@ -683,6 +683,16 @@ SETTINGS_HTML = r'''<!DOCTYPE html>
     <div class="page-sub">Manage your profile, your cloud saves and your Ludus session.</div>
     </div>
 
+    <div class="sec">Epic Games</div>
+    <div class="card">
+      <div class="row">
+        <div class="row-info">
+          <div class="row-name" id="epic-estado" role="status">Conta Epic Games</div>
+          <div class="row-desc">Para adicionar jogos instalados neste PC, usa “Importar da Steam e da Epic” na Biblioteca. Não é preciso vincular a conta.</div>
+        </div>
+        <button type="button" class="pv-btn" id="epic-ligar" disabled>Vincular conta</button>
+      </div>
+    </div>
     <div class="sec">Cloud Save</div>
     <div class="cloud-hero">
       <div class="cloud-ico">
@@ -881,7 +891,7 @@ SETTINGS_HTML = r'''<!DOCTYPE html>
     <div class="card">
       <div class="row">
         <div class="row-info"><div class="row-name">Version</div><div class="row-desc">The currently installed version of the app.</div></div>
-        <span id="pv-versao" class="pv-chip"><span class="d"></span>v2.0.1</span>
+        <span id="pv-versao" class="pv-chip"><span class="d"></span>v2.1</span>
       </div>
       <!-- O registo do backend. So aparece dentro do Electron: no browser
            nao ha ficheiro nenhum para abrir, e um botao que nao faz nada e
@@ -929,6 +939,7 @@ SETTINGS_HTML = r'''<!DOCTYPE html>
      guarda de conta bloqueada, que o app.py injecta em todas as paginas. -->
 <script src="/js/supabase.min.js" defer></script>
 <script src="/js/conta_cliente.js" defer></script>
+<script src="/js/conta_epic.js" defer></script>
 <script src="/js/perfil_colunas.js" defer></script>
 <script src="/js/perfis_da_maquina.js" defer></script>
 <script src="/js/definicoes_perfis.js" defer></script>

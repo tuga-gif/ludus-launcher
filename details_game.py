@@ -12,6 +12,7 @@ DETAILS_GAME_HTML = r"""<!DOCTYPE html>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/css/theme.css">
 <link rel="stylesheet" href="/css/details_game.css">
+<link rel="stylesheet" href="/css/localizar_jogo.css">
 <link rel="stylesheet" href="/css/store-ui.css"><link rel="stylesheet" href="/css/consola.css">
 </head>
 <body>
@@ -247,7 +248,7 @@ DETAILS_GAME_HTML = r"""<!DOCTYPE html>
     <div class="hero-genre" id="hero-genre" style="display:none"></div>
     <div class="hero-title" id="hero-title">—</div>
     <div class="hero-meta" id="hero-meta" style="display:none"></div>
-    <div class="estado-jogo" id="estado-jogo" hidden><span class="estado-icone" aria-hidden="true"></span><span class="estado-texto"><strong id="estado-titulo"></strong><span id="estado-detalhe"></span></span></div>
+    <div class="estado-jogo" id="estado-jogo" hidden><span class="estado-icone" aria-hidden="true"></span><span class="estado-texto"><strong id="estado-titulo"></strong><span id="estado-detalhe"></span></span><span class="estado-accoes"><button type="button" id="estado-jogar" onclick="jogarEste()" hidden>Play</button><button type="button" id="estado-localizar" onclick="localizarEste()">I already have this game</button></span></div>
 
     <div id="content-bg">
 
@@ -504,6 +505,9 @@ DETAILS_GAME_HTML = r"""<!DOCTYPE html>
 
 <script src="/js/hls.light.min.js" defer></script>
 <script src="/js/manifest_estado.js" defer></script>
+<script src="/js/localizar_jogo.js" defer></script>
+<script src="/js/transferencias.js" defer></script>
+<script src="/js/sementes.js" defer></script>
 <script src="/js/details_game.js" defer></script>
 
 <div id="achw-notif-container"></div>

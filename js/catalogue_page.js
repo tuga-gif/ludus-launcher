@@ -92,6 +92,8 @@ try {
   sessionStorage.removeItem(_SITIO_DA_LOJA);
 } catch (e) {}
 if (_sitioDeVolta && Number.isInteger(_sitioDeVolta.rnd)) _rndIdx = _sitioDeVolta.rnd;
+// A grelha tem de voltar com o tamanho que tinha, ou o sítio já não existe.
+let _naGrelha = (_sitioDeVolta && Number(_sitioDeVolta.n)) || 0;
 
 /* Quem rola não é a janela: é o `#ls-page`. Guardar o `window.scrollY` dava
  * sempre zero. */
@@ -102,7 +104,7 @@ window.addEventListener('pagehide', function () {
   if (!rolo) return;
   try {
     sessionStorage.setItem(_SITIO_DA_LOJA, JSON.stringify({
-      y: Math.round(rolo.scrollTop || 0), rnd: _rndIdx,
+      y: Math.round(rolo.scrollTop || 0), rnd: _rndIdx, n: _naGrelha,
     }));
   } catch (e) {}
 });
@@ -233,9 +235,12 @@ function _loadVisibleSources(gameList) {
 
 let downloadDir = '', selectedExes = {};
 let dropTimeout = null, filterTimer = null;
-let _dlPollTimer = null, _dlAnimFrame = null;
+let _dlPollTimer = null;
 const _dlState = {};
-const MAX_CARDS = 120;
+// Quantos jogos a grelha mostra de cada vez, e até onde cresce sozinha a
+// descer. Daí em diante há um botão: sem isso nunca se chegava ao fim.
+const MAX_CARDS = 60;
+const GRELHA_SOZINHA_ATE = 480;
 
 function esc(s) {
   return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
@@ -794,7 +799,18 @@ function gridFilteredList() {
     const ids = [...new Set(GRID_POPULAR_GAMES.concat(FEATURED_GAMES, AWARD_WINNERS))];
     const populares = _byIds(ids);
     const vistos = new Set(populares.map(g => String(g.id)));
-    _grelhaOrdenada = populares.concat(allGames.filter(g => !vistos.has(String(g.id))));
+    // A seguir aos conhecidos, os mais antigos da Steam: o catálogo começa
+    // pelas novidades, que são quase todas jogos que ninguém procura. O que é
+    // só para adultos fica para o fim.
+    const antigos = [], outros = [], adultos = [];
+    for (const g of allGames) {
+      if (vistos.has(String(g.id))) continue;
+      const generos = g.genres || [];
+      if (generos.includes('Sexual Content') || generos.includes('Nudity')) adultos.push(g);
+      else (Number(g.id) < 500000 ? antigos : outros).push(g);
+    }
+    antigos.sort((a, b) => Number(a.id) - Number(b.id));
+    _grelhaOrdenada = populares.concat(antigos, outros, adultos);
     _grelhaDe = allGames;
   }
   if (gridGenre === 'All') return _grelhaOrdenada;
@@ -808,6 +824,7 @@ function applyGrid() {
 
 function setGridGenre(gname) {
   gridGenre = gname;
+  _naGrelha = 0;
   buildGridTabs();
   applyGrid();
 }
@@ -1061,26 +1078,28 @@ function renderShowcase(){
 function renderCategories(){
   const el = document.getElementById('ls-tiles'); if (!el) return;
   const contagem = _derivadosDoCatalogo().contagemGeneros;
-  el.innerHTML = _topGenres.slice(0, 10).map(name => {
+  // Duas capas por categoria, sem repetir jogos. As que têm menos jogos
+  // conhecidos escolhem primeiro.
+  const conhecidos = _byIds([...new Set(GRID_POPULAR_GAMES.concat(FEATURED_GAMES, AWARD_WINNERS, NEW_RELEASES))]);
+  const nomes = _topGenres.slice(0, 10), capas = {}, usados = new Set();
+  const doGenero = n => conhecidos.filter(g => (g.genres || []).includes(n));
+  nomes.slice().sort((a, b) => doGenero(a).length - doGenero(b).length).forEach(n => {
+    capas[n] = doGenero(n).filter(g => !usados.has(g.id)).slice(0, 2);
+    // Sem conhecidos que cheguem, os mais antigos da categoria.
+    if (capas[n].length < 2) {
+      const resto = allGames.filter(g => Number(g.id) < 500000 && (g.genres || []).includes(n) && !usados.has(g.id) && !capas[n].includes(g));
+      capas[n] = capas[n].concat(resto.sort((a, b) => Number(a.id) - Number(b.id))).slice(0, 2);
+    }
+    capas[n].forEach(g => usados.add(g.id));
+  });
+  el.innerHTML = nomes.map(name => {
     const count = contagem[name] || 0;
     return `<button type="button" class="ls-tile" data-g="${escA(name)}" onclick="setGridGenre(this.dataset.g);_scrollGrid()">
       <span class="ls-tile-body"><span class="ls-tile-name">${esc(name)}</span><span class="ls-tile-count">${count.toLocaleString((window.LudusI18n?.locale||'en-GB'))} jogos</span></span>
+      <span class="ls-tile-capas" aria-hidden="true">${capas[name].map(g => `<span ${_dataAttrs(g)}><span class="cover-wrap"></span></span>`).join('')}</span>
     </button>`;
   }).join('');
-}
-function renderCollections(){
-  const el = document.getElementById('ls-collections'); if (!el) return;
-  const defs = [
-    ['Ação intensa','Adrenalina pura','Action'],
-    ['Mundos de RPG','Aventuras épicas','RPG'],
-    ['Horror & scares','Do not look back','Horror'],
-    ['Para relaxar','Casual e tranquilo','Casual'],
-  ];
-  el.innerHTML = defs.map(([name,desc,genre]) =>
-    `<div class="ls-collection" data-g="${escA(genre)}" onclick="setGridGenre(this.dataset.g);_scrollGrid()" style="background:${_procCover('col-'+name)}">
-      <div class="ls-collection-shade"></div>
-      <div class="ls-collection-body"><span class="ls-collection-kicker">Collection</span><span class="ls-collection-name">${esc(name)}</span><span class="ls-collection-desc">${esc(desc)}</span></div>
-    </div>`).join('');
+  _initCardCovers(el);
 }
 function renderRetro(){
   const el = document.getElementById('ls-retro-row'); if (!el) return;
@@ -1096,7 +1115,8 @@ function renderRetro(){
 function renderDiscover(){
   const el = document.getElementById('ls-discover'); if (!el || !allGames.length) return;
   if (!allGames.length) { el.replaceChildren(); return; }
-  const g = allGames[_rndIdx % allGames.length];
+  const sorteio = _sorteio();
+  const g = sorteio[_rndIdx % sorteio.length];
   el.innerHTML = `
     <div class="ls-discover-visual" ${_dataAttrs(g,'land')} data-arg0="${esc(g.id)}" onclick="openDetail(this.dataset.arg0)">
       <div class="cover-wrap" data-initial="${_initial(g)}"></div>
@@ -1110,7 +1130,25 @@ function renderDiscover(){
     </div>`;
   _initCardCovers(el);
 }
-function pickRandom(){ _rndIdx = Math.floor(Math.random() * Math.max(allGames.length, 1)); renderDiscover(); }
+// De onde sai o jogo ao calhas: os mais conhecidos e premiados. Do catálogo
+// inteiro saía quase sempre um jogo de que ninguém ouviu falar.
+let _sorteioDe = null, _sorteioLista = [];
+function _sorteio(){
+  if (_sorteioDe !== allGames) {
+    _sorteioDe = allGames;
+    _sorteioLista = _byIds([...new Set(FEATURED_GAMES.concat(AWARD_WINNERS, GRID_POPULAR_GAMES))]);
+    if (_sorteioLista.length < 10) _sorteioLista = allGames;
+  }
+  return _sorteioLista;
+}
+function pickRandom(){
+  const lista = _sorteio();
+  if (!lista.length) return;
+  const antes = _rndIdx % lista.length;
+  do { _rndIdx = Math.floor(Math.random() * lista.length); } while (lista.length > 1 && _rndIdx === antes);
+  const passar = Array.from({length: 8}, () => lista[Math.floor(Math.random() * lista.length)].name || '');
+  if (window.LojaViva) LojaViva.rodar(passar, renderDiscover); else renderDiscover();
+}
 
 function _computeTopGenres(){
   const counts = _derivadosDoCatalogo().contagemGeneros;
@@ -1120,7 +1158,8 @@ function renderStore(){
   _computeTopGenres();
   buildFeatTabs(); buildGridTabs();
   renderFeatured(); renderShowcase(); renderCategories();
-  renderNew(); renderCollections(); renderLight(); renderFree(); renderRetro(); renderDiscover();
+  renderNew(); renderLight(); renderFree(); renderRetro(); renderDiscover();
+  if (window.LojaViva) LojaViva.desenhar();
   applyGrid();
   const tot = document.getElementById('ls-status-total'); if (tot) tot.textContent = allGames.length;
   // De volta de um jogo aberto nos resultados: reabre a mesma pesquisa.
@@ -1133,7 +1172,8 @@ function renderStore(){
 
 function renderAllGames(list) {
   list = list || filteredGames || allGames;
-  const show = list.slice(0, MAX_CARDS);
+  const show = list.slice(0, Math.max(MAX_CARDS, Math.min(_naGrelha, 1200)));
+  _naGrelha = show.length;
   const cnt = document.getElementById('ls-grid-count');
   const results = document.getElementById('status-results');
   const empty = document.getElementById('ls-grid-empty');
@@ -1143,6 +1183,7 @@ function renderAllGames(list) {
   const grid = document.getElementById('ls-grid');
   if (!grid) return;
 
+  _botaoDaGrelha(list);
   if (!list.length) {
     grid.innerHTML = '';
     if (empty) empty.classList.remove('ls-hidden');
@@ -1154,6 +1195,25 @@ function renderAllGames(list) {
   _initCardCovers(grid);
   _applyCachedBadges(grid);
   _queueSourceBatch(show);
+}
+
+function _botaoDaGrelha(list) {
+  const mais = document.getElementById('ls-grid-mais');
+  if (mais) mais.hidden = _naGrelha >= list.length || _naGrelha < GRELHA_SOZINHA_ATE;
+}
+
+// Acrescenta o lote seguinte sem mexer no que já está desenhado.
+function mostrarMaisJogos(sozinho) {
+  const grid = document.getElementById('ls-grid'), list = filteredGames;
+  if (!grid || !list.length || !grid.children.length || _naGrelha >= list.length) return;
+  if (sozinho === true && _naGrelha >= GRELHA_SOZINHA_ATE) return;
+  const lote = list.slice(_naGrelha, _naGrelha + MAX_CARDS);
+  grid.insertAdjacentHTML('beforeend', lote.map(g => lsCard(g, 'genre')).join(''));
+  _naGrelha += lote.length;
+  _initCardCovers(grid);
+  _applyCachedBadges(grid);
+  _queueSourceBatch(lote);
+  _botaoDaGrelha(list);
 }
 
 function _cardImgFallback(id, name) {
@@ -1310,7 +1370,7 @@ function _loadCardCoverEl(card) {
   // servida da cache de disco nas visitas seguintes). O proxy local só entra
   // se o CDN não tiver o ficheiro.
   if (window.LudusImg) {
-    LudusImg.resolve(id, { shape: land ? 'hero' : 'portrait', name })
+    LudusImg.resolve(id, { shape: land ? 'hero' : 'cartao', name })
       .then(r => {
         // Marca-a antes de pintar: a reprova das capas consulta esta lista
         // para nao trocar por baixo uma imagem que ja apareceu -- trocar so
@@ -1360,7 +1420,7 @@ function _initCardCovers(container) {
       if (!id || !/^\d+$/.test(id)) return;
       (card.dataset.shape === 'land' ? deitados : emPe).push(id);
     });
-    if (emPe.length) LudusImg.aquecer(emPe, 'portrait');
+    if (emPe.length) LudusImg.aquecer(emPe, 'cartao');
     if (deitados.length) LudusImg.aquecer(deitados, 'landscape');
   }
 
@@ -1448,8 +1508,14 @@ async function _storeAction(ev, url, failMsg) {
   if (btn) btn.disabled = false;
 }
 
-function storeLaunchGame(ev, id) {
-  return _storeAction(ev, '/api/games/launch/' + encodeURIComponent(id), 'Could not launch the game.');
+async function storeLaunchGame(ev, id) {
+  ev.preventDefault();
+  ev.stopPropagation();
+  const btn = ev.currentTarget;
+  const nome = btn.closest('.ls-card')?.querySelector('.ls-card-title')?.textContent || '';
+  btn.disabled = true;
+  await LudusLocalizar.jogar(id, nome);
+  btn.disabled = false;
 }
 
 function storeOpenFolder(ev, id) {
@@ -1584,27 +1650,6 @@ function _renderDetailSidebarDl(list) {
   }).join('');
 }
 
-function _animLoop(now) {
-  let anyActive = false;
-  for (const [id, s] of Object.entries(_dlState)) {
-    if (!['downloading','starting'].includes(s.status)) continue;
-    if (s.serverPct >= 100) { s.displayPct = 100; continue; }
-    anyActive = true;
-    const elapsed = now - (s.lastTick || now);
-    s.lastTick = now;
-    const speed = s.speed || 0;
-    const remaining = s.remaining || 0;
-    if (remaining > 0 && speed > 0) {
-      const delta = (elapsed / 1000) * (speed / remaining) * 0.3;
-      s.displayPct = Math.min(s.serverPct, (s.displayPct||0) + delta * 100);
-    }
-    const bar = document.querySelector(`.dl-item[data-dl-id="${id}"] .prog-bar`);
-    if (bar) bar.style.width = (s.displayPct||0).toFixed(1) + '%';
-  }
-  if (anyActive) _dlAnimFrame = requestAnimationFrame(_animLoop);
-  else _dlAnimFrame = null;
-}
-
 async function pollDownloads() {
   if (_dlPollInFlight) return;
   _dlPollInFlight = true;
@@ -1614,8 +1659,11 @@ async function pollDownloads() {
     const dlListEl = document.getElementById('dl-list');
     const dlEmptyEl = document.getElementById('dl-empty');
     if (!dlListEl) { _dlPollInFlight = false; return; }
+    const activeIds = new Set(list.map(d=>String(d.id)));
+    for (const id of Object.keys(_dlState)) if(!activeIds.has(id)) delete _dlState[id];
     if (!list.length) {
-      dlListEl.innerHTML = '';
+      if (dlListEl.childElementCount) dlListEl.replaceChildren();
+      _dlNavBadgeUpdate();
       if (dlEmptyEl) dlEmptyEl.style.display = '';
       startDlPolling(false);
       _dlPollInFlight = false;
@@ -1624,13 +1672,8 @@ async function pollDownloads() {
     if (dlEmptyEl) dlEmptyEl.style.display = 'none';
     const hasActive = list.some(d => ['downloading','starting'].includes(d.status));
     startDlPolling(hasActive);
-    list.forEach(d => {
-      const prev = _dlState[d.id] || {};
-      const pct = d.percent ?? d.progress ?? 0;
-      _dlState[d.id] = { ...d, serverPct: pct, displayPct: prev.displayPct||pct, lastTick: prev.lastTick||performance.now() };
-    });
-    if (hasActive && !_dlAnimFrame) _dlAnimFrame = requestAnimationFrame(_animLoop);
-
+    // A transição da barra é feita pelo CSS. Não há trabalho a cada frame.
+    for(const d of list) _dlState[d.id] = d;
     list.forEach(d => {
       const statusClass = d.status || 'unknown';
       const pct = d.percent ?? d.progress ?? 0;
@@ -1691,13 +1734,13 @@ async function pollDownloads() {
       }
       card.className = `dl-item ${statusClass}`;
       const headHtml = `<div class="dl-item-head">
-        <div><div class="dl-game-name">${esc(d.gameName||'Desconhecido')}</div><div class="dl-source-lbl">${esc(d.source||'—')}</div></div>
+        <div><div class="dl-game-name">${esc(d.gameName||d.game||'Desconhecido')}</div><div class="dl-source-lbl">${esc(d.source||'—')}</div></div>
         <span class="dl-badge ${statusClass}">${badge}</span>
       </div>`;
-      card.innerHTML = headHtml + progHtml + speedEta + dirInfo + `<div class="dl-actions" data-acts="">${acts}</div>`;
+      const markup = headHtml + progHtml + speedEta + dirInfo + `<div class="dl-actions" data-acts="">${acts}</div>`;
+      if(card._markup !== markup){card.innerHTML=markup;card._markup=markup;}
     });
 
-    const activeIds = new Set(list.map(d=>String(d.id)));
     dlListEl.querySelectorAll('.dl-item').forEach(el => {
       if (!activeIds.has(el.dataset.dlId)) el.remove();
     });

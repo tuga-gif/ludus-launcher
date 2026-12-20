@@ -1,0 +1,116 @@
+/* A loja enquanto se desce.
+ *
+ * O movimento está ligado ao scroll (`animation-timeline`): não há
+ * temporizadores, não gasta nada com a página parada, e anda para trás quando
+ * se sobe. Só existe com `.loja-viva` no <html>, que o js/loja_viva.js põe
+ * quando a pessoa quer animações; sem ela, está tudo à vista e quieto. */
+
+/* ── Prateleiras: as capas levantam-se, uma a seguir à outra ── */
+.loja-viva .ls-row-shell{view-timeline:--prateleira block;}
+.loja-viva .ls-row-shell .ls-row{perspective:1100px;perspective-origin:50% 0;}
+@keyframes capa-levanta{
+  from{rotate:x -62deg;translate:0 46px;opacity:.15;}
+  to{rotate:x 0deg;translate:0 0;opacity:1;}
+}
+.loja-viva .ls-row-shell .ls-row>:is(.ls-card,.ls-retro-card){
+  transform-origin:50% 100%;
+  animation:capa-levanta linear backwards;
+  animation-timeline:--prateleira;
+  animation-range:entry calc(4% + var(--i,7)*5%) entry calc(62% + var(--i,7)*5%);
+}
+.ls-row>:nth-child(1){--i:0}.ls-row>:nth-child(2){--i:1}.ls-row>:nth-child(3){--i:2}
+.ls-row>:nth-child(4){--i:3}.ls-row>:nth-child(5){--i:4}.ls-row>:nth-child(6){--i:5}.ls-row>:nth-child(7){--i:6}
+
+/* ── O hero afasta-se quando a loja lhe passa por cima ── */
+@keyframes hero-afasta{to{translate:0 22%;scale:1.08;opacity:.35;}}
+@keyframes hero-texto{to{translate:0 90px;opacity:0;}}
+.loja-viva #ls-main-hero{view-timeline:--hero block;}
+.loja-viva #ls-main-hero .ls-hero-bg{animation:hero-afasta linear forwards;animation-timeline:--hero;animation-range:exit 0% exit 100%;}
+.loja-viva #ls-main-hero .ls-hero-body{animation:hero-texto linear forwards;animation-timeline:--hero;animation-range:exit 10% exit 85%;}
+
+/* ── Os cartazes largos têm profundidade ── */
+@keyframes cartaz-corre{from{translate:0 -7%;}to{translate:0 7%;}}
+.loja-viva :is(.ls-gta6-banner,.ls-gamebase-banner,.ls-discover-visual,.ls-show-big){view-timeline:--cartaz block;}
+.loja-viva :is(.ls-gta6-banner img,.ls-gamebase-art,.ls-discover-visual .cover-wrap,.ls-show-big .cover-wrap){
+  animation:cartaz-corre linear both;animation-timeline:--cartaz;animation-range:cover;}
+.loja-viva :is(.ls-discover-visual,.ls-show-big) .cover-wrap{inset:-8% 0;}
+
+/* ── Categorias: as capas saem da gaveta ── */
+.ls-tile{height:128px;}
+.ls-tile-body{z-index:2;max-width:62%;}
+.ls-tile-capas{position:absolute;right:14px;bottom:-20px;width:118px;height:132px;pointer-events:none;}
+.ls-tile-capas .cover-wrap{position:absolute;bottom:0;right:26px;width:76px;height:114px;border-radius:3px;overflow:hidden;
+  background:var(--sl-bg-card) center/cover no-repeat;box-shadow:var(--sl-shadow-sm);transform-origin:50% 120%;
+  transition:rotate .35s var(--sl-curve),translate .35s var(--sl-curve);}
+.ls-tile-capas>:nth-child(1) .cover-wrap{rotate:-9deg;}
+.ls-tile-capas>:nth-child(2) .cover-wrap{rotate:7deg;}
+.ls-tile:hover .ls-tile-capas>:nth-child(1) .cover-wrap{rotate:-15deg;translate:-8px -12px;}
+.ls-tile:hover .ls-tile-capas>:nth-child(2) .cover-wrap{rotate:12deg;translate:8px -12px;}
+@keyframes gaveta-abre{from{translate:0 100%;}to{translate:0 0;}}
+.loja-viva .ls-tile{view-timeline:--gaveta block;}
+.loja-viva .ls-tile-capas{animation:gaveta-abre linear backwards;animation-timeline:--gaveta;animation-range:entry 40% cover 32%;}
+@media(prefers-reduced-motion:reduce){.ls-tile-capas .cover-wrap{transition:none;}}
+
+/* ── Quanto tempo tens? ── */
+.ls-tempo-frase{margin:0;max-width:60ch;color:var(--sl-fg-2);font-size:14.5px;line-height:1.5;}
+.ls-tempo-cabeca{display:grid;gap:8px;}
+#ls-tempo-section .ls-tabs{flex-wrap:wrap;}
+.ls-vistos-limpar{padding:6px 10px;border:0;background:none;color:var(--sl-fg-2);font:600 12.5px var(--sl-type-body);
+  cursor:pointer;text-decoration:underline;text-underline-offset:3px;}
+.ls-vistos-limpar:hover{color:var(--sl-fg);}
+.ls-vistos-limpar:focus-visible{outline:2px solid var(--sl-accent-text);outline-offset:2px;}
+.ls-section[hidden],.ls-palco[hidden]{display:none;}
+
+/* ── O palco ── */
+.ls-palco{flex:0 0 auto;margin:0 -40px;}
+.palco-ecra{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:0 40px;}
+.palco-cena{position:relative;isolation:isolate;min-height:320px;overflow:hidden;display:flex;align-items:flex-end;background:var(--sl-bg-raise);}
+.palco-arte{position:absolute;inset:0;background:center 25%/cover no-repeat;}
+.palco-cena::after{content:"";position:absolute;inset:0;background:linear-gradient(78deg,rgba(0,0,0,.86) 0%,rgba(0,0,0,.5) 34%,transparent 66%);}
+.palco-texto{position:relative;z-index:1;display:grid;gap:14px;max-width:620px;padding:34px 40px;color:var(--sl-on-media);}
+.palco-texto h3{margin:0;color:var(--sl-on-media);text-wrap:balance;}
+.palco-texto p{margin:0;max-width:44ch;font-size:17px;line-height:1.5;color:color-mix(in srgb,var(--sl-on-media) 88%,transparent);}
+.palco-marcas{display:none;}
+
+.loja-viva .ls-palco{height:calc((100vh - 146px)*(1 + (var(--cenas) - 1)*.8));view-timeline:--palco block;}
+.loja-viva .palco-ecra{position:sticky;top:56px;display:block;height:calc(100vh - 146px);padding:0;overflow:hidden;}
+.loja-viva .palco-cena{position:absolute;inset:0;min-height:0;
+  --passo:calc(100%/(var(--cenas) - 1));
+  --de:calc((var(--n) - 1)*var(--passo) + 5%);--ate:calc(var(--n)*var(--passo) - 5%);}
+.loja-viva .palco-texto{padding:0 64px 84px;}
+.loja-viva .palco-texto h3{font-size:clamp(36px,5.2vw,68px);line-height:1.02;letter-spacing:-.025em;}
+@keyframes palco-corta{
+  from{clip-path:polygon(100% 0,100% 0,100% 100%,118% 100%);}
+  to{clip-path:polygon(-18% 0,100% 0,100% 100%,0 100%);}
+}
+@keyframes palco-arte{from{translate:16% 0;scale:1.14;}to{translate:0 0;scale:1;}}
+@keyframes palco-texto{from{translate:120px 0;opacity:0;}to{translate:0 0;opacity:1;}}
+.loja-viva .palco-cena:not([data-cena="0"]){animation:palco-corta linear both;animation-timeline:--palco;animation-range:contain var(--de) contain var(--ate);}
+.loja-viva .palco-cena:not([data-cena="0"]) .palco-arte{animation:palco-arte linear both;animation-timeline:--palco;animation-range:contain var(--de) contain var(--ate);}
+.loja-viva .palco-cena:not([data-cena="0"]) .palco-texto{animation:palco-texto linear both;animation-timeline:--palco;animation-range:contain calc(var(--de) + 14%) contain var(--ate);}
+.loja-viva .palco-marcas{position:absolute;z-index:3;left:64px;bottom:40px;display:flex;gap:8px;}
+.loja-viva .palco-marcas i{position:relative;width:44px;height:3px;overflow:hidden;background:color-mix(in srgb,var(--sl-on-media) 30%,transparent);
+  --passo:calc(100%/(var(--cenas) - 1));}
+.loja-viva .palco-marcas i::after{content:"";position:absolute;inset:0;background:var(--sl-on-media);}
+@keyframes marca-enche{from{translate:-100% 0;}to{translate:0 0;}}
+.loja-viva .palco-marcas i:not(:first-child)::after{animation:marca-enche linear both;animation-timeline:--palco;
+  animation-range:contain calc((var(--n) - 1)*var(--passo) + 5%) contain calc(var(--n)*var(--passo) - 5%);}
+
+/* ── A grelha que não acaba ── */
+.ls-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:22px 14px;}
+.ls-grid .ls-card{flex:none;width:auto;content-visibility:auto;contain-intrinsic-size:auto 290px;}
+.ls-grid .ls-cardbadge-genre,.ls-grid .ls-cardbadge-size{display:none;}
+@keyframes ficha-entra{from{translate:0 34px;opacity:0;}}
+.loja-viva .ls-grid .ls-card{animation:ficha-entra linear backwards;animation-timeline:view(block);animation-range:entry 0% entry 80%;}
+.ls-grid-fim{display:flex;justify-content:center;min-height:44px;padding-top:10px;}
+.ls-grid-fim button[hidden]{display:none;}
+
+/* ── Surpreende-me ── */
+.a-rodar .ls-discover-cap-title{filter:blur(1.2px);}
+.a-rodar .ls-discover-cap-meta{visibility:hidden;}
+
+@media(max-width:900px){
+  .palco-ecra{grid-template-columns:1fr;}
+  .loja-viva .palco-texto{padding:0 32px 72px;}
+  .loja-viva .palco-marcas{left:32px;}
+}

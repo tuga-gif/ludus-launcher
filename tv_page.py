@@ -113,6 +113,7 @@ TV_HTML = r'''<!DOCTYPE html>
   <script src="/js/tv_comando.js"></script>
   <script src="/js/tv_foco.js"></script>
   <script src="/js/tv_dados.js"></script>
+  <script src="/js/emulador_instalar.js"></script>
   <script src="/js/tv_page.js"></script>
   <script src="/js/tv_jogo.js"></script>
   <script src="/js/tv_transferencias.js"></script>

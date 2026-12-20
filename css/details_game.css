@@ -333,7 +333,7 @@ html,body {
 .back-btn:hover { background:color-mix(in srgb,var(--sl-fg) 12%,transparent); transform:translateX(-3px); }
 
 .discord-btn { color:var(--sl-fg); }
-.discord-btn:hover { background:var(--sl-fg); color:#000; }
+.discord-btn:hover { background:var(--sl-fg); color:var(--sl-bg); }
 
 .badge-sources-nav {
   font-size:11px; font-weight:700;
@@ -441,13 +441,13 @@ html,body {
 
 .btn-download-hero {
   display:inline-flex; align-items:center; gap:10px;
-  background:var(--sl-fg); color:#0a0a0b;
+  background:var(--sl-fg); color:var(--sl-bg);
   border:none; border-radius:13px;
   padding:15px 34px;
   font-size:15px; font-weight:800; letter-spacing:0.2px;
   cursor:pointer; transition:all var(--anim);
 }
-.btn-download-hero:hover { transform:translateY(-2px); background:#f0f0f0; box-shadow:0 10px 28px rgba(255,255,255,0.16); }
+.btn-download-hero:hover { transform:translateY(-2px); background:color-mix(in srgb,var(--sl-fg) 92%,var(--sl-bg)); box-shadow:0 10px 28px rgba(255,255,255,0.16); }
 .btn-download-hero.active {
   background:color-mix(in srgb,var(--sl-bg) 72%,transparent); color:var(--text-main);
   border:1px solid rgba(255,255,255,0.15);
@@ -888,7 +888,7 @@ html,body {
   background:color-mix(in srgb,var(--sl-fg) 7%,transparent); color:color-mix(in srgb,var(--sl-fg) 70%,transparent);
   white-space:nowrap; flex-shrink:0;
 }
-.btn-dl.primary { background:var(--sl-fg); color:#000; border-color:var(--sl-fg); }
+.btn-dl.primary { background:var(--sl-fg); color:var(--sl-bg); border-color:var(--sl-fg); }
 .btn-dl.primary:hover { background:#e8e8e8; border-color:var(--sl-fg); }
 .btn-dl.secondary:hover { background:color-mix(in srgb,var(--sl-fg) 12%,transparent); color:var(--sl-fg); border-color:color-mix(in srgb,var(--sl-fg) 25%,transparent); }
 .btn-dl.external { opacity:.5; }
@@ -929,6 +929,7 @@ html,body {
 .dl-error-msg { font-size:10px; color:var(--red); line-height:1.5; }
 .dl-dir-wrap { padding:10px 14px; border-top:1px solid var(--border); display:flex; gap:6px; flex-shrink:0; }
 .dl-dir-input { flex:1; padding:7px 10px; background:color-mix(in srgb,var(--sl-fg) 4%,transparent); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text-2); font-family:var(--font); font-size:11px; outline:none; transition:border-color .15s; }
+.dl-dir-input { min-width:0; }
 .dl-dir-input:focus { border-color:var(--sl-fg); }
 .dl-dir-btn { padding:7px 12px; border-radius:var(--radius-sm); background:color-mix(in srgb,var(--sl-fg) 6%,transparent); border:1px solid var(--border); color:var(--text-muted); font-size:11px; font-weight:500; cursor:pointer; transition:all .14s; white-space:nowrap; }
 .dl-dir-btn:hover { background:color-mix(in srgb,var(--sl-fg) 10%,transparent); color:var(--text-2); border-color:var(--border-2); }
@@ -1561,6 +1562,13 @@ body:has(.pagina-continua){ overflow-x:clip; overflow-y:visible; }
 .estado-icone::before{ content:''; width:10px; height:10px; border-radius:50%; background:currentColor; }
 .estado-texto{ display:flex; flex-direction:column; gap:1px; line-height:1.3; }
 .estado-texto strong{ font-size:13.5px; font-weight:700; color:var(--sl-fg); }
+.estado-accoes{ display:flex; gap:8px; margin-left:14px; }
+.estado-accoes button{ padding:8px 14px; border-radius:6px; border:1px solid var(--sl-line-h); background:transparent; color:var(--sl-fg); font:600 12.5px var(--sl-type-body); cursor:pointer; white-space:nowrap; }
+.estado-accoes button:hover{ background:var(--sl-surface-h); }
+.estado-accoes button:focus-visible{ outline:2px solid var(--sl-accent-text); outline-offset:2px; }
+.estado-accoes #estado-jogar{ background:var(--sl-accent); border-color:var(--sl-accent); color:var(--sl-on-accent); }
+.estado-accoes [hidden]{ display:none; }
+@media(max-width:640px){ .estado-jogo{ flex-wrap:wrap; } .estado-accoes{ margin-left:40px; } }
 .estado-texto span{ font-size:12px; color:color-mix(in srgb,var(--sl-fg) 62%,transparent); }
 .estado-jogo[data-estado="pronto"]{ color:#4ade80; border-color:rgba(74,222,128,.28); }
 .estado-jogo[data-estado="pronto"] .estado-icone{ background:rgba(74,222,128,.14); }

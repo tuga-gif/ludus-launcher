@@ -83,19 +83,30 @@ _A_SALTAR = {
 }
 
 
-def procurar_pastas(nome_do_jogo, raizes=None):
+def procurar_pastas(nome_do_jogo, raizes=None, cache=None):
     """Pastas candidatas a conter os saves deste jogo, sem repetidos."""
     chave = chave_do_jogo(nome_do_jogo)
     if not chave:
         return []
+    def diretorios(pasta):
+        if cache is not None and pasta in cache:
+            return cache[pasta]
+        try:
+            with os.scandir(pasta) as entradas:
+                resultado = [e for e in entradas if e.is_dir(follow_symlinks=False)
+                             and not getattr(e, "is_junction", lambda: False)()]
+        except OSError:
+            resultado = []
+        if cache is not None:
+            cache[pasta] = resultado
+        return resultado
+
     achadas = []
     for raiz in (raizes if raizes is not None else raizes_de_procura()):
         if not raiz or not os.path.isdir(raiz):
             continue
         try:
-            for entrada in os.scandir(raiz):
-                if not entrada.is_dir():
-                    continue
+            for entrada in diretorios(raiz):
                 if entrada.name.lower() in _A_SALTAR:
                     continue
                 if parece_o_jogo(entrada.name, chave):
@@ -104,8 +115,8 @@ def procurar_pastas(nome_do_jogo, raizes=None):
                 # Um nível abaixo: muitos jogos guardam em
                 # <Editora>/<Jogo>, e o primeiro nível é a editora.
                 try:
-                    for sub in os.scandir(entrada.path):
-                        if sub.is_dir() and parece_o_jogo(sub.name, chave):
+                    for sub in diretorios(entrada.path):
+                        if parece_o_jogo(sub.name, chave):
                             achadas.append(sub.path)
                 except (PermissionError, OSError):
                     pass

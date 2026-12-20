@@ -11,6 +11,7 @@ BIBLIOTECA_HTML = r"""<!DOCTYPE html>
 <link rel="stylesheet" href="/css/biblioteca_consolas.css">
 <link rel="stylesheet" href="/css/store-ui.css"><link rel="stylesheet" href="/css/consola.css">
 <link rel="stylesheet" href="/css/novidades.css">
+<link rel="stylesheet" href="/css/localizar_jogo.css">
 </head>
 <body>
 <div id="root">
@@ -61,6 +62,7 @@ BIBLIOTECA_HTML = r"""<!DOCTYPE html>
       </div>
       <div id="sb-lists"></div>
       <div id="sb-list"></div>
+      <button id="sb-import-disco" onclick="document.getElementById('jogos-disco').showModal()">Importar do disco</button>
       <button id="sb-import-steam" onclick="importSteamLibrary(this)" title="Import games installed through Steam and Epic Games">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>
         Import from Steam and Epic
@@ -184,6 +186,7 @@ BIBLIOTECA_HTML = r"""<!DOCTYPE html>
             <div id="dp-more-menu">
               <button class="dp-menu-item" id="mi-store" onclick="openGameStore()">View in store</button>
               <button class="dp-menu-item" id="mi-folder" onclick="openGameFolder()">Browse files</button>
+              <button class="dp-menu-item" id="mi-locate" onclick="localizarJogo()">Choose game file or folder…</button>
               <button class="dp-menu-item" id="mi-lists" onclick="openListPicker(event)">Add to list…</button>
               <button class="dp-menu-item" id="mi-hide" onclick="toggleHidden()">Hide</button>
               <div class="dp-menu-sep"></div>
@@ -341,6 +344,10 @@ BIBLIOTECA_HTML = r"""<!DOCTYPE html>
           <button class="li-engine-back" onclick="clearInstallChoice()">Change source</button>
         </div>
         <div class="li-engine-opts" id="li-engine-opts"></div>
+        <div class="li-destino">
+          <input id="li-dir" aria-label="Pasta de destino" placeholder="Pasta de destino" translate="no">
+          <button type="button" class="li-engine-back" onclick="escolherDestino()">Pasta</button>
+        </div>
         <button class="li-engine-go" id="li-engine-go" onclick="confirmInstall()">Start download</button>
       </div>
     </div>
@@ -363,7 +370,7 @@ BIBLIOTECA_HTML = r"""<!DOCTYPE html>
 </div>
 
 
-<!-- ── Novidades da 2.0 ────────────────────────────────────────────────────
+<!-- ── Novidades da 2.1 ────────────────────────────────────────────────────
      Um tour pelas novidades, um capítulo por ecrã: à esquerda um palco com
      uma demonstração em que se pode mexer, à direita o texto. Aparece uma vez
      por computador (a marca vive no localStorage, não na conta). Quem o
@@ -375,19 +382,19 @@ BIBLIOTECA_HTML = r"""<!DOCTYPE html>
 
     <div class="rc-slides" aria-live="polite">
 
-      <!-- 0 · Entrada: o 1.9 roda até ao 2.0 -->
-      <section class="rc-slide rc-slide-hero is-on" data-capitulo="Ludus 2.0">
+      <!-- 0 · Entrada: o 2.0 roda até ao 2.1 -->
+      <section class="rc-slide rc-slide-hero is-on" data-capitulo="Ludus 2.1">
         <div class="rc-palco rc-palco-hero" aria-hidden="true">
           <div class="rc-halo"></div>
           <img class="rc-logo" src="/img/logo_ludus.png" alt="">
           <div class="rc-odo" translate="no">
-            <span class="rc-roda"><span>1</span><span>2</span></span><span class="rc-ponto">.</span><span class="rc-roda"><span>9</span><span>0</span></span>
+            <span class="rc-roda"><span>2</span><span>2</span></span><span class="rc-ponto">.</span><span class="rc-roda"><span>0</span><span>1</span></span>
           </div>
           <div class="rc-faiscas"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         </div>
         <div class="rc-texto">
-          <h1 id="upd-title" class="rc-titulo">Welcome to Ludus 2.0</h1>
-          <p class="rc-lead">Ludus now brings your friends along: voice calls, rankings with levels, notifications and a Community you can open on the TV.</p>
+          <h1 id="upd-title" class="rc-titulo">Welcome to Ludus 2.1</h1>
+          <p class="rc-lead">Cloud saves find games automatically. Browse your ROMs, import games from disk and choose where to install them.</p>
           <div class="rc-acoes">
             <button type="button" class="rc-btn rc-btn-forte" data-rc="seguinte">Show me what's new</button>
             <button type="button" class="rc-btn rc-btn-leve" onclick="fecharNovidades()">Skip</button>
@@ -574,7 +581,7 @@ BIBLIOTECA_HTML = r"""<!DOCTYPE html>
         </div>
         <div class="rc-texto">
           <h2 class="rc-titulo">You're all set</h2>
-          <p class="rc-lead">That's Ludus 2.0. Thanks for playing with us.</p>
+          <p class="rc-lead">That's Ludus 2.1. Thanks for playing with us.</p>
           <div class="rc-acoes">
             <button type="button" class="rc-btn rc-btn-forte" onclick="fecharNovidades()">Let's play</button>
           </div>
@@ -591,10 +598,28 @@ BIBLIOTECA_HTML = r"""<!DOCTYPE html>
   </div>
 </div>
 
+<dialog id="jogos-disco" aria-labelledby="disco-titulo">
+  <h2 id="disco-titulo">Importar do disco</h2>
+  <p>Escolhe a pasta que contém os jogos ou um executável. Os ficheiros ficam onde estão.</p>
+  <div class="disco-opcoes">
+    <button type="button" id="disco-pasta">Pasta com jogos</button>
+    <button type="button" id="disco-exe">Selecionar .exe</button>
+  </div>
+  <p id="disco-estado" role="status"></p>
+  <div id="disco-lista"></div>
+  <div class="disco-opcoes disco-fim">
+    <button type="button" id="disco-fechar">Fechar</button>
+    <button type="button" id="disco-confirmar" disabled>Importar selecionados</button>
+  </div>
+</dialog>
+<script src="/js/importar_disco.js" defer></script>
 <script src="/js/novidades.js" defer></script>
 
 <script src="/js/ludus_img.js" defer></script>
 <script src="/js/manifest_estado.js" defer></script>
+<script src="/js/localizar_jogo.js" defer></script>
+<script src="/js/transferencias.js" defer></script>
+<script src="/js/sementes.js" defer></script>
 <script src="/js/biblioteca_page.js" defer></script>
 <script src="/js/emulador_instalar.js" defer></script>
 <script src="/js/biblioteca_consolas.js" defer></script>

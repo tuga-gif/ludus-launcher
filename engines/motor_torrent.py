@@ -106,6 +106,9 @@ def definicoes_da_sessao(lt, limite_bps=0, porta=47800):
         # parar de pedir à rede. 1 MB por omissão: acima de ~50 MB/s o disco
         # passa a ser o travão, mesmo num SSD.
         "max_queued_disk_bytes":    64 * 1024 * 1024,
+        # Agrupa blocos próximos para reduzir saltos da cabeça de leitura
+        # em discos mecânicos. Mantém a seleção por raridade do libtorrent.
+        "piece_extent_affinity":    True,
         # No fim, pede os últimos pedaços a mais do que um par em vez de ficar
         # à espera do mais lento -- é o «fim que nunca mais acaba» dos 99%.
         "strict_end_game_mode":     False,
@@ -140,12 +143,16 @@ def adicionar(lt, sessao, magnet, pasta, trackers=()):
     params.flags &= ~(lt.torrent_flags.paused | lt.torrent_flags.auto_managed)
     handle = sessao.add_torrent(params)
     handle.resume()
+    procurar_pares(handle)
+    return handle
+
+
+def procurar_pares(handle):
     for anunciar in ("force_dht_announce", "force_reannounce"):
         try:
             getattr(handle, anunciar)()
         except (AttributeError, RuntimeError):
             pass
-    return handle
 
 
 def estado_de(lt, handle, nome=""):
@@ -224,6 +231,8 @@ class _Motor:
             handle.pause()
         elif cmd == "retomar" and handle is not None:
             handle.resume()
+        elif cmd == "procurar_pares" and handle is not None:
+            procurar_pares(handle)
         elif cmd == "remover":
             self._remover(ident)
         elif cmd == "limite":

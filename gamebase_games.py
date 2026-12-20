@@ -47,12 +47,20 @@ GAMEBASE_GAMES_HTML = r'''<!DOCTYPE html>
 <!-- PAGE -->
 <div class="ls-page" id="ls-page">
 
-  <div class="ls-jumpbar" id="ls-jumpbar">
-    <button class="ls-jump" onclick="jumpTo('top')">Highlights</button>
-    <button class="ls-jump" onclick="jumpTo('rs-consoles')">Consoles</button>
-    <button class="ls-jump" onclick="jumpTo('rs-shelves')">By console</button>
-    <button class="ls-jump" onclick="jumpTo('rs-grid-anchor')">All games</button>
-  </div>
+  <nav class="ls-jumpbar" id="ls-jumpbar" aria-label="GameBase">
+    <button class="ls-jump active" data-mode="home" onclick="setMode('home')">Destaques</button>
+    <button class="ls-jump" data-mode="catalog" onclick="setMode('catalog')">Catálogo</button>
+    <button class="ls-jump" data-mode="local" onclick="setMode('local')">No PC <span id="rs-local-count">0</span></button>
+    <button class="ls-jump" id="rs-import" onclick="importLocal()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 4v16M4 12h16"/></svg>Adicionar ROMs</button>
+  </nav>
+  <div id="rs-notice" hidden role="status"></div>
+  <section class="ls-section" id="rs-local" hidden>
+    <div class="ls-sec-head"><h2 class="ls-sec-title">Minhas ROMs</h2>
+      <div class="ls-spacer"></div><button class="ls-pill" onclick="refreshLocal()">Atualizar</button>
+    </div>
+    <p class="rs-local-desc" id="rs-local-info"></p>
+    <div class="rs-grid" id="rs-local-grid"></div>
+  </section>
 
   <!-- HERO -->
   <div class="ls-hero" id="rs-hero" onclick="heroAction()">
@@ -69,7 +77,7 @@ GAMEBASE_GAMES_HTML = r'''<!DOCTYPE html>
       <div class="ls-hero-tagline" id="rs-hero-tagline">Clássicos de 11 consolas, prontos a jogar no Ludus.</div>
       <div class="ls-hero-btns">
         <button class="ls-btn-primary" onclick="event.stopPropagation();heroAction()">Ver o jogo</button>
-        <button class="ls-btn-ghost" onclick="event.stopPropagation();jumpTo('rs-grid-anchor')">Browse catalogue</button>
+        <button class="ls-btn-ghost" onclick="event.stopPropagation();setMode('catalog')">Browse catalogue</button>
       </div>
     </div>
     <div class="ls-hero-dots" id="rs-hero-dots"></div>
@@ -101,13 +109,14 @@ GAMEBASE_GAMES_HTML = r'''<!DOCTYPE html>
   <div id="rs-shelves"></div>
 
   <!-- GRELHA -->
-  <div class="ls-section" id="rs-grid-anchor">
+  <div class="ls-section" id="rs-grid-anchor" hidden>
     <div class="ls-sec-head">
       <div class="ls-sec-title" id="rs-grid-title">All games</div>
       <span class="rs-count"><span id="rs-grid-count">0</span> resultados</span>
       <div class="ls-spacer"></div>
-      <div class="ls-tabs" id="rs-plat-tabs"></div>
+      <select id="rs-sort" class="ls-pill" aria-label="Ordenar" onchange="fetchGrid(true)"><option value="az">A – Z</option><option value="za">Z – A</option></select>
     </div>
+    <div class="ls-tabs rs-tabs-wrap" id="rs-plat-tabs"></div>
     <div class="ls-tabs rs-tabs-wrap" id="rs-genre-tabs"></div>
     <div class="rs-grid" id="rs-grid"></div>
     <div class="rs-empty ls-hidden" id="rs-grid-empty">
@@ -117,57 +126,7 @@ GAMEBASE_GAMES_HTML = r'''<!DOCTYPE html>
     <div id="rs-more-wrap"></div>
   </div>
 
-  <div class="rs-foot" id="rs-foot">GameBase · Libretro catalogue · downloads via aria2c</div>
-</div>
-
-<!-- MODAL DE DOWNLOAD -->
-<div class="rs-modal" id="rs-modal" onclick="if(event.target===this)closeRomModal()">
-  <div class="rs-modal-card">
-    <div class="rs-modal-head">
-      <div class="rs-modal-cover" id="rs-modal-cover"></div>
-      <div class="rs-modal-headinfo">
-        <div class="rs-modal-plat" id="rs-modal-plat"></div>
-        <div class="rs-modal-title" id="rs-modal-title"></div>
-        <div class="rs-modal-genres" id="rs-modal-genres"></div>
-      </div>
-      <button class="rs-modal-x" onclick="closeRomModal()" title="Close">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
-    </div>
-    <div class="rs-modal-body">
-      <div class="rs-field">
-        <div class="rs-field-lbl">Save to</div>
-        <div class="rs-field-row">
-          <input class="rs-input" id="rs-savedir" readonly>
-          <button class="rs-btn ghost" onclick="chooseSaveDir()">Mudar</button>
-        </div>
-      </div>
-      <div class="rs-field">
-        <div class="rs-field-lbl">Connection</div>
-        <div class="rs-speed">
-          <button class="rs-speed-opt active" data-speed="fast" onclick="pickSpeed('fast',this)">
-            <span class="rs-speed-name">Fast</span>
-            <span class="rs-speed-desc">Direct link, no waiting</span>
-          </button>
-          <button class="rs-speed-opt" data-speed="slow" onclick="pickSpeed('slow',this)">
-            <span class="rs-speed-name">Alternative</span>
-            <span class="rs-speed-desc">Use this if the fast one fails</span>
-          </button>
-        </div>
-      </div>
-      <div class="rs-status" id="rs-status"></div>
-      <div class="rs-prog" id="rs-prog">
-        <div class="rs-prog-top"><span id="rs-prog-phase">A preparar…</span><span id="rs-prog-pct">0%</span></div>
-        <div class="rs-prog-track"><div id="rs-prog-fill"></div></div>
-        <div class="rs-prog-bot"><span id="rs-prog-meta">—</span></div>
-      </div>
-    </div>
-    <div class="rs-modal-foot">
-      <button class="rs-btn ghost" onclick="closeRomModal()">Close</button>
-      <button class="rs-btn ghost" onclick="openRomDetails()" title="Open the full page">Details</button>
-      <button class="rs-btn primary" id="rs-go" onclick="startRomDownload()">Download</button>
-    </div>
-  </div>
+  <div class="rs-foot" id="rs-foot">Ludus GameBase · Libretro</div>
 </div>
 
 <div id="fo"></div>
