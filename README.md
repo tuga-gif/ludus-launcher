@@ -27,11 +27,14 @@ If you just want to use the launcher, get the installer from the
 
 ## Ludus 2.1
 
-[Windows x64](https://github.com/tuga-gif/ludus-launcher/releases/download/v2.1.0/LudusLauncher-Setup-2.1.0-x64.exe) · [Linux AppImage](https://github.com/tuga-gif/ludus-launcher/releases/download/v2.1.0/LudusLauncher-2.1.0-x86_64.AppImage) · [Debian / Ubuntu](https://github.com/tuga-gif/ludus-launcher/releases/download/v2.1.0/LudusLauncher-2.1.0-amd64.deb)
+[Windows x64](https://github.com/tuga-gif/ludus-launcher/releases/download/v2.1.1/LudusLauncher-Setup-2.1.1-x64.exe) · [Linux AppImage](https://github.com/tuga-gif/ludus-launcher/releases/download/v2.1.1/LudusLauncher-2.1.1-x86_64.AppImage) · [Debian / Ubuntu](https://github.com/tuga-gif/ludus-launcher/releases/download/v2.1.1/LudusLauncher-2.1.1-amd64.deb)
+
+Open **What's new in 2.1** in the Library to revisit the seven chapters added
+in the 2.1.1 update. The guide is available in all six launcher languages.
 
 Import games from another drive, browse local ROMs and check which emulator
 components are missing before you play. Linux users can launch compatible
-Windows games with umu-run or Wine. See the [release notes](https://github.com/tuga-gif/ludus-launcher/releases/tag/v2.1.0)
+Windows games with umu-run or Wine. See the [release notes](https://github.com/tuga-gif/ludus-launcher/releases/tag/v2.1.1)
 for setup instructions and file checksums.
 
 ## What's in here
